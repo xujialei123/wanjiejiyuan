@@ -1,0 +1,52 @@
+import {WebSocketServer} from 'ws'
+import {createServer} from 'node:http'
+import {createReadStream,appendFileSync,mkdirSync,statSync} from 'node:fs'
+import {extname} from 'node:path'
+import {networkInterfaces} from 'node:os'
+import {partyService} from './party.js'
+import {rules} from '../config/game.js'
+const host=process.argv.includes('--lan')?'0.0.0.0':'127.0.0.1'
+const port=Number(process.env.PORT||18626)
+mkdirSync('logs',{recursive:true})
+function log(...args){
+ const line=new Date().toISOString()+' '+args.join(' ')
+ console.log(line);appendFileSync('logs/game.log',line+'\n')
+}
+process.on('uncaughtExceptionMonitor',e=>appendFileSync('logs/error.log',String(e.stack)+'\n'))
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.svg':'image/svg+xml'}
+const http=createServer((req,res)=>{
+ const path=req.url.split('?')[0]
+ if(path==='/health')return res.end('wanjie-0.1')
+ const file=path==='/'?'client/index.html':path.slice(1)
+ const mime=types[extname(file)]
+ if(!mime||! /^(client|config)\/[a-zA-Z0-9_/-]+\.[a-z]+$/.test(file)||!statSync(file,{throwIfNoEntry:false})?.isFile()){
+  res.writeHead(404);res.end();return
+ }
+ res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'})
+ createReadStream(file).on('error',()=>res.destroy()).pipe(res)
+})
+const party=partyService(log)
+const net=new WebSocketServer({server:http,maxPayload:2048,path:'/room',verifyClient:info=>!info.origin||info.origin==='http://'+info.req.headers.host})
+net.on('connection',ws=>{
+ let count=0,start=Date.now()
+ ws.on('error',e=>log('socket',e.message))
+ ws.on('close',()=>party.close(ws))
+ ws.on('message',raw=>{
+  if(Date.now()-start>1000){count=0;start=Date.now()}
+  if(++count>120)return ws.close()
+  let msg
+  try{msg=JSON.parse(raw.toString())}catch{return ws.close()}
+  party.message(ws,msg)
+ })
+})
+let last=performance.now(),acc=0
+setInterval(()=>{
+ const now=performance.now()
+ acc+=Math.min(200,now-last);last=now
+ while(acc>=1000/rules.hz){party.step();acc-=1000/rules.hz}
+},8)
+http.listen(port,host,()=>{
+ log('Ready','http://127.0.0.1:'+http.address().port)
+ if(host==='0.0.0.0')for(const nic of Object.values(networkInterfaces()).flat())
+  if(nic.family==='IPv4'&&!nic.internal)console.log('LAN  http://'+nic.address+':'+port)
+})

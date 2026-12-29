@@ -1,0 +1,47 @@
+import {monsters,rules} from '../config/game.js'
+import {decay,fall,limit} from './character.js'
+export function enemy([kind,x,z],i,count){
+ const d=monsters[kind],max=Math.round(d.hp*(1+(count-1)*.68))
+ return {kind,x,z,h:0,vy:0,id:'e'+i,hp:max,max,poise:d.poise,stun:0,ice:0,break:0,phase:1,
+  face:-1,cd:38,flash:0,warn:null,turn:0}
+}
+function warn(m,d){
+ const fast=m.phase===2
+ const slam=m.kind==='gate'&&m.turn++%2===1
+ const reach=slam?260:d.reach, t=d.wind+(slam?15:0)-(fast?11:0)
+ const depth=slam?105:d.depth
+ return {x:m.x+(slam?0:m.face*reach/2),z:m.z,rx:slam?reach:reach/2+20,rz:depth,t,total:t,slam}
+}
+export function think(g,m,targets){
+ if(!targets.length||m.hp<=0)return
+ const d=monsters[m.kind],boss=m.kind==='gate'
+ fall(m)
+ if(m.break===1)m.poise=d.poise
+ decay(m,['break','flash','cd','stun','ice'])
+ if(boss&&m.phase===1&&m.hp<=m.max/2){
+  m.phase=2;m.cd=36;m.warn=null;g.emit('界门崩裂',m)
+ }
+ if(m.break||m.h||m.stun||(!boss&&m.ice))return
+ const w=m.warn
+ if(w){
+  if(--w.t<=0){
+   g.emit('swing',w)
+   for(const p of targets){
+    if(p.safe||p.h>83||Math.abs(p.x-w.x)>w.rx||Math.abs(p.z-w.z)>w.rz)continue
+    const damage=d.damage+(m.phase===2?10:0)
+    p.hp=Math.max(0,p.hp-damage);p.cast=null;p.stun=12;p.safe=28;p.flash=9
+    p.x=limit(p.x+Math.sign(p.x-m.x)*29,45,rules.width-45)
+    g.emit('hurt',p,damage,p.id)
+   }
+   m.cd=m.phase===2?26:46;m.warn=null
+  }
+  return
+ }
+ const dist=p=>Math.abs(p.x-m.x)+2*Math.abs(p.z-m.z)
+ const target=targets.reduce((a,b)=>dist(a)<dist(b)?a:b)
+ const dx=target.x-m.x,dz=target.z-m.z
+ m.face=dx<0?-1:1
+ if(Math.abs(dx)>d.reach*.76)m.x+=m.face*d.speed*(m.phase===2?1.38:1)
+ if(Math.abs(dz)>8)m.z+=Math.sign(dz)*d.speed*.7
+ if(!m.cd&&Math.abs(dx)<d.reach&&Math.abs(dz)<d.depth)m.warn=warn(m,d)
+}

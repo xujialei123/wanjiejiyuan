@@ -24,6 +24,12 @@ export function trail(c,p,r){
   }
   c.restore();return
  }
+ if(s.charge&&p.cast.charge&&t===s.hold){
+  c.save();c.translate(...r.arm[2]);c.rotate(r.clock*.11)
+  const amount=p.cast.charge/s.charge
+  c.strokeStyle='#ffe0a2';c.lineWidth=3;c.beginPath();c.arc(0,0,24,0,Math.PI*2*amount);c.stroke()
+  c.restore()
+ }
  const dt=t-s.frames.reduce((a,b)=>Math.abs(t-a)<Math.abs(t-b)?a:b)
  if(dt< -2||dt>6)return
  c.save();c.globalAlpha*=Math.min(1,(6-dt)/4)

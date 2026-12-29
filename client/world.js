@@ -16,6 +16,10 @@ export function render(s,id,time){
  const p=s.players.find(q=>q.id===id),g=s.game
  const target=Math.max(0,Math.min(rules.width-1280,p.x-593))
  camera=time-last>250?target:camera+(target-camera)*.13;last=time
+ if(document.body.classList.contains('touch')){
+  const center=Math.min(908,Math.max(372,p.x-camera+p.face*120))
+  c.canvas.style.setProperty('--focus',center/1280*100+'%')
+ }
  c.fillStyle='#112447';c.fillRect(0,0,1280,720)
  if(art.vista.naturalWidth)c.drawImage(art.vista,-camera*.14,-90,1360,765)
  if(g.mobs.some(m=>m.phase===2)){c.fillStyle='#ba184d45';c.fillRect(0,0,1280,720)}
@@ -29,6 +33,7 @@ export function render(s,id,time){
   c.strokeStyle='#ffaca2';c.strokeRect(x,y,2*w.rx,2*w.rz)
   c.fillStyle='#ff6444';c.fillRect(x,y+2*w.rz-6,2*w.rx*(1-w.t/w.total),6)
  }
+ const labels=[]
  for(const a of [...s.players,...g.mobs].sort((a,b)=>a.z-b.z)){
   if(!a.job&&!a.hp)continue
   const x=a.x,y=480+a.z,mine=a.id===id
@@ -39,13 +44,20 @@ export function render(s,id,time){
   if(!mine&&Math.abs(a.x-p.x)<64&&Math.abs(a.z-p.z)<39&&a.z>=p.z)c.globalAlpha=.6
   if(a.flash>3)c.filter='brightness(2.1)'
   actor(c,a,time,g.tick);c.filter='none'
-  if(a.job)text(c,(mine?'▼ ':'')+a.name,0,-189,16,mine?'#9dfff6':'white')
-  else if(a.kind!=='gate'){
-   const t=a.kind==='wing'?-134:-176
-   text(c,a.break?'破韧':a.ice?'冻结':monsters[a.kind].name,0,t,15,'#fff')
-   bar(c,-44,t+8,88,6,a.hp/a.max,'#ff746d')
-  }
+  if(a.kind!=='gate')labels.push({a,mine,x,y:y-a.h-(a.job?191:a.kind==='wing'?141:178)})
   c.restore()
+ }
+ const placed=[]
+ for(const l of labels.sort((a,b)=>a.y-b.y)){
+  const {a,mine,x}=l
+  let y=l.y
+  while(placed.some(q=>Math.abs(q.x-x)<112&&Math.abs(q.y-y)<30))y-=31
+  placed.push({x,y})
+  if(a.job)text(c,(mine?'▼ ':'')+a.name,x,y,15,mine?'#9dfff6':'white')
+  else{
+   text(c,a.break?'破韧':a.ice?'冻结':monsters[a.kind].name,x,y,15,'#fff')
+   bar(c,x-44,y+8,88,6,a.hp/a.max,'#ff746d')
+  }
  }
  for(const b of g.bolts){
   c.save();c.shadowBlur=24;c.shadowColor='#e880ff';c.fillStyle='#ffdaff'

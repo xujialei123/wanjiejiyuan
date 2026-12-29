@@ -1,3 +1,5 @@
+import {controller,touch} from './ui/touch.js'
+import {branches} from '/config/game.js'
 import {home,select,lobby,scene} from './ui/page.js'
 import {render} from './world.js'
 import {receive,frameState,resetPlayback} from './animation/playback.js'
@@ -14,38 +16,55 @@ for(let i=0;i<56;i++){
 }
 let id,ws,state,job=localStorage.job==='mage'?'mage':'blade',join=false,solo=false,timer
 const held=new Set()
+function release(){held.clear();pad.reset();if(state?.stage==='fight'&&ws.readyState===1)sync()}
+function leaveFight(){
+ release()
+ if(state?.game?.training||confirm('退出当前试炼？本局进度将重置。'))send('leave')
+}
+const pad=controller(()=>{if(state?.stage==='fight'&&ws.readyState===1)sync()},(type,data)=>type==='exit'?leaveFight():send(type,data))
+if(!document.fullscreenEnabled)$('#full').hidden=true
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
+addEventListener('orientationchange',release)
 function notify(s){clearTimeout(timer);$('#notice').textContent=s;timer=setTimeout(()=>$('#notice').textContent='',2600)}
 function send(type,data={}){
  if(ws.readyState===1)ws.send(JSON.stringify({type,...data}))
  else notify('服务器断开，正在重新连接')
 }
 function connect(){
- ws=new WebSocket('ws://'+location.host+'/room')
+ const endpoint=new URL('room',location.href)
+ endpoint.protocol=location.protocol==='https:'?'wss:':'ws:'
+ ws=new WebSocket(endpoint)
  ws.onopen=()=>{
   $('#net').className='online';$('#net').textContent='星港已连接'
   if(sessionStorage.seat)send('resume',{token:sessionStorage.seat})
  }
- ws.onclose=()=>{
-  held.clear();$('#net').className='';$('#net').textContent='正在重连…';setTimeout(connect,900)
+ ws.onclose=async()=>{
+  held.clear();pad.reset();$('#net').className='';$('#net').textContent='正在重连…'
+  if(location.protocol==='https:'){
+   try{if((await fetch('session',{cache:'no-store'})).status===401){location.reload();return}}catch{}
+  }
+  setTimeout(connect,1400)
  }
  ws.onmessage=e=>{
   const msg=JSON.parse(e.data)
-  if(msg.type==='identity'){id=msg.id;sessionStorage.seat=msg.token}
+  if(msg.type==='identity'){id=msg.id;sessionStorage.seat=msg.token;if(msg.save)localStorage['save_'+msg.job]=msg.save}
   if(msg.type==='error'){solo=false;notify(msg.text)}
-  if(msg.type==='reset'){sessionStorage.removeItem('seat');state=null;held.clear();home()}
+  if(msg.type==='reset'){sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
   if(msg.type!=='state')return
   const enter=state?.stage!==msg.stage
   state=msg
   if(msg.stage==='fight'){
    if(enter){scene('fight');clearFx();resetPlayback();resetActors();held.clear()}
+   pad.update(msg,id)
    receive(msg,performance.now());events(msg.game.events,id)
   }else{
-   held.clear()
+   held.clear();pad.reset()
    if(solo){solo=false;send('start')}
    else lobby(msg,id)
   }
  }
 }
+if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 home();connect()
 function soundIcon(){$('#audio').textContent=muted?'×':'♪'}
 soundIcon()
@@ -57,25 +76,32 @@ document.addEventListener('click',event=>{
  tone('click')
  const name=$('#name')?.value??localStorage.explorer??''
  const code=$('#code')?.value.trim()||''
- if(btn==='full'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();return}
+ if(btn==='full'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>notify('请用浏览器的全屏功能'));return}
  if(btn==='go'||btn==='join'){join=btn==='join';select(join,job,name,'')}
  if(btn==='blade'||btn==='mage'){job=btn;select(join,job,name,code)}
  if(btn==='back')home()
- if(['create','enter','solo'].includes(btn)){
+ if(btn.startsWith('path_')){send('route',{id:btn.slice(5)||null});return}
+ if(['create','enter','solo','practice'].includes(btn)){
   if(btn==='enter'&&!/^\d{6}$/.test(code))return notify('请输入六位房间号')
   localStorage.job=job;localStorage.explorer=name
-  solo=btn==='solo';send(btn==='enter'?'join':'create',{job,name,code})
+  solo=btn==='solo'||btn==='practice';send(btn==='enter'?'join':'create',{job,name,code,save:localStorage['save_'+job],training:btn==='practice'})
  }
  if(['ready','start','leave','equip'].includes(btn))send(btn)
 })
-const sync=()=>send('keys',{keys:[...held]})
-const map={KeyA:'a',KeyW:'w',KeyD:'d',KeyS:'s',Space:' ',KeyJ:'j',KeyK:'k',KeyL:'l',ShiftLeft:'shift',ShiftRight:'shift'}
+const sync=()=>send('keys',{keys:[...new Set([...held,...pad.keys()])]})
+const map={KeyA:'a',KeyW:'w',KeyD:'d',KeyS:'s',Space:' ',KeyJ:'j',KeyK:'k',KeyL:'l',KeyX:'x',ShiftLeft:'shift',ShiftRight:'shift'}
 function key(e){
  if(state?.stage!=='fight'||e.repeat)return
  if(e.code==='Escape'&&e.type==='keydown'){
-  held.clear();sync()
-  if(confirm('退出当前房间？本房间的界器会丢失。'))send('leave')
+  leaveFight()
   return
+ }
+ if(state.game.training&&e.type==='keydown'){
+  if(e.code==='KeyR'){send('resetPractice');return}
+  if(/^Digit[012]$/.test(e.code)){
+   const current=state.players.find(p=>p.id===id)
+   send('route',{id:branches(current.job)[Number(e.key)-1]||null});return
+  }
  }
  const k=map[e.code]
  if(!k)return
@@ -84,7 +110,7 @@ function key(e){
  sync()
 }
 addEventListener('keydown',key);addEventListener('keyup',key)
-addEventListener('blur',()=>{held.clear();if(state?.stage==='fight')sync()})
-setInterval(()=>{if(held.size&&state?.stage==='fight'&&ws.readyState===1)sync()},400)
+addEventListener('blur',release)
+setInterval(()=>{if((held.size||pad.keys().length)&&state?.stage==='fight'&&ws.readyState===1)sync()},400)
 function frame(t){if(state?.stage==='fight')render(frameState(t),id,t);requestAnimationFrame(frame)}
 requestAnimationFrame(frame)

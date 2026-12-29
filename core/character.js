@@ -5,7 +5,7 @@ export function stats(job,item){
 }
 export function spawn(p,i){
  const s=stats(p.job,p.gear)
- Object.assign(p,s,{x:325-i*58,z:(i%2)*37,h:0,vy:0,face:1,hp:s.max,mp:60,cd:[0,0,0],combo:0,
+ Object.assign(p,s,{x:325-i*58,z:(i%2)*37,h:0,vy:0,face:1,hp:s.max,mp:60,cd:[0,0,0,0],hits:0,comboWindow:0,best:0,combo:0,
  travel:0,land:0,down:0,buffer:null,prevKeys:[],knock:0,chain:0,cast:null,walk:false,stun:0,dash:0,dodge:0,safe:0,flash:0,stop:0,damage:0})
 }
 export function fall(p){
@@ -16,6 +16,7 @@ export function decay(p,keys){
 }
 export function control(p,keys){
  decay(p,['safe','stun','flash','dodge','chain','land'])
+ if(p.comboWindow>0&&!--p.comboWindow)p.hits=0
  p.cd=p.cd.map(x=>Math.max(0,x-1))
  p.walk=false
  if(p.buffer&&--p.buffer.life<=0)p.buffer=null
@@ -40,6 +41,7 @@ export function control(p,keys){
  if(dx&&!p.cast&&!p.dash)p.face=dx
  if(keys.includes('shift')&&!p.dodge&&(!p.cast||p.cast.hit&&p.mp>=10)){
   if(p.cast){p.mp-=10;p.cast=null}
+  if(p.route==='twin')p.mp=Math.min(100,p.mp+18)
   p.buffer=null;p.dash=rules.dash;p.safe=17;p.dodge=rules.dashCd
  }
  if(p.dash){p.x=limit(p.x+14*p.face,45,rules.width-45);p.dash--;return false}

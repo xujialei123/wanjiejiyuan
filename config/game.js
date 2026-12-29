@@ -3,11 +3,27 @@ export const jobs={
  blade:{name:'星刃使',resource:'战意',hp:360,color:'#7eeeff',style:'近战 · 挑空追击',skills:['slash','rise','nova']},
  mage:{name:'元素织法者',resource:'共鸣',hp:300,color:'#d4acff',style:'远程 · 霜火引爆',skills:['spark','frost','flare']}
 }
+export const routes={
+ heavy:{job:'blade',name:'破军武者',skill:'crush',passive:'重锋 · 韧伤 +50%',tip:'按住 X 蓄力，松开震地。满蓄伤害翻倍。'},
+ twin:{job:'blade',name:'星影剑舞',skill:'dance',passive:'迅影 · 普攻加速，闪避回战意',tip:'X 突进五连击。命中时用闪避取消收招。'},
+ ruin:{job:'mage',name:'元素灾厄',skill:'storm',passive:'熔核 · 融爆返还 18 共鸣',tip:'先用 K 冻结，再按 X 引发霜火交替。'},
+ orbit:{job:'mage',name:'星界咏者',skill:'vortex',passive:'星轨 · 星火命中缩短 X 冷却',tip:'X 将前方小怪吸入星核，延迟坠星。'}
+}
+export const branches=job=>Object.keys(routes).filter(k=>routes[k].job===job)
+export function barSkills(p){
+ const slots=[...jobs[p.job].skills]
+ if(p.route)slots.push(routes[p.route].skill)
+ return slots
+}
 // Times are simulation frames. Each hit has its own active frame.
 function move(name,frames,end,cd,cost,reach,depth,power,poise,extra={}){
  return {name,frames,end,cd,cost,reach,depth,power,poise,advance:0,lift:0,freeze:0,...extra}
 }
 export const skills={
+ crush:move('震岳',[16],40,235,30,275,90,116,75,{advance:39,hold:11,charge:45}),
+ dance:move('星影乱舞',[6,10,14,18,23],35,201,30,199,70,37,12,{advance:77}),
+ storm:move('霜火劫',[11,21,31],46,265,36,416,90,61,23,{burn:true}),
+ vortex:move('引星坠',[12,24,39],53,300,32,456,102,25,18,{pull:212}),
  slash:move('弧光',[6],19,18,0,158,45,24,12,{advance:24}),
  stab:move('贯星',[8],26,25,0,194,41,39,23,{advance:40}),
  rise:move('挑星',[10],30,138,15,192,60,55,34,{advance:43,lift:11}),

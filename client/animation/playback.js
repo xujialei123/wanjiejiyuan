@@ -4,7 +4,7 @@ export function tween(a,b,t){
  if(!a||a.id!==b.id||a.kind!==b.kind)return b
  const v={...b}
  for(const k of ['x','z','h','vy','travel','land','dodge','stun','down']){
-  if(typeof a[k]==='number'&&typeof b[k]==='number'&&Math.abs(a[k]-b[k])<65)v[k]=mix(a[k],b[k],t)
+  if(typeof a[k]==='number'&&typeof b[k]==='number'&&Math.abs(a[k]-b[k])<(k==='dodge'||k==='stun'?5:65))v[k]=mix(a[k],b[k],t)
  }
  if(b.cast&&a.cast?.id===b.cast.id&&b.cast.t>=a.cast.t){
   v.cast={...b.cast,t:mix(a.cast.t,b.cast.t,t)}

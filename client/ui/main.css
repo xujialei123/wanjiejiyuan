@@ -70,3 +70,9 @@ input:focus{outline:1px solid var(--gold)}
 .side button{width:100%;margin-top:14px}
 .number{font:36px Georgia;color:var(--gold);letter-spacing:6px}
 .gear{margin-top:15px;color:var(--gold);font-size:15px}
+.side:has(.paths){top:38px;padding:23px 26px;width:430px}
+.paths{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.paths>div{display:flex;gap:6px;margin:6px 0}
+.paths button{padding:9px 5px;margin:0;font-size:15px;letter-spacing:1px}
+.paths .active{color:var(--gold);background:#564635;border-color:var(--gold)}
+.paths small{font-size:14px}

@@ -1,10 +1,10 @@
 const {spawn}=require('node:child_process')
 const fs=require('node:fs')
-const port=process.env.PORT||18626
+const port=process.env.PORT||18627
 const url='http://127.0.0.1:'+port
 const lan=process.argv.includes('--lan')
 async function ready(){
- try{return await (await fetch(url+'/health',{signal:AbortSignal.timeout(600)})).text()==='wanjie-0.1'}catch{return false}
+ try{return await (await fetch(url+'/health',{signal:AbortSignal.timeout(600)})).text()==='wanjie-0.2'}catch{return false}
 }
 async function run(){
  if(!await ready()){

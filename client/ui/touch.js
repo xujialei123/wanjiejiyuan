@@ -1,0 +1,104 @@
+import {jobs,routes,branches,barSkills,skills,monsters} from '/config/game.js'
+const $=s=>document.querySelector(s)
+const icons={
+ j:'M4 28 9 23 M4 18 14 28 M10 20 24 4 29 3 28 9 13 23Z',
+ k:'M15 29 7 19 13 18 9 12 16 3 24 13 20 13 25 21Z M16 11V25',
+ l:'M2 25 13 13 8 12 27 3 19 16 26 15 10 29 13 22Z',
+ x:'M16 1 20 12 31 16 20 20 16 31 12 20 1 16 12 12Z M6 6 10 10 M26 6 22 10',
+ shift:'M3 10H13 M1 16H11 M5 22H13 M14 6 24 16 14 26 M22 6 31 16 22 26',
+ jump:'M5 18 16 6 27 18 M16 6V25 M5 28H27'
+}
+const active=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0||new URLSearchParams(location.search).has('touch')
+export const touch=active
+const keys=['j','k','l','x','shift','jump']
+export function controller(sync,command){
+ const idle={keys:()=>[],reset(){},update(){}}
+ if(!active)return idle
+ document.body.classList.add('touch')
+ const root=$('#pad')
+ root.innerHTML='<div class="readout"><strong></strong><div><i></i></div><div><i></i></div><small></small></div>'+
+ '<div class="objective"></div><div class="team"></div><button id="leavePad">离开</button>'+
+ '<div class="switches"><button>基础</button><button></button><button></button><button>重置</button></div>'+
+ '<div id="stick" aria-label="移动摇杆"><i></i></div><div id="moves">'+keys.map(k=>'<button data-move="'+k+'"><svg viewBox="0 0 32 32"><path d="'+icons[k]+'"/></svg><span></span><b></b></button>').join('')+'</div><div class="touchHelp"></div>'
+ const stick=$('#stick'),knob=$('#stick i'),pointers=new Map()
+ const actions=[...root.querySelectorAll('[data-move]')]
+ const nav=[...root.querySelectorAll('.switches button')]
+ let current
+ function stickAt(e){
+  const r=stick.getBoundingClientRect(),rx=e.clientX-r.left-r.width/2,ry=e.clientY-r.top-r.height/2
+  const d=Math.hypot(rx,ry),q=Math.min(1,r.width*.36/Math.max(1,d))
+  knob.style.transform='translate('+rx*q+'px,'+ry*q+'px)'
+  const aim=[]
+  if(d>r.width*.09){
+   if(Math.abs(rx)>.38*d)aim.push(rx<0?'a':'d')
+   if(Math.abs(ry)>.38*d)aim.push(ry<0?'w':'s')
+  }
+  return aim
+ }
+ function down(e){
+  const el=e.currentTarget
+  if(el===stick&&[...pointers.values()].some(p=>p.el===stick))return
+  e.preventDefault();el.setPointerCapture(e.pointerId)
+  const k=el.dataset.move
+  pointers.set(e.pointerId,{el,keys:el===stick?stickAt(e):[k==='jump'?' ':k]})
+  el.classList.add('held');sync()
+ }
+ function up(e){
+  const p=pointers.get(e.pointerId)
+  if(!p)return
+  pointers.delete(e.pointerId)
+  if(p.el===stick)knob.style.transform=''
+  if(![...pointers.values()].some(q=>q.el===p.el))p.el.classList.remove('held')
+  sync()
+ }
+ for(const el of [stick,...actions]){
+  el.addEventListener('pointerdown',down)
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,up)
+ }
+ stick.addEventListener('pointermove',e=>{
+  const p=pointers.get(e.pointerId)
+  if(!p)return
+  const next=stickAt(e)
+  if(next.join()!==p.keys.join()){p.keys=next;sync()}
+ })
+ function reset(){
+  pointers.clear();knob.style.transform=''
+  for(const el of [stick,...actions])el.classList.remove('held')
+ }
+ function release(){reset();sync()}
+ root.oncontextmenu=e=>e.preventDefault()
+ $('#leavePad').onclick=()=>{release();command('exit')}
+ nav.forEach((btn,i)=>btn.onclick=()=>{
+  release()
+  if(i===3)command('resetPractice')
+  else command('route',{id:branches(current.job)[i-1]||null})
+ })
+ const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
+ function update(s,id){
+  const p=s.players.find(q=>q.id===id),g=s.game,job=jobs[p.job],spec=routes[p.route]
+  current=p
+  const slots=barSkills(p),boss=g.mobs.find(a=>a.kind==='gate')
+  $('.switches').hidden=!g.training
+  nav.slice(0,3).forEach((el,i)=>{
+   const kind=branches(p.job)[i-1]||null
+   set(el,routes[kind]?.name||'基础');el.classList.toggle('chosen',kind===(p.route||null))
+  })
+  set($('.readout strong'),(spec?.name||job.name)+'　'+p.hp+' / '+p.max+'　'+job.resource+' '+p.mp)
+  const bars=root.querySelectorAll('.readout i')
+  bars[0].style.width=100*p.hp/p.max+'%';bars[1].style.width=p.mp+'%'
+  set($('.readout small'),p.hits>1?p.hits+' 连击':'')
+  set($('.team'),s.players.filter(q=>q.id!==id).map(q=>q.name+'　'+(q.online?Math.ceil(q.hp/q.max*100)+'%':'断开')).join('\n'))
+  set($('.objective'),g.training?'总伤害 '+p.damage:boss?'折光 '+Math.ceil(100*boss.hp/boss.max)+'%  ·  '+(boss.break?'已破韧':'韧性 '+Math.ceil(boss.poise*100/monsters.gate.poise)+'%'):'守军 '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length)
+  set($('.touchHelp'),!p.hp?'已倒下，等待队友':g.training?(spec?.tip.replaceAll('X',skills[spec.skill].name)||(p.job==='blade'?'挑星命中后跳跃，再接空中普攻':'冰环冻结后，灼界引爆')):'避开红色区域，击破守卫韧性')
+  actions.forEach((btn,i)=>{
+   const s=skills[slots[i]]
+   btn.hidden=i===3&&!s
+   const cd=i===4?p.dodge:p.cd[i]||0
+   set(btn.querySelector('span'),i===0?'普攻':i===4?'闪避':i===5?'跳跃':s?.name||'')
+   set(btn.querySelector('b'),cd&&i!==0?(Math.ceil(cd/6)/10).toFixed(1):'')
+   btn.classList.toggle('low',!!s&&s.cost>p.mp)
+   btn.setAttribute('aria-label',btn.querySelector('span').textContent)
+  })
+ }
+ return {keys:()=>[...pointers.values()].flatMap(p=>p.keys),reset,update}
+}

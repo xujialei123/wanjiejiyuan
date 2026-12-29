@@ -1,13 +1,13 @@
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdirSync,existsSync} from 'node:fs'
+import {mkdirSync,existsSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 const out=resolve(process.env.SHOTS||'logs/screens')
 mkdirSync(out,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
-const server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0'},windowsHide:true})
+const server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0',WANJIE_SAVES:out+'/saves'},windowsHide:true})
 server.stderr.pipe(process.stderr)
 let browser
 try{
@@ -95,8 +95,26 @@ try{
   }
   console.log('Win',pages.length,'players, ticks',a.s.game.tick,'snapshots',a.count-first,'wall ms',Date.now()-start)
  }
- await play([a]);await sleep(550);await shot(a,'won')
+ if(process.env.RECORD)await a.evaluate(()=>{
+  const rec=window.rec=new MediaRecorder(document.querySelector('#field').captureStream(45),{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:6800000})
+  window.chunks=[]
+  rec.ondataavailable=e=>window.chunks.push(e.data)
+  rec.start(500)
+ })
+ await play([a]);
+ if(process.env.RECORD){
+  const n=await a.evaluate(()=>new Promise(resolve=>{window.rec.onstop=()=>resolve(window.chunks.length);window.rec.stop()}))
+  for(let i=0;i<n;i++){
+   const data=await a.evaluate(i=>new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(window.chunks[i])}),i)
+   writeFileSync(out+'/solo.webm',Buffer.from(data,'base64'),{flag:i?'a':'w'})
+  }
+ }
+ await sleep(550);await shot(a,'won')
  await a.click('#equip');await wait(()=>!!me(a).gear)
+ await a.click('#path_twin');await wait(()=>me(a).route==='twin')
+ await a.click('#leave');await a.click('#go');await a.click('#create')
+ await wait(()=>a.s.stage==='lobby'&&me(a).route==='twin')
+ assert.ok(me(a).gear);console.log('saved advancement + gear OK')
  await a.click('#start');await wait(()=>a.s.stage==='fight');assert.ok(me(a).max>360)
  a.once('dialog',d=>d.accept());await a.keyboard.press('Escape');await a.waitForSelector('#go')
  if(!process.argv.includes('--solo')){

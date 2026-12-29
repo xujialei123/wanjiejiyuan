@@ -1,3 +1,4 @@
+import {origin,permitted,login,admit} from './access.js'
 import {WebSocketServer} from 'ws'
 import {createServer} from 'node:http'
 import {createReadStream,appendFileSync,mkdirSync,statSync} from 'node:fs'
@@ -5,8 +6,8 @@ import {extname} from 'node:path'
 import {networkInterfaces} from 'node:os'
 import {partyService} from './party.js'
 import {rules} from '../config/game.js'
-const host=process.argv.includes('--lan')?'0.0.0.0':'127.0.0.1'
-const port=Number(process.env.PORT||18626)
+const host=!origin&&process.argv.includes('--lan')?'0.0.0.0':'127.0.0.1'
+const port=Number(process.env.PORT||18627)
 mkdirSync('logs',{recursive:true})
 function log(...args){
  const line=new Date().toISOString()+' '+args.join(' ')
@@ -16,7 +17,13 @@ process.on('uncaughtExceptionMonitor',e=>appendFileSync('logs/error.log',String(
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.svg':'image/svg+xml'}
 const http=createServer((req,res)=>{
  const path=req.url.split('?')[0]
- if(path==='/health')return res.end('wanjie-0.1')
+ if(path==='/health')return res.end('wanjie-0.2')
+ if(origin&&path==='/admit')return admit(req,res)
+ if(!permitted(req)){
+  if(path==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(login)}
+  res.writeHead(401);return res.end()
+ }
+ if(path==='/session'){res.writeHead(204);return res.end()}
  const file=path==='/'?'client/index.html':path.slice(1)
  const mime=types[extname(file)]
  if(!mime||! /^(client|config)\/[a-zA-Z0-9_/-]+\.[a-z]+$/.test(file)||!statSync(file,{throwIfNoEntry:false})?.isFile()){
@@ -25,8 +32,8 @@ const http=createServer((req,res)=>{
  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'})
  createReadStream(file).on('error',()=>res.destroy()).pipe(res)
 })
-const party=partyService(log)
-const net=new WebSocketServer({server:http,maxPayload:2048,path:'/room',verifyClient:info=>!info.origin||info.origin==='http://'+info.req.headers.host})
+const party=partyService(log,process.env.WANJIE_SAVES||'saves')
+const net=new WebSocketServer({server:http,maxPayload:2048,path:'/room',verifyClient:info=>permitted(info.req)&&(origin?info.origin===origin:!info.origin||info.origin==='http://'+info.req.headers.host)&&net.clients.size<64})
 setInterval(()=>{
  for(const ws of net.clients){
   if(!ws.alive){ws.terminate();continue}

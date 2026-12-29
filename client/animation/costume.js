@@ -131,7 +131,7 @@ function grip(c,b,mage){
  c.restore()
 }
 function weapon(c,r,p,back){
- c.save();c.translate(...(back?r.other:r.arm)[2]);c.rotate(back?-2.8+r.v[2]*.008:r.a)
+ c.save();c.translate(...(back?r.other:r.arm)[2]);c.rotate(back?(r.clip==='dance'&&r.v[6]>35?.06:-2.8+r.v[2]*.008):r.a)
  const mage=r.mage
  paint(c,'M-17 -2 L16 -3 16 3 -17 2Z',dark,gold)
  gem(c,-16,0,3,mage?'#ca79fe':'#40eeff')
@@ -140,6 +140,12 @@ function weapon(c,r,p,back){
   paint(c,'M16 0 H39',null,gold,2)
   paint(c,'M38 0 L48 -8 62 0 49 8Z','#aa5dff','#ffe2fc',1.2)
   paint(c,'M42 0 L50 -6 59 0 51 3Z','#f1beff',null)
+  if(p.route==='ruin'){
+   for(let i=0;i<5;i++){
+    const u=i*Math.PI*.4+r.clock*.04
+    gem(c,49+Math.cos(u)*16,Math.sin(u)*16,3,['#ff6a46','#52eaff','#cb63ff','#fff8b6','#464076'][i])
+   }
+  }
   if(p.route==='orbit'){c.strokeStyle='#ffde9a';c.lineWidth=1.5;c.beginPath();c.ellipse(49,0,17,17,0,0,7);c.stroke()}
  }else{
   if(p.route==='twin')c.scale(.74,.85)

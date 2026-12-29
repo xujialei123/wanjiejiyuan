@@ -1,0 +1,32 @@
+[Unit]
+Description=Epoch of Realms - F drive playtest
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=epoch-rpg
+LogsDirectory=epoch-rpg
+WorkingDirectory=/opt/epoch-rpg/current
+EnvironmentFile=/etc/epoch-rpg/private.env
+Environment=PORT=18627
+Environment=WANJIE_SAVES=/var/lib/epoch-rpg/saves
+ExecStart=/usr/local/bin/node server.cjs
+Restart=on-failure
+RestartSec=4
+MemoryMax=240M
+CPUQuota=80%
+TasksMax=48
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

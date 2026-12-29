@@ -12,6 +12,7 @@ let voices=0
 export function tone(kind){
  if(!context||muted||voices>=12)return
  const [start,end,duration,shape]=({
+  crush:[150,23,.34,'triangle'],vortex:[1190,135,.31,'sine'],dance:[621,126,.08,'triangle'],storm:[470,117,.23,'sawtooth'],stab:[640,71,.12,'triangle'],
   hit:[270,58,.09,'triangle'],hurt:[120,44,.16,'sawtooth'],click:[720,960,.09,'sine'],
   death:[155,28,.32,'triangle'],spark:[575,1280,.21,'sine'],frost:[920,230,.38,'sine'],
   flare:[185,45,.4,'sawtooth'],rise:[235,980,.16,'triangle'],nova:[450,65,.2,'triangle']

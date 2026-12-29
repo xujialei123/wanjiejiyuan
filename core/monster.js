@@ -17,7 +17,7 @@ export function think(g,m,targets){
  const d=monsters[m.kind],boss=m.kind==='gate'
  fall(m)
  if(m.break===1)m.poise=d.poise
- decay(m,['break','flash','cd','stun','ice'])
+ decay(m,['break','flash','cd','stun','ice','recoil'])
  if(boss&&m.phase===1&&m.hp<=m.max/2){
   m.phase=2;m.cd=36;m.warn=null;g.emit('界门崩裂',m)
  }
@@ -25,10 +25,12 @@ export function think(g,m,targets){
  const w=m.warn
  if(w){
   if(--w.t<=0){
-   g.emit('swing',w)
+   m.recoil=11;g.emit('swing',{...w,face:m.face})
    for(const p of targets){
     if(p.safe||p.h>83||Math.abs(p.x-w.x)>w.rx||Math.abs(p.z-w.z)>w.rz)continue
     const damage=d.damage+(m.phase===2?10:0)
+    const armored=p.cast?.id==='crush'&&p.cast.t>=7&&p.cast.t<=18
+    if(armored){const reduced=Math.ceil(damage*.45);p.hp=Math.max(0,p.hp-reduced);p.flash=6;g.emit('hurt',p,reduced,p.id);continue}
     p.hp=Math.max(0,p.hp-damage);p.cast=null;p.stun=12;p.safe=28;p.flash=9
     p.knock=(Math.sign(p.x-m.x)||m.face)*8.5
     g.emit('hurt',p,damage,p.id)

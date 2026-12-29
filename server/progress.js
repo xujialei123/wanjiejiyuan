@@ -1,0 +1,27 @@
+import {randomUUID} from 'node:crypto'
+import {mkdirSync,readFileSync,writeFileSync,renameSync,existsSync} from 'node:fs'
+import {join} from 'node:path'
+// Local/household play. Private random save key never appears in party state.
+export function profiles(folder){
+ const memory=new Map()
+ if(folder)mkdirSync(folder,{recursive:true})
+ return {
+  open(key,job){
+   if(typeof key==='string'&&/^[a-f0-9-]{36}$/.test(key)){
+    const path=folder&&join(folder,key+'.json')
+    try{
+     const data=folder?(existsSync(path)?JSON.parse(readFileSync(path,'utf8')):null):memory.get(key)
+     if(data?.job===job)return {key,data}
+    }catch(e){console.warn('Save unavailable:',e.message)}
+   }
+   return {key:randomUUID(),data:{job,cleared:false,route:null,gear:null,pity:0}}
+  },
+  save(key,p){
+   const {job,cleared,route,gear,pity}=p,data={job,cleared,route,gear,pity}
+   if(!folder){memory.set(key,data);return}
+   const file=join(folder,key+'.json')
+   writeFileSync(file+'.tmp',JSON.stringify(data))
+   renameSync(file+'.tmp',file)
+  }
+ }
+}

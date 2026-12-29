@@ -9,11 +9,13 @@ export async function registerQA(p){
  await p.click('#submit')
  if(process.env.CHECK_CLIENT==='1'){
   await p.waitForSelector('#net.online')
-  const bundle=await p.request.get(publicGame+'client/main.js')
-  assert.equal(bundle.status(),200)
   const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
-  const digest=hash(await bundle.body())
-  assert.equal(digest,hash(readFileSync('dist/client/main.js')))
-  console.log('Authenticated browser received verified client',digest)
+  for(const path of ['client/main.js','client/ui/forge.css']){
+   const response=await p.request.get(publicGame+path)
+   assert.equal(response.status(),200)
+   const digest=hash(await response.body())
+   assert.equal(digest,hash(readFileSync('dist/'+path)))
+   console.log('Authenticated browser received verified',path,digest)
+  }
  }
 }

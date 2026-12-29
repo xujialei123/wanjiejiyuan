@@ -65,7 +65,12 @@
 .harbor .number{font-size:22px;letter-spacing:4px}
 .harbor .crew{display:flex;align-items:center;font-size:15px;gap:12px}
 .harbor .crew b{margin-left:auto}
-.harbor .crew span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:118px}
+.harbor .crew span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.harbor .crew b,.harbor .crew small{flex-shrink:0}
+#page .harbor .location h2{font-size:22px;letter-spacing:0;line-height:1.2}
+@media (orientation:portrait){
+ .touch #page .harbor .location h2{font-size:clamp(16px,calc(10vw - 15px),22px)}
+}
 .harbor .dispatch{top:94px;right:35px;width:355px}
 .dispatch p{margin:8px 0;color:#dfeafa;font-size:15px}
 .dispatch>div:first-of-type{display:flex;gap:7px;margin:10px 0}
@@ -132,13 +137,129 @@
 #forge .relic{gap:7px;min-height:63px}
 @media(max-height:500px){#forge .dropIcon{width:37px;height:37px}#forge .itemHeader .dropIcon{width:55px;height:55px}#forge .relic{padding:7px 5px}}
 
-.spoils{width:min(540px,100%);background:linear-gradient(90deg,#0b172bfa,#0a2335b0);border-left:3px solid #e6b95e;padding:10px 13px;color:#ffe4a3}
-.spoils>div{display:flex;gap:6px;align-items:center;margin-top:5px}
-.spoils .dropIcon{width:min(11.5%,55px);aspect-ratio:1;border:1px solid var(--tier);background:radial-gradient(ellipse at bottom,#43445f,#0e172c);border-radius:5px;display:inline-block}
+.spoils>div{display:flex;align-items:center}
+.spoils .dropIcon{aspect-ratio:1;border:1px solid var(--tier);background:#0e172c;border-radius:5px;display:inline-block}
 .spoils .dropIcon:before{content:'';display:block;width:94%;height:94%;margin:3%;background:url(../media/items.webp?v=040) var(--col) var(--row) /400% 400%}
 #forge .temper{color:#8ce7e1;font-size:13px;border-top:1px solid #9cc0df40;padding:10px 0 0;margin-top:9px}
 #forge .temper select{font-size:12px;padding:3px}
-@media (orientation:landscape){.party:has(.entry:nth-child(4))~.spoils{padding:3px 9px}.party:has(.entry:nth-child(4))~.spoils .dropIcon{width:37px}}
+/* Keep the particle layer from scrolling the entire stage when rotating.
+   The roster can scroll while the header and the navigation stay in reach. */
+#stage[data-scene=lobby],#stage[data-scene=lobby] #dust{overflow:clip}
+@media (orientation:portrait){
+ body.touch{--town-ring:clamp(94px,27vw,122px)}
+ .touch #stage[data-scene=lobby] #page{top:calc(68px + var(--top));bottom:calc(var(--bottom) + var(--town-ring) + 10px);background:#0b152d;scrollbar-width:thin}
+ .touch #stage[data-scene=lobby] #sky{background:radial-gradient(ellipse at bottom left,#163251,#091328 62%)}
+ .touch #stage[data-scene=lobby] #dust{display:none}
+ .touch #stage[data-scene=lobby] .harbor{animation:none;inset:auto;padding-bottom:5px;background:linear-gradient(#0b152d 28%,#09142ddb 52%,#09142d8f 82%,#09142dec),url(../media/vista.webp?v=021) center bottom/cover}
+ .touch #stage .harbor .location{position:fixed;top:var(--top);height:68px;padding:8px 14px}
+ .touch #stage .harbor .street{margin-top:0;flex-shrink:0}
+ .touch #stage .harbor .crewList{margin-top:6px;padding:clamp(7px,calc(5dvh - 25px),15px) 12px}
+ .touch #stage .harbor .plot{min-height:clamp(42px,calc(10dvh - 22px),54px)}
+ .touch #stage .harbor .portActions{gap:6px;margin-top:6px}
+ .touch #stage .harbor .portActions button{padding:10px 3px;min-height:clamp(42px,calc(10dvh - 22px),56px)}
+ .touch #stage .harbor .portActions button:last-child:nth-child(odd){grid-column:1/-1}
+ .touch #stage .harbor .walkTip{position:fixed;inset:auto var(--right) var(--bottom) calc(var(--left) + var(--town-ring) + 12px);height:var(--town-ring);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr;padding:0;gap:6px}
+ .touch #stage .walkTip button{font-size:clamp(12px,3.8vw,16px);padding:4px 1px;letter-spacing:0;border-color:#94afcc80;background:#112542ed}
+ .touch #stage .walkTip #middle{grid-column:1/-1;grid-row:1;color:#ffdfa4;letter-spacing:2px;border-color:#e6be79aa;background:linear-gradient(120deg,#372f38,#13253e)}
+ .touch #stage[data-scene=lobby]~#pad #stick{width:var(--town-ring);left:var(--left);bottom:var(--bottom)}
+}
+/* Compact screens need a full touch target for every resident, even
+   when all four people are walking outside the camera on the same side.
+   The scene canvas still handles taps directly on the moving characters. */
+@media (orientation:portrait){
+ .touch #stage .harbor .street{--signs:clamp(36px,10vw,46px);padding-bottom:var(--signs)}
+ .touch #stage .street button.door{top:calc(23% - var(--signs) * .23)}
+ .touch #stage .street button.spring{top:calc(31% - var(--signs) * .31)}
+ .touch #stage .street button.resident{top:auto;bottom:0;width:25%;height:var(--signs);transform:none}
+ .touch #stage .street #npc0{left:0!important}
+ .touch #stage .street #npc1{left:25%!important}
+ .touch #stage .street #npc2{left:50%!important}
+ .touch #stage .street #npc3{left:75%!important}
+ .touch #stage .street .resident span{display:flex;align-items:center;justify-content:center;gap:1px;height:100%;width:100%;padding:0 1px;font:600 clamp(11px,3.35vw,15px) "Microsoft YaHei",sans-serif;border:1px solid #dcb9675c;background:linear-gradient(#263b55,#0c1c34)}
+ .touch #stage .street .resident span:after,.touch #stage .street .resident span:before{color:#ffd27b}
+ .touch #stage .street .resident:focus-visible span{outline-offset:-3px}
+ .touch #stage .harbor .crewList:has(.crew:only-of-type){display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 10px}
+ .touch #stage .crewList>small{flex-shrink:0;letter-spacing:0;white-space:nowrap}
+ .touch #stage .crewList:has(.crew:only-of-type) .number{font-size:17px;letter-spacing:1px}
+ .touch #stage .crew:only-of-type{min-width:0;gap:7px}
+ .touch #stage .crew:only-of-type small{display:none}
+}
+@media (orientation:portrait) and (max-width:350px){
+ .touch #stage .harbor .crewList:has(.crew:only-of-type){padding-inline:7px}
+ .touch #stage .crewList:has(.crew:only-of-type) .number{font-size:16px;letter-spacing:0}
+ .touch #stage .crew:only-of-type span{font-size:12px}
+}
+@media (orientation:portrait) and (max-height:700px){
+ .touch #stage .harbor .portActions button,.touch #stage .harbor .plot{min-height:40px;padding-block:9px}
+}
+@media (orientation:landscape){
+ .touch #stage .street .resident{width:11%}
+ .touch #stage .street .resident span{padding-inline:4px;font-size:21px}
+}
+/* The four roster slots, rewards and footer share one 1280 x 720 stage.
+   Portrait touch screens use a scrolling page with the same content order. */
+:where([data-scene=won],[data-scene=lost]) .view{top:48px}
+:where([data-scene=won],[data-scene=lost]) h2{margin:8px 0 17px;font-size:50px;line-height:1.1}
+.party{width:592px;gap:7px}
+.entry,.empty{height:56px;padding:0 18px;gap:12px}
+.entry{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;background:linear-gradient(95deg,#0b1b38f7,#122b4ace);border-color:#b3caec46}
+.entry b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry small,.touch .entry small{font-size:18px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.entry span{font-size:17px}
+.gear{max-width:592px;line-height:24px;margin:12px 0 9px;color:#ffe1a0;font-size:17px}
+.spoils{width:min(592px,100%);padding:10px 17px 12px;border-left:3px solid #e6b95e;background:linear-gradient(105deg,#0b172bfa,#0a2335dc);color:#ffe4a3}
+.spoils small{font-size:17px;line-height:1.5;color:#ffe5b4}
+.spoils>div{gap:9px;margin-top:8px}
+.spoils .dropIcon{width:min(11.5%,54px);box-shadow:inset 0 0 11px #0006,0 1px 5px #0308166e;background:radial-gradient(ellipse at 50% 95%,color-mix(in srgb,var(--tier) 38%,#0b182c),#081123 88%)}
+.spoils .dropIcon:before{filter:drop-shadow(0 2px 2px #030816)}
+.side,.side:has(.paths){top:112px;left:632px;width:464px;padding:26px 28px;border-color:#ecc982a8;border-top:3px solid #f3cf86;max-height:418px;overflow-y:auto;scrollbar-width:thin;touch-action:pan-y}
+.side:has(.paths){top:57px;max-height:477px}
+.side h3{font-size:36px;margin:14px 0 8px}
+.side p{font-size:19px;color:#fff4dc;margin:10px 0}
+.side small{font-size:16px;line-height:1.6}
+.side #equip{margin:12px 0 16px;color:#ffe0a2;background:linear-gradient(115deg,#273452,#19263d);border-color:#ebc77e9c}
+.side .paths button{padding:10px 7px;font-size:17px;letter-spacing:1px;margin:0}
+.side .paths small{font-size:15px}
+:where([data-scene=won],[data-scene=lost]) .actions{bottom:51px;gap:16px;width:1096px}
+:where([data-scene=won],[data-scene=lost]) .actions button{min-width:187px}
+:where([data-scene=won],[data-scene=lost]) .actions .primary{margin-left:auto;min-width:232px}
+:is([data-scene=won],[data-scene=lost]) #net.online{display:none}
+@media (orientation:portrait){
+ .touch main:is([data-scene=won],[data-scene=lost]) #tools{z-index:2}
+ .touch main:is([data-scene=won],[data-scene=lost]) #page{display:flex;flex-direction:column;gap:12px;overflow:hidden;padding:var(--top) 16px calc(var(--bottom) + 6px)}
+ .touch :is([data-scene=won],[data-scene=lost]) .view{min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d6b37a #0a162b}
+ .touch :is([data-scene=won],[data-scene=lost]) .eyebrow{display:none}
+ .touch :is([data-scene=won],[data-scene=lost]) h2{position:sticky;top:0;z-index:1;font-size:clamp(23px,7vw,32px);line-height:46px;letter-spacing:1px;margin:0 0 12px;color:#ffdea0;background:linear-gradient(100deg,#0a1934fa,#11234ae8);border-bottom:1px solid #e6b95e88}
+ .touch :is([data-scene=won],[data-scene=lost]) h2:before{display:inline-block;content:'';margin:0 8px;width:22px;height:22px;background:url(star.svg) center/contain no-repeat;vertical-align:-2px}
+ .touch :is([data-scene=won],[data-scene=lost]) .actions{margin:0 auto;flex-shrink:0}
+ .touch .entry{display:flex;flex-wrap:wrap;position:relative;align-content:center;min-height:43px;height:auto;gap:1px 9px;padding:6px 57px 6px 11px}
+ .touch .entry b{max-width:100%}
+ .touch .entry small{font-size:12px;line-height:1.4;white-space:nowrap}
+ .touch .entry span{position:absolute;right:11px;top:50%;transform:translateY(-50%)}
+ .touch .gear{margin:9px 0;line-height:1.4}
+ .touch .spoils{padding:9px 12px 11px}
+ .touch .spoils small{font-size:12px;letter-spacing:0}
+ .touch .spoils>div{gap:5px;margin-top:6px}
+ .touch .side,.touch .side:has(.paths){margin-top:9px;max-height:none;overflow:visible}
+ .touch .side small{font-size:12px}
+ .touch .side #equip{margin:6px 0 10px}
+ .touch :is([data-scene=won],[data-scene=lost]) .actions button{min-width:0;margin-left:0;width:100%}
+ .touch :is([data-scene=won],[data-scene=lost]) .actions button:nth-child(3):last-child{grid-column:1/-1}
+}
+@media (orientation:portrait) and (max-height:700px){
+ .touch main:is([data-scene=won],[data-scene=lost]) #page{gap:9px}
+ .touch :is([data-scene=won],[data-scene=lost]) h2{line-height:40px;margin-bottom:8px}
+ .touch .party{gap:4px}
+ .touch .entry,.touch .empty{min-height:36px;padding:4px 55px 4px 10px}
+ .touch .empty{height:36px}
+ .touch .gear{margin:5px 0}
+ .touch .spoils{padding:5px 10px}
+ .touch .spoils>div{margin-top:3px}
+ .touch .side,.touch .side:has(.paths){padding:9px 12px;margin-top:6px}
+ .touch .side h3{margin:3px 0;font-size:19px}
+ .touch .side #equip{padding:9px;margin:3px 0 4px}
+ .touch :is([data-scene=won],[data-scene=lost]) .actions button{padding:11px 5px}
+}
 #forge .inherit{border:1px solid #6c849e75;padding:10px 12px;color:#c5deff;background:#0b1c33;margin:10px 0}
 #forge .inherit summary,#forge .inherit b{color:#ffd592;cursor:pointer;font-weight:bold}
 #forge .inherit select{width:100%;min-height:36px}

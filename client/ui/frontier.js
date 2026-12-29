@@ -1,3 +1,4 @@
+import {warning,retreat} from './prompt.js'
 import {wildTitle,risk} from '/config/wild.js'
 import {atlas,terrain,cell,interact,eventTime,distance,safe} from '/config/atlas.js'
 const panel=document.createElement('div')
@@ -74,9 +75,9 @@ export function fieldUi(s,id,send){
  set(mode,p.pk?'自由攻击':'和平')
  set(home,s.host===id?'回城':'离队')
  mode.classList.toggle('armed',p.pk)
- mode.onclick=()=>{if(p.pk||confirm('开启自由攻击？离开营地后可攻击其他队伍。攻击白名将红名 180 秒，死亡爆装概率升至 50%。'))send('fieldAction',{op:'mode'})}
+ mode.onclick=async()=>{if(p.pk||await warning())send('fieldAction',{op:'mode'})}
  claim.onclick=()=>send('fieldAction',{op:'pickup'})
- home.onclick=()=>{if(confirm(s.host===id?'带队回城？已获得的战利品会保留。':'离开队伍并退出野外？'))s.host===id?send('fieldAction',{op:'return'}):send('leave')}
+ home.onclick=async()=>{if(await retreat(s.host===id))s.host===id?send('fieldAction',{op:'return'}):send('leave')}
 }
 export const fieldHelp=p=>safe(p)?'营地恢复中　·　点上方区域名查看地图':risk(p)
 export const fieldName=g=>atlas[g.zone].boss

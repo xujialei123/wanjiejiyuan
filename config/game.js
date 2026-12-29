@@ -1,4 +1,4 @@
-export const rules={hz:60,width:1840,depth:95,speed:5.7,gravity:0.72,jump:14,dash:13,dashCd:52,party:4,grace:45}
+export const rules={hz:60,width:1840,depth:95,speed:5.7,gravity:0.72,jump:14,dash:13,dashCd:52,party:4,grace:120}
 export const jobs={
  soul:{name:'灵契师',ultimate:'spirit',counter:'mirror',resource:'灵契',hp:325,color:'#63ffca',style:'召唤 · 灵兽协战',skills:['sigil','fox','eagle'],tip:'召炎狐追敌，雷鹰俯冲追击。'},
  tech:{name:'星械师',ultimate:'barrage',counter:'mirror',resource:'能量',hp:340,color:'#ffbe5e',style:'远程 · 热量炮台',skills:['shot','sentry','laser'],tip:'炮台支援，贯穿光束消耗热量增伤。'},

@@ -22,6 +22,7 @@ try{
   const {render}=await import('/client/world.js'),{art,loadArt,resetActors}=await import('/client/animation/actors.js')
   const {events,clearFx}=await import('/client/vfx.js')
   await (await import('/client/animation/visage.js')).ready
+  await (await import('/client/animation/mesh.js')).fabrics
   await Promise.all(Object.keys(art).map(k=>loadArt(k).decode()))
   window.capture=s=>{
    resetActors();clearFx()

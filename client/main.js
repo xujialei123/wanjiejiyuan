@@ -1,3 +1,5 @@
+import {ask,retreat,cancelPrompt,reconnecting,connected} from './ui/prompt.js'
+import {rules} from '/config/game.js'
 import {fieldUi} from './ui/frontier.js'
 import {dismiss,journeyError,journalUpdate} from './ui/journey.js'
 import {initScreen} from './ui/screen.js'
@@ -12,7 +14,7 @@ import {jobs,branches} from '/config/game.js'
 import {home,select,lobby,scene} from './ui/page.js'
 import {render} from './world.js'
 import {receive,frameState,resetPlayback} from './animation/playback.js'
-import {resetActors,loadArt} from './animation/actors.js'
+import {resetActors,loadArt,wardrobe} from './animation/actors.js'
 import {events,clearFx} from './vfx.js'
 import {muted,unlock,tone,toggle} from './audio/sound.js'
 guardGestures()
@@ -28,13 +30,14 @@ for(let i=0;i<56;i++){
 let id,ws,state,job=Object.hasOwn(jobs,localStorage.job)?localStorage.job:'blade',shopping=false,join=false,solo=false,timer
 const held=new Set()
 function release(){held.clear();pad.reset();if(state?.stage==='fight'&&ws.readyState===1)sync()}
-function leaveFight(){
+addEventListener('pause-input',release)
+async function leaveFight(){
  release()
  if(state?.game?.wild){
-  if(confirm(state.host===id?'带队回城？已获得的战利品会保留。':'退出野外并离队？'))state.host===id?send('fieldAction',{op:'return'}):send('leave')
+  if(await retreat(state.host===id))state.host===id?send('fieldAction',{op:'return'}):send('leave')
   return
  }
- if(state?.game?.training||confirm('退出当前试炼？本局进度将重置。'))send('leave')
+ if(state?.game?.training||await ask('退出当前战斗','你将离开队伍，本次未完成的进度会重置。','退出战斗',true))send('leave')
 }
 const pad=controller(()=>{if(state?.stage==='fight'&&ws.readyState===1)sync()},(type,data)=>type==='exit'?leaveFight():send(type,data))
 initScreen()
@@ -46,20 +49,29 @@ function send(type,data={}){
  else notify('服务器断开，正在重新连接')
 }
 setEmitter(send)
+let recovering=false,retry=0
 function connect(){
+ clearTimeout(retry)
  const endpoint=new URL('room',location.href)
  endpoint.protocol=location.protocol==='https:'?'wss:':'ws:'
  ws=new WebSocket(endpoint)
  ws.onopen=()=>{
   $('#net').className='online';$('#net').textContent='星港已连接'
-  if(sessionStorage.seat)send('resume',{token:sessionStorage.seat})
+  if(sessionStorage.seat){recovering=true;send('resume',{token:sessionStorage.seat})}
+  else {connected();recovering=false}
  }
- ws.onclose=async()=>{
+ ws.onclose=async event=>{
+  if(event.code===4001){
+   sessionStorage.removeItem('seat');connected()
+   notify('当前角色已在另一窗口恢复连接')
+   location.reload();return
+  }
+  if(sessionStorage.seat){recovering=true;reconnecting(rules.grace)}
   held.clear();pad.reset();$('#net').className='';$('#net').textContent='正在重连…'
   if(location.protocol==='https:'||$('#logout')){
-   try{if((await fetch('session',{cache:'no-store'})).status===401){location.reload();return}}catch{}
+   try{if((await fetch('session',{cache:'no-store',signal:AbortSignal.timeout(3500)})).status===401){location.reload();return}}catch{}
   }
-  setTimeout(connect,1400)
+  retry=setTimeout(connect,1400)
  }
  ws.onmessage=e=>{
   const msg=JSON.parse(e.data)
@@ -82,8 +94,10 @@ function connect(){
   if(msg.type==='drop')events([{...msg,type:'loot',by:id,face:1,h:0}],id)
   if(msg.type==='bag'){acceptBag(msg.bag);journalUpdate()}
   if(msg.type==='error'){solo=shopping=false;if(!bagError(msg.text)&&!journeyError(msg.text))notify(msg.text)}
-  if(msg.type==='reset'){fieldUi();dismiss();closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
+  if(msg.type==='reset'){cancelPrompt();connected();if(recovering)notify('未找到原席位，请重新进入游戏');recovering=false;fieldUi();dismiss();closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
   if(msg.type!=='state')return
+  if(recovering){connected();recovering=false;resetPlayback();resetActors();clearFx();notify('重连成功 · 已同步位置');if(msg.stage==='lobby')msg.resume=true}
+  if(state&&state.stage!==msg.stage)cancelPrompt()
   fieldUi(msg,id,send)
   if(msg.outdoor||msg.game?.wild||msg.stage==='lobby'){loadArt('wilds');loadArt('overland');loadArt('soil')}
   if(msg.stage==='lobby'||msg.map===1)loadArt('harbor')
@@ -124,7 +138,7 @@ if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 home();connect()
 function soundIcon(){$('#audio').textContent=muted?'×':'♪'}
 soundIcon()
-document.addEventListener('click',event=>{
+document.addEventListener('click',async event=>{
  const btn=event.target.closest('button')?.id
  if(!btn)return
  unlock()
@@ -138,10 +152,28 @@ document.addEventListener('click',event=>{
  if(btn.startsWith('path_')){send('route',{id:btn.slice(5)||null});return}
  if(btn==='gearBag')openBag(state.players.find(q=>q.id===id),send)
  if(['create','enter','practice','prepare'].includes(btn)){
+  const target=event.target.closest('button')
+  await wardrobe
+  if(!target.isConnected||state)return
   shopping=btn==='prepare'
   if(btn==='enter'&&!/^\d{6}$/.test(code))return notify('请输入六位房间号')
   localStorage.job=job;localStorage.explorer=name
   solo=btn==='practice';send(btn==='enter'?'join':'create',{job,name,code,save:localStorage['save_'+job],training:btn==='practice'})
+ }
+ if((btn==='start'||btn==='ready')&&state?.outdoor){
+  const button=event.target.closest('button')
+  if(button.disabled)return
+  const label=button.textContent
+  button.disabled=true;button.textContent='载入野外…'
+  try{
+   await Promise.all(['soil','overland'].map(key=>{
+    const img=loadArt(key)
+    if(img.complete&&!img.naturalWidth)img.src=img.src.split('&')[0]+'&retry='+Date.now()
+    return img.decode()
+   }))
+  }catch{button.disabled=false;button.textContent='加载失败 · 重试';return}
+  if(!button.isConnected||!state?.outdoor)return
+  button.textContent=label;button.disabled=false
  }
  if(['ready','start','leave','equip','town'].includes(btn))send(btn)
 })
@@ -151,8 +183,9 @@ function sync(){
 }
 const map={KeyA:'a',KeyW:'w',KeyD:'d',KeyS:'s',Space:' ',KeyJ:'j',KeyK:'k',KeyL:'l',KeyX:'x',KeyV:'v',ShiftLeft:'shift',ShiftRight:'shift'}
 function key(e){
- if(state?.stage!=='fight'||e.repeat||ws.readyState!==1)return
+ if(document.querySelector('dialog[open]')||state?.stage!=='fight'||e.repeat||ws.readyState!==1)return
  if(e.code==='Escape'&&e.type==='keydown'){
+  e.preventDefault()
   leaveFight()
   return
  }

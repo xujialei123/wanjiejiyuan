@@ -3,7 +3,8 @@ import {spawnSync} from 'node:child_process'
 import {mkdirSync} from 'node:fs'
 mkdirSync('client/media',{recursive:true})
 const packs={
- overland:['null',89],soil:['null',86],
+ couture:['scale=768:768:flags=lanczos',87],angles:['scale=576:768:flags=lanczos',86],
+ overland:['scale=960:960:flags=lanczos',81],soil:['scale=928:928:flags=lanczos',81],
  wilds:['null',87],
  faces:['scale=576:768:flags=lanczos',89],crests:['scale=600:800:flags=lanczos',88],
  items:['scale=768:768:flags=lanczos',88],

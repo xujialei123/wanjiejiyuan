@@ -31,6 +31,12 @@ try{
  if(!online)await p.route('**/faces.webp*',async route=>{
   await sleep(1750);await route.continue()
  })
+ if(!online)await p.addInitScript(()=>{
+  const Base=window.WebSocket
+  window.WebSocket=class extends Base{
+   constructor(...args){super(...args);window.dropLocalLink=()=>this.close(4003)}
+  }
+ })
  await p.goto(url);if(online)await registerQA(p)
  await p.waitForSelector('#net.online')
  const snap=async n=>{await sleep(290);await p.screenshot({path:out+'/'+n+'.png'})}
@@ -45,12 +51,25 @@ try{
  phase='lobby'
  await tap('#go');await tap('#blade');await sleep(250);await snap('cold')
  await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('faces.webp')))
+ await p.waitForSelector('#portrait[data-ready=true]')
+ await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('couture.webp')&&v.decodedBodySize>0))
  await sleep(300);await snap('hero');await tap('#create');await p.waitForSelector('#port');await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('wharf.webp')));await sleep(800);await snap('town')
+ if(!online){
+  await p.keyboard.down('a');await sleep(700);await p.keyboard.up('a');await sleep(400)
+  const code=state.code
+  await p.evaluate(()=>window.dropLocalLink())
+  await p.waitForSelector('#starLink[open]');await snap('reconnect')
+  await p.waitForSelector('#starLink[open]',{state:'hidden'})
+  await wait(()=>state.street?.[0]?.x<1800)
+  assert.equal(state.code,code)
+  await snap('resumedTown')
+ }
  phase='wild';await tap('#wild');await p.waitForSelector('#start');await snap('entry')
- await tap('#start');await wait(()=>state.game?.wild);await sleep(700);await snap('camp')
+ await tap('#start');await wait(()=>state.game?.wild,25000);await sleep(700);await snap('camp')
  const me=()=>state.players[0]
  if(!online){
-  p.once('dialog',d=>d.accept());await tap('#pk');await wait(()=>me().pk);await tap('#pk');await wait(()=>!me().pk)
+  await tap('#pk');await snap('prompt');await tap('#abstain');assert.ok(!me().pk)
+  await tap('#pk');await tap('#proceed');await wait(()=>me().pk);await tap('#pk');await wait(()=>!me().pk)
  }
  const x=me().x,z=me().z
  assert.equal(me().zone,0);assert.equal(state.game.zone,0)
@@ -61,6 +80,14 @@ try{
  await multi('Start',stick(0,0));await multi('Move',stick(-.22,-.23))
  await wait(()=>me().x<x-81&&me().z<z-81)
  await multi('End')
+ await wait(()=>!me().walk)
+ const original=[me().id,me().zone,me().x,me().z,state.code]
+ await p.reload()
+ await p.waitForSelector('#outpost:not([hidden])')
+ await p.waitForFunction(()=>['soil','overland','couture'].every(k=>performance.getEntriesByType('resource').some(v=>v.name.includes(k+'.webp')&&v.decodedBodySize>0)),null,{timeout:25000})
+ assert.deepEqual([me().id,me().zone,me().x,me().z,state.code],original)
+ console.log('same room and both axes retained after reload')
+ await snap('resumedField')
  await p.evaluate(()=>{
   window.frames09=[]
   const start=performance.now()
@@ -81,7 +108,7 @@ try{
  await tap('#outpost [role=button]');await snap('chart');await tap('#outpost canvas:not(.radar)')
  await p.setViewportSize({width:390,height:844});await snap('portrait')
  await p.setViewportSize({width:844,height:390})
- p.once('dialog',d=>d.accept());await tap('#leavePad');await wait(()=>state.stage==='lobby')
+ await tap('#leavePad');await snap('returnDialog');await tap('#proceed');await wait(()=>state.stage==='lobby')
  await tap('#gearBag');await p.waitForSelector('#forge[open]');await snap('gear')
  if(!online){
   await p.locator('[data-uid="1"]').click()
@@ -89,7 +116,7 @@ try{
   const source=await p.locator('#choice-inherit').inputValue()
   await p.locator('[data-op=enhance]').click();await wait(()=>bag.items.some(x=>x.level===1))
   await p.locator('[data-op=inherit]').scrollIntoViewIfNeeded();await snap('inheritPreview')
-  p.once('dialog',d=>d.accept());await tap('[data-op=inherit]');await wait(()=>bag.items.find(x=>x.uid===Number(source)).level===1)
+  await tap('[data-op=inherit]');await snap('inheritDialog');await tap('#proceed');await wait(()=>bag.items.find(x=>x.uid===Number(source)).level===1)
   await snap('inherit')
  }
  await tap('[data-op=close]');await tap('#leave')

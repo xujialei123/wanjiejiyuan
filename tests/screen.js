@@ -52,7 +52,7 @@ try{
  await tap('#navigate');await p.waitForSelector('#start');await snap('challenge')
  await tap('#start');await wait(()=>state.stage==='fight'&&state.map===0);await snap('portal')
  await tap('#battleScreen');await p.waitForSelector('#install[open]');await tap('#install button')
- p.once('dialog',d=>d.accept());await tap('#leavePad');await p.waitForSelector('#go')
+ await tap('#leavePad');await tap('#proceed');await p.waitForSelector('#go')
  assert.deepEqual(issues,[]);console.log('PASS manifest, fallback, portrait npc, sealed areas, navigation, exit')
 }catch(e){console.error('failure',phase,online?e.name:e);process.exitCode=1}
 finally{await browser?.close();server?.kill()}

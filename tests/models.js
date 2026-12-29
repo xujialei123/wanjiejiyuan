@@ -17,6 +17,7 @@ try{
  console.log(await p.evaluate(async()=>{
   const {drawModel}=await import('/client/animation/models.js'),{animate}=await import('/client/animation/rig.js')
   await (await import('/client/animation/visage.js')).ready
+  await (await import('/client/animation/mesh.js')).fabrics
   const c=document.querySelector('canvas').getContext('2d')
   c.fillStyle='#849ab0';c.fillRect(0,0,1440,940)
   const list=['blade','tech','mage','shade','soul','saint']
@@ -34,6 +35,20 @@ try{
   return ms/18
  }))
  await p.screenshot({path:out+'/models.png'})
+ await p.evaluate(async()=>{
+  const {drawModel}=await import('/client/animation/models.js'),{animate}=await import('/client/animation/rig.js')
+  const c=document.querySelector('canvas').getContext('2d')
+  c.fillStyle='#283856';c.fillRect(0,0,1440,940)
+  for(let n=0;n<6;n++){
+   c.save();c.translate((n===5?141:242)+(n%3)*473,n<3?430:904);c.scale(2.11,2.11)
+   const p={job:'blade',preview:true,hp:100,face:1,h:0,walk:n===3,travel:60,inTown:n<3,combo:0,cast:n>3?{id:'slash',t:n===4?4:9}:null}
+   const r=animate(p,40,{})
+   r.yaw=[.89,1.57,-1.06,.4,.36,.48][n]
+   drawModel(c,r,p,false)
+   c.restore()
+  }
+ })
+ await p.screenshot({path:out+'/motion.png'})
  await p.evaluate(async()=>{
   const {beast}=await import('/client/animation/bestiary.js')
   const c=document.querySelector('canvas').getContext('2d')

@@ -26,7 +26,7 @@ export function partyService(log,folder,auth){
  const townTime=r=>(Date.now()-r.since)/1000
  function broadcast(r){
   if(r.field){for(const s of r.seats.values())r.field.broadcast(s);return}
-  const payload=JSON.stringify({type:'state',outdoor:r.outdoor,townTime:r.stage==='lobby'?townTime(r):undefined,area:r.area,gate:r.gate,exam:r.exam,map:r.map,code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
+  const payload=JSON.stringify({type:'state',outdoor:r.outdoor,street:r.stage==='lobby'?[...r.seats.values()].filter(q=>q.pos).map(q=>q.pos):undefined,townTime:r.stage==='lobby'?townTime(r):undefined,area:r.area,gate:r.gate,exam:r.exam,map:r.map,code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
   for(const s of r.seats.values())if(s.p.online&&s.ws.readyState===1&&(s.ws.bufferedAmount<18000||r.stage!=='fight'))s.ws.send(payload)
  }
  function leave(s){
@@ -40,7 +40,7 @@ export function partyService(log,folder,auth){
   broadcast(r)
  }
  function bind(s,ws){
-  if(s.ws&&s.ws!==ws){s.ws.seat=null;s.ws.close()}
+  if(s.ws&&s.ws!==ws){s.ws.seat=null;s.ws.close(4001)}
   s.ws=ws;ws.seat=s;s.p.online=true;s.taps=new Set();s.seq=0;s.p.ack=0;s.p.ackTick=0;s.r.inputs.set(s.p.id,[])
   send(ws,{type:'identity',id:s.p.id,token:s.token,job:s.p.job,save:s.r.training||s.owner?null:s.key})
   inventory(s);broadcast(s.r)
@@ -56,7 +56,9 @@ export function partyService(log,folder,auth){
   if(!ws.seat){
    if(m.type==='resume'){
     const s=sessions.get(m.token)
-    if(!s||s.p.online||s.owner!==ws.account?.id)return send(ws,{type:'reset'})
+    if(!s||s.owner!==ws.account?.id||!s.p.online&&s.until<Date.now())return send(ws,{type:'reset'})
+    // A refreshed tab can arrive before the prior TCP connection closes.
+    sessions.delete(s.token);s.token=randomUUID();sessions.set(s.token,s)
     return bind(s,ws)
    }
    if(!['create','join'].includes(m.type)||typeof m.job!=='string'||!Object.hasOwn(jobs,m.job))return error('请重新选择职业')
@@ -123,7 +125,7 @@ export function partyService(log,folder,auth){
     if(m.op==='return'){
      if(p.id!==r.host)return error('请队长带队回城，或选择离队')
      for(const q of r.seats.values()){
-      q.field.remove(q);q.p.ready=false;q.talking=null;q.x=null;inventory(q)
+      q.field.remove(q);q.p.ready=false;q.talking=null;q.x=null;q.pos=null;inventory(q)
      }
      r.field=null;r.outdoor=false;r.gate=false;r.stage='lobby';r.since=Date.now();return broadcast(r)
     }
@@ -136,7 +138,7 @@ export function partyService(log,folder,auth){
    if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!m.arrive&&Date.now()-s.walk<65)return
    s.walk=Date.now()
    const pos={type:'walk',id:p.id,x:Math.max(68,Math.min(3772,m.x)),y:Math.max(505,Math.min(649,m.y)),face:m.face<0?-1:1}
-   s.x=pos.x;s.talking=null
+   s.x=pos.x;s.pos=pos;s.talking=null
    if(m.arrive&&Number.isInteger(m.npc)&&m.npc>=0&&m.npc<4&&Math.abs(itinerary(m.npc,townTime(r),r.area).x-pos.x)<130)s.talking=m.npc
    for(const q of r.seats.values())if(q!==s)send(q.ws,pos)
    return
@@ -146,7 +148,7 @@ export function partyService(log,folder,auth){
   const talking=n=>n!=null&&(s.talking===n||nearby(itinerary(n,townTime(r),r.area).x))
   function resetStreet(){
    r.since=Date.now()
-   for(const q of r.seats.values()){q.x=null;q.talking=null}
+   for(const q of r.seats.values()){q.x=null;q.pos=null;q.talking=null}
   }
   function resetGate(){
    r.gate=false;r.exam=null;r.outdoor=false

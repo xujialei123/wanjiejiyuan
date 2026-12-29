@@ -23,10 +23,28 @@ function circle(count){
  }
  return a
 }
+// Painted materials are mapped to the rotating mesh in local bone space.
+const fabric=new Image(),swatches=new Map()
+fabric.fetchPriority='high'
+fabric.src=new URL('client/media/couture.webp?v=092',location.origin+location.pathname.replace(/(?:client\/)?[^/]*$/,'')).href
+export const fabrics=fabric.decode().catch(()=>null)
+function sampleTile(id,n){
+ const key=id*1000+n
+ if(swatches.has(key))return swatches.get(key)
+ if(!fabric.complete||!fabric.naturalWidth)return
+ const d=fabric.naturalWidth/4
+ const cv=document.createElement('canvas');cv.width=cv.height=n
+ const c=cv.getContext('2d',{willReadFrequently:true})
+ c.imageSmoothingQuality='high'
+ c.drawImage(fabric,(id%4)*d+3,(id>>2)*d+3,d-6,d-6,0,0,n,n)
+ const data={texels:new Uint32Array(c.getImageData(0,0,n,n).data.buffer),n}
+ swatches.set(key,data)
+ return data
+}
 const buffers=[]
 export function canvasMesh(high){
  const k=high===2?2:high?1:0
- return buffers[k]??=renderer(k===2?2.45:k?1.6:1)
+ return buffers[k]??=renderer(k===2?3.4:k?1.6:1)
 }
 function renderer(scale){
  const canvas=document.createElement('canvas'),W=canvas.width=Math.round(430*scale),H=canvas.height=Math.round(328*scale)
@@ -34,7 +52,8 @@ function renderer(scale){
  const pixels=ctx.createImageData(W,H),ink=new Uint32Array(pixels.data.buffer),depth=new Float32Array(W*H)
  const x0=205*scale,y0=302*scale
  const x=new Float32Array(256),y=new Float32Array(256),z=new Float32Array(256)
- let l,t,r,b,cs,sn
+ const U=new Float32Array(256),V=new Float32Array(256)
+ let l,t,r,b,cs,sn,texture
  function begin(yaw){
   cs=cos(yaw);sn=sin(yaw)
   l=W;r=0;t=H;b=0
@@ -54,31 +73,50 @@ function renderer(scale){
   if(x2<x1||y2<y1)return
   const inv=1/area,dx=(c*e-b*f)*inv,dy=(a*f-c*d)*inv
   const nx=-dx*scale,ny=-dy*scale,L=(.36*nx-.79*ny+.46)/sqrt(nx*nx+ny*ny+1)
+  const shade=max(.47,min(1.16,.85+L*.30))
   const color=pal[min(23,max(0,10+L*14|0))]
   const ux=e*inv,uy=-d*inv,vx=-b*inv,vy=a*inv
   for(let Y=y1;Y<=y2;Y++){
    let A=(x1-u)*ux+(Y-v)*uy,B=(x1-u)*vx+(Y-v)*vy,Z=w+(x1-u)*dx+(Y-v)*dy
    for(let X=x1,o=Y*W+x1;X<=x2;X++,o++,A+=ux,B+=vx,Z+=dx){
     if(A<-.00001||B<-.00001||A+B>1.00001||Z<depth[o])continue
-    depth[o]=Z;ink[o]=color
+    depth[o]=Z
+    if(!texture){ink[o]=color;continue}
+    const {texels,n}=texture
+    const tu=U[i]+A*(U[j]-U[i])+B*(U[k]-U[i]),tv=V[i]+A*(V[j]-V[i])+B*(V[k]-V[i])
+    const rgb=texels[(tu|0)+n*(tv|0)]
+    const g=min(255,((rgb>>8)&255)*shade),r0=min(255,(rgb&255)*shade),b0=min(255,((rgb>>16)&255)*shade+3)
+    ink[o]=0xff000000|(b0<<16)|(g<<8)|r0
    }
   }
  }
  // Sweep elliptical sections along a bone chain. At a shared joint the
  // cross-section follows the bisector of the two bones, keeping the skin closed.
- function loft(nodes,color,N=7,vertical=false){
-  const ring=circle(N)
-  let ca=1,sa=0
+ function cloth(nodes,id,N=10,vertical=false,axis=0,base=0x32324c){
+  texture=sampleTile(id,scale>2?160:scale>1?80:48)
+  loft(nodes,base,N,vertical,axis)
+  texture=null
+ }
+ function loft(nodes,color,N=7,vertical=false,axis=0){
+  const ring=circle(N),C=cos(axis),S=sin(axis)
+  let length=0
+  if(texture)for(let k=1;k<nodes.length;k++)length+=Math.hypot(nodes[k][0]-nodes[k-1][0],nodes[k][1]-nodes[k-1][1])
+  let ca=1,sa=0,along=0
   for(let i=0;i<nodes.length;i++){
    const a=nodes[i],p=nodes[i-1]||a,q=nodes[i+1]||a
    if(!vertical){
     const dx=q[0]-p[0],dy=q[1]-p[1],len=sqrt(dx*dx+dy*dy)
     if(len>.001){ca=dy/len;sa=-dx/len}
    }
+   if(texture)along+=Math.hypot(a[0]-p[0],a[1]-p[1])
    const radius=a[3],width=a[4]??radius
    const off=i*N
    for(let j=0;j<N;j++){
     const [u,v]=ring[j]
+    if(texture){
+     U[off+j]=(.5+.498*(u*S-v*C))*(texture.n-1)
+     V[off+j]=(texture.n-1)*along/(length||1)
+    }
     vertex(off+j,a[0]+u*radius*ca,a[1]+u*radius*sa,a[2]+v*width)
    }
    if(!i)continue
@@ -94,8 +132,8 @@ function renderer(scale){
  }
  // Orthographic portrait surface. Sample a curved depth shell so raised arms,
  // the collar and a passing sword can cross in front of the face.
- function face({pixels,n,eyeX,eyeY},X,Y,height,a,blink,depthOffset=0){
-  const sign=cs<0?-1:1,side=abs(cs),turn=sn-.5
+ function face({pixels,n,eyeX,eyeY,centered},X,Y,height,a,blink,depthOffset=0){
+  const sign=centered?1:cs<0?-1:1,side=abs(cs),turn=centered?-cs*.69:sn-.5
   const h=height*scale,w=h*(.98+side*.06)
   const sx=x0+X*scale*cs+sign*scale*(2-2*side),sy=y0+(Y-1)*scale
   const C=cos(a),S=sin(a)
@@ -111,7 +149,7 @@ function renderer(scale){
     if(z0<depth[o])continue
     const U=u+.092*turn*q
     let V=v
-    if(blink&&U>eyeX-.126&&U<.9&&abs(v-eyeY)<.053){
+    if(blink&&!centered&&U>eyeX-.126&&U<.9&&abs(v-eyeY)<.053){
      V+=blink*.063*max(0,1-abs(v-eyeY)*18)*(v>eyeY+.014?-1:1)
     }
     const pixel=pixels[(V*n|0)*n+(U*n|0)]
@@ -135,5 +173,5 @@ function renderer(scale){
   ctx.putImageData(pixels,0,0,L-1,T-1,R-L+3,B-T+3)
   target.drawImage(canvas,L,T,R-L+1,B-T+1,L/scale-205,T/scale-302,(R-L+1)/scale,(B-T+1)/scale)
  }
- return {begin,loft,ball,face,end}
+ return {begin,loft,cloth,ball,face,end}
 }

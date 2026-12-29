@@ -90,18 +90,27 @@ function equipment(m,r,p,pal,other=false){
  const [x,y]=arm[2],z=other?-16:18,a=other?r.a+1.9:r.a,dx=cos(a),dy=sin(a)
  const at=(d,k,w,h=w,color)=>[x+d*dx-k*dy,y+d*dy+k*dx,z,w,h,color]
  const rail=(j,list,c,n=6)=>loft(list.map(([d,w,h,color])=>at(d,j,w,h,color)),c,n)
- const jewel=(d,k,size,c)=>ball(...at(d,k).slice(0,3),size,size,size,c,6)
+ const metal=(nodes,tile=8,axis=.86)=>m.cloth(nodes,tile,10,false,axis,gold)
+ const jewel=(d,k,size,c)=>{
+  const [u,v]=at(d,k)
+  ball(u,v,z,size,size,size,c,10)
+  ball(u-size*.24,v-size*.29,z+size*.81,size*.26,size*.26,size*.19,0xe5ffff,6)
+  ball(u+size*.25,v+size*.33,z+size*.78,size*.12,size*.12,size*.16,cream,5)
+ }
  if(p.job==='saint'&&other){
-  loft([[x,y-33,z,0],[x,y-24,z,20,8],[x,y+8,z,15,7],[x,y+33,z,0]],gold,7,true)
-  ball(x,y-4,z+6,13,21,6,cloth)
-  ball(x,y-5,z+10,6,13,5,accent);return
+  m.cloth([[x,y-34,z,.1],[x,y-27,z,15,7],[x,y-18,z,21,9],[x,y+4,z,17,8],[x,y+19,z,11,6],[x,y+34,z,.2]],5,12,true,-.48)
+  for(const s of [-1,1])loft([[x,y-34,z,.3],[x+s*18,y-23,z,1.3],[x+s*16,y+7,z,1],[x,y+34,z,.2]],gold,6)
+  return
  }
  if(p.job==='tech'||p.route==='trapper'){
   rail(0,[[-34,0],[-30,10,7],[-18,9,8,gold],[-13,11,9,cloth],[16,12,10,accent],[25,10,8,black],[33,7,6,steel],[94,6,6,gold],[102,8,7,black],[110,7,7],[110,0]],black,8)
+  metal([at(-33,0,1),at(-26,0,11,8),at(-20,0,10,9),at(-8,0,12,10),at(19,0,13,11),at(27,0,10,9)],3)
+  metal([at(31,0,7,7),at(47,0,8,7.8),at(80,0,7.5,7.4),at(93,0,7.5,7.4)],9)
+  for(let i=0;i<5;i++)rail(0,[[36+11*i,7.9],[38+11*i,7.9]],i%2?steel:0xb5844e)
   rail(-10,[[8,.3],[22,4],[32,3],[37,0]],black)
   rail(7,[[24,0],[33,4],[81,3],[88,0]],cloth)
   rail(-4,[[35,0],[43,2.7,8],[98,1.4,7],[100,0]],gem)
-  jewel(17,0,12,gold);ball(x+dx*17,y+dy*17,z+10,6,6,4,gem)
+  jewel(17,0,9,gold);ball(x+dx*17,y+dy*17,z+10,6,6,4,gem)
   return
  }
  const staff=r.mage,hammer=p.job==='saint'||p.job===1
@@ -109,51 +118,73 @@ function equipment(m,r,p,pal,other=false){
  rail(0,[[staff?-39:-16,0],[staff?-35:-14,4,4,gold],[-10,3,3,black],[10,3,3,gold],[15,5,4],[16,0]],steel)
  if(p.job==='soul'){
   for(const s of [-1,1])loft([at(5,0,1.4),at(16,s*17,2.8),at(38,s*23,3.8),at(54,s*12,2.2),at(61,0,1)],gold,6)
-  jewel(31,0,12,gem);jewel(62,0,4,cream)
+  for(const side of [-1,1])metal([at(9,0,1),at(22,side*14,3.8),at(34,side*19,3),at(48,side*15,2),at(64,0,0)],14)
+  jewel(31,0,10,gem);jewel(62,0,4,cream)
   return
  }
  if(staff||hammer){
   rail(0,[[9,3],[len-19,3,3,gold],[len-11,6,5],[len,0]],black)
-  if(hammer)loft([at(len-8,-22,0),at(len-8,-22,12,10,gold),at(len-8,-17,12,10,steel),at(len-8,17,12,10,gold),at(len-8,22,12,10),at(len-8,22,0)],black,8)
+  if(hammer){
+   metal([at(len-8,-22,2),at(len-8,-20,13,11),at(len-8,-13,13,11),at(len-8,0,9,10),at(len-8,13,13,11),at(len-8,20,13,11),at(len-8,22,1)],5)
+   for(const s of [-1,1])loft([at(len-8,s*14,13,12),at(len-8,s*17,13,12)],0xd3a255,8)
+  }
   else for(const s of [-1,1])loft([at(len-15,0,2),at(len-4,s*12,3.7),at(len+6,s*13,1.9),at(len+14,s*7,0)],gold,5)
+  metal([at(12,0,3.35),at(len-24,0,3.6),at(len-18,0,4.2)],9)
+  for(const s of [-1,1])metal([at(len-26,0,1),at(len-11,s*5,3),at(len+1,s*16,1.6),at(len+18,s*8,0)],8)
   jewel(len,0,8,gem)
  }else{
   const w=p.route==='heavy'?11:p.job==='shade'?5:7
   loft([at(13,-17,0),at(10,-10,3),at(14,0,6),at(10,12,3),at(14,17,0)],gold,5)
-  rail(0,[[12,3],[19,w+2,4,black],[29,w,3,gem],[len-17,w*.66,2],[len,0]],gold,5)
+  rail(0,[[12,3],[19,w+1,4,0x293867],[29,w,3,0x87c9e6],[len-17,w*.66,2,0xd1edff],[len,0]],gold,7)
+  rail(0,[[17,2.4,4,0x28457b],[32,1.8,3.8,0x308fab],[len-18,1,2.8],[len-6,0]],gem,6)
+  for(const sign of [-1,1])rail(sign*w*.36,[[16,1.4,4],[25,1.1,3.5],[39,0]],0xefca82,5)
   for(const s of [-1,1])loft([at(12,0,3),at(17,8*s,3),at(23,11*s,1.4),at(32,13*s,0)],gold,5)
-  jewel(16,0,4.5,gem)
-  rail(-w*.54,[[17,0],[30,2,2],[len-14,1.7],[len-5,0]],cream,4)
+  metal([at(14,-21,0),at(13,-13,2.1),at(10,-6,4.4,4.2),at(15,0,7,6),at(10,6,4.4,4.2),at(13,13,2.1),at(14,21,0)],8)
+  for(const s of [-1,1])metal([at(19,s*5,2,4.3),at(26,s*6,2.35,3.9),at(42,s*4,1.1,3.3),at(56,s*2,.1)],8)
+  ball(x+16*dx,y+16*dy,z+5.2,3.4,3.4,2.6,gem,9)
+  ball(x+16*dx-.8,y+16*dy-1,z+7.5,1.3,1.3,.7,cream,7)
+  for(let i=0;i<3;i++)rail(0,[[33+7*i,.25,3.6],[35+7*i,1.4,3.8],[37+7*i,.25,3.5]],cream)
+  rail(0,[[-17,0],[-13,4.5,4.5],[-10,1.9]],0xe2bc76)
+  jewel(-14,0,2.8,gem)
+  rail(-w*.54,[[17,0],[30,1,2.7],[len-14,.75],[len-5,0]],cream,4)
  }
 }
 export function drawModel(ctx,r,p,low){
- const m=canvasMesh(p.preview?2:!low),{loft,ball}=m,pal=looks[p.job], [coat,accent,,,gem,chest,waist]=pal
- const civilian=typeof p.job==='number',slim=chest<=13,clock=r.clock,T=clock*.06,flow=r.flow
- const [X,Y]=r.hip,[nx,ny]=r.neck
+ const m=canvasMesh(p.preview?2:!low),{loft,ball,cloth}=m,pal=looks[p.job], [coat,accent,,,gem,chest,waist]=pal
+ const job=p.job,theme=({blade:0,mage:1,soul:2,tech:3,shade:4,saint:5})[job]??[5,3,1,2][job]
+ const cape=[11,13,14,15,12,11][theme],silk=[10,13,14,3,4,10][theme]
+ const trim=theme===3?15:theme===4?4:theme===1?13:theme===2?14:8
+ const civilian=typeof job==='number',slim=chest<=13,clock=r.clock,T=clock*.06,flow=r.flow
+ const [X,Y]=r.hip,[nx,ny]=r.neck,N=low?8:p.preview?16:12
  m.begin(r.yaw)
  for(const s of [-1,1]){
-  const i=s===1?0:1,[a,b,d]=i?r.back:r.front,z=s*7
-  const boot=r.feet[i][2]*.017453
-  const shoe=(u,v,w,h)=>[d[0]+u*cos(boot)-v*sin(boot),d[1]+u*sin(boot)+v*cos(boot),z,w,h]
-  loft([at(a,b,-.04,z,6),at(a,b,.16,z,10,8),at(a,b,.42,z,9,7),at(a,b,.76,z,6,6,gold),at(a,b,.81,z,6,6,black),[...b,z,5.7,5.4,steel],at(b,d,.23,z,7,6,black),at(b,d,.74,z,4.5,4.4,gold),at(b,d,.81,z,5,5,black),at(b,d,1.05,z,5)],slim?0x382746:0x23233e,8)
-  loft([at(b,d,-.12,z,6,6,gold),at(b,d,-.09,z,7,7),at(b,d,.11,z,7.3,7.3,steel),at(b,d,.26,z,7.1,6.6),at(b,d,.68,z,4.7,5,gold),at(b,d,.72,z,5,5)],black,7)
-  loft([[b[0]+5,b[1]-8,z,1],[b[0]+5,b[1]-1,z,4.5,6,gold],[b[0]+6,b[1]+3,z,3,5,steel],[d[0]+5,d[1]-5,z,.4]],slim?black:coat,6)
-  loft([shoe(-6,4,1,1),shoe(-4,3,6,5),shoe(3,3,7,6),shoe(14,6,4,5),shoe(18,7,1,1)],black,7)
-  loft([shoe(-6,9,1,5),shoe(16,9,1,5)],gold,4)
+  const i=s===1?0:1,[a,b,d]=i?r.back:r.front,z=s*7.6
+  const boot=(r.feet[i][2]||0)*.017453
+  const spread=s*(p.inTown?6:3)*(r.stance||0)
+  const shoe=(u,v,w,h)=>[d[0]+u*cos(boot)-v*sin(boot),d[1]+u*sin(boot)+v*cos(boot),z+spread*(1+u*.036),w,h]
+  // Continuous soft inner layer and overlapping greaves, separate heel and toe box.
+  const width=slim?9.1:10.3
+  cloth([at(a,b,-.06,z,6),at(a,b,.12,z,width,8.2),at(a,b,.31,z,width*.99,8.4),at(a,b,.52,z,width*.83,7.3),at(a,b,.82,z,6.2),[...b,z,5.9],at(b,d,.23,z,6.4),at(b,d,.5,z+spread*.27,5.1)],7,N,false,.7)
+  cloth([at(a,b,.36,z,width*.99,8.5),at(a,b,.48,z,width*.92,7.6)],9,N,false,.9)
+  cloth([at(a,b,.81,z,6.6),at(a,b,.94,z,7.6),[...b,z,7.3],at(b,d,.14,z,7.8),at(b,d,.39,z,7.2),at(b,d,.67,z+spread*.55,5.6),at(b,d,.85,z+spread*.9,5.1),at(b,d,1,z+spread,5.5)],9,N,false,.7)
+  cloth([[b[0]+4,b[1]-9,z,.1],[b[0]+5.5,b[1]-4,z,3.8,5.7],[b[0]+6,b[1]+1,z,3.5,6.1],[b[0]+5.4,b[1]+6,z,2.1,4],[b[0]+5,b[1]+11,z,.4]],trim,N,true,.55)
+  for(const u of [.73,.87])loft([at(b,d,u,z+spread*u,5.65,5.55),at(b,d,u+.025,z+spread*u,5.75,5.7)],u===.73?0xc1975c:steel,8)
+  cloth([shoe(-6,3,2.5,3),shoe(-5,1,6.9,5.4),shoe(0,0,8.8,5.8),shoe(5,2,6.3,5.8),shoe(10,4,4.3,5.5),shoe(16,5.3,3.25,4.4),shoe(19,5.8,1.3,1.4)],9,N,false,.85)
+  loft([shoe(-6,7.8,2.2,5),shoe(1,8.2,1.85,5.3),shoe(8,8.4,1.65,5.7),shoe(17,8.2,1.6,5),shoe(19,6,1,2)],0x292034,8)
+  loft([shoe(10,2,.25,3),shoe(14,3,.6,5),shoe(19,5,.3,1)],0xc89b5c,6)
  }
  const chestAt=(v,w,h,c)=>at(r.hip,r.neck,v,0,w,h,c)
- loft([chestAt(-.23,9,13),chestAt(0,12,14,gold),chestAt(.09,12,14,black),chestAt(.22,waist,waist+1,coat),chestAt(.49,chest*.85,chest+1,coat),chestAt(.71,chest,chest+3,coat),chestAt(.84,chest*.86,chest+2),chestAt(.91,10,15),chestAt(1,6,6,skin),chestAt(1.24,5,5)],black,10)
- for(const s of [-1,1]){
-  const root=chestAt(.84,0,0)
-  loft([[root[0]+6,root[1],13*s,2.5],[nx*.5+X*.5+11,ny*.5+Y*.5,s*4,2.4],[X+8,Y-8,1,1]],gold,5)
- }
- ball(nx*.47+X*.53+12,Y*.47+ny*.53,0,4.3,6.7,4.5,gem)
+ const W=waist+.85,D=chest+2
+ // The upper jacket has a fitted back, tucked waist and underarm volume.
+ cloth([chestAt(-.29,7,10),chestAt(-.21,12,15),chestAt(.04,12,15),chestAt(.12,W,W+2)],7,N,true)
+ loft([chestAt(.81,7,8),chestAt(.99,6.5,6.8),chestAt(1.17,6.4,6.6),chestAt(1.25,8,7.6)],0xe8a57e,N,true)
+ cloth([chestAt(-.055,12,14),chestAt(.09,12,14),chestAt(.24,W,W+2),chestAt(.42,W+.9,W+3.1),chestAt(.62,chest*.96,D),chestAt(.74,chest,D+.6),chestAt(.84,chest*.91,D+.9),chestAt(.92,chest*.72,D-.4),chestAt(.995,6,8)],theme,N,true,.05,coat)
  if(p.job==='tech'){
   loft([[nx-20,ny-7,1,1],[nx-22,ny+3,1,10,14,gold],[nx-22,ny+8,1,10,14,black],[X-17,Y-5,0,10,11,accent],[X-16,Y,1,0]],steel,6,true)
   ball(X-20,Y-22,12,4,12,4,gem)
  }
  if(p.job==='soul'){
-  for(const s of [-1,1])loft([[nx-4,ny-28,13*s,4],[nx-8,ny-42,14*s,4],[nx-8,ny-54,18*s,0]],gold,6,true)
+  for(const s of [-1,1])cloth([[nx-4,ny-19,13*s,2],[nx-11,ny-28,14*s,3],[nx-19,ny-34,18*s,0]],14,8,true,.8)
  }
  if(p.job==='mage'){
   for(const s of [-1,1])loft([[nx,ny+6,10*s,6],[nx-14,ny-3,19*s,5],[nx-23,ny-10,23*s,0]],accent,5,true)
@@ -178,10 +209,10 @@ export function drawModel(ctx,r,p,low){
    const Z=side*(z+u*4+wave*u*2)
    const rad=width*[.36,.62,.85,1,.96,.96,.73,.02][i]
    sections.push([x,y,Z,rad,2.4,i===4?gold:i>4?lining:base])
-   if(!low||i%2===0)piping.push([x+rad*.67,y,Z+side*2.15,i===7?.1:i===3?1.6:.84])
+   if(!low||i%2===0)piping.push([x+rad*.67,y,Z+side*2.15,i===7?.1:i===3?.62:.35])
   }
-  loft(sections,base,6,true)
-  if(!low||side>0)loft(piping,phase>1?lining:gold,4)
+  cloth(sections,phase===1.3?cape:phase===0?silk:theme===0?12:trim,N,true,side*1.23,base)
+  if(!low||side>0)loft(piping,phase>1?0xaf824b:0xdeae67,4)
  }
  for(const s of [-1,1]){
   const skirt=wizard?75:stealth?42:knight?63:36
@@ -203,18 +234,17 @@ export function drawModel(ctx,r,p,low){
      ny-24+L*u*(.85+.08*i)-lag*flow*L*.44+u*4*sin(T*2-u*4+i),-5+i*4,
      (i===1?10:6)*(.35+sin(PI*u))*min(1,(1-u)*5),4])
    }
-   loft(h,i===2?edge:color,6)
+   cloth(h,stealth?6:job==='soul'?10:13,8,false,1.17,color)
   }
  }
- // Layered surcoat, waist sash, gilded buckle and raised lapels.
- loft([chestAt(-.095,13,15),chestAt(-.04,14,16,gold),chestAt(.008,14,16,black),chestAt(.12,13,15,gold),chestAt(.15,12,14)],black,10,true)
- ball(X+13,Y-2,3,3,5,5,gold)
- ball(X+15,Y-2,4,2,3,3,gem)
- for(const s of [-1,1]){
-  const a=chestAt(.85,1,1),b=chestAt(.59,1,1)
-  loft([[a[0]+4,a[1]-8,s*14,2],[a[0]+11,a[1]+1,s*11,4.4,3],[b[0]+chest*.79,b[1]+3,s*6,2.8,2,gold],[X+11,Y-8,s*3,.3]],knight?cream:accent,6)
-  loft([[X+10,Y-2,s*9,1],[X+5,Y+6,s*14,1.4],[X-5,Y+9,s*17,1],[X-14,Y+5,s*13,.6]],gold,4)
-  if(!low)ball(X-3,Y+9,s*17,2,3,2,gem)
+ // Belts follow the pelvis, with a working clasp on the visible front.
+ cloth([chestAt(-.073,13.2,15),chestAt(.007,13.4,15.2),chestAt(.10,12.9,14.8)],15,N,true,.15)
+ loft([chestAt(.104,12.84,14.7),chestAt(.117,12.73,14.6)],0xb9884b,N,true)
+ ball(X+13,Y-1,2,2,3.6,4.1,0xd19c56)
+ ball(X+14.2,Y-1,2,1.3,2.3,2.6,0x3c2731)
+ if(!low)for(const s of [-1,1]){
+  loft([[X+10,Y-2,s*9,.65],[X+7,Y+4,s*14,.55],[X-2,Y+7,s*16,.65],[X-12,Y+3,s*12,.5]],gold,4)
+  ball(X-3,Y+7,s*16,1.4,2.8,1.35,gem)
  }
  // Only scarf-wearers have loose ribbons. The anchor stays inside the collar.
  if(p.job==='blade'||stealth||p.job===0||p.job===3)for(let i=0;i<2;i++){
@@ -224,37 +254,45 @@ export function drawModel(ctx,r,p,low){
    tail.push([nx-6-u*L,ny+2+u*(52-flow*52)+u*10*sin(T*2.4-u*6+i)+r.drag*.67*u,i*10-8,
     k===9?0:4.7-i+sin(u*3)*2,1.7,k===7?gold:accent])
   }
-  loft(tail,accent,6)
+  cloth(tail,theme===0||theme===4?6:14,8,false,1.3,accent)
  }
- const collar=p.job==='blade'||stealth?accent:smith?black:coat
- loft([[nx,ny-7,0,7,9],[nx-1,ny-3,0,11,15,gold],[nx,ny-1,0,12,16,collar],[nx+1,ny+5,0,13,16],[nx+5,ny+10,0,8,11]],collar,10,true)
+ const collar=job==='blade'||stealth?6:smith?7:cape
+ cloth([[nx-1,ny-4.5,0,7,8],[nx-2,ny-3,0,10,12],[nx-1,ny+1,0,11.4,13],[nx+1,ny+4,0,12.4,14],[nx+5,ny+9,0,8.1,10],[nx+10,ny+12,0,4,5]],collar,N,true,.5,accent)
  if(!smith){
-  ball(nx+13,ny+7,2,4.3,6,6,gold)
-  ball(nx+16,ny+7,3,2.6,4.1,4,gem)
+  ball(nx+13,ny+8,4,2,3.6,3.3,0xd4a15c)
+  ball(nx+14.5,ny+8,4,1.7,2.5,2.1,gem)
  }
  if(!visage(m,r,p))portrait(m,r,p,pal,low)
  for(const s of [-1,1]){
-  const [a,b,d]=s===1?r.arm:r.other,z=s*(chest+2),tip=s===1?18:p.job==='tech'?12:-16
-  const turn=r.v[9]||0,root=[nx+turn*s*.76-4*s,ny+10]
-  const rad=slim?5.8:smith?9:7.1
-  loft([[...root,z,rad*.92],at(root,b,.24,z,rad+2,rad+1,gold),at(root,b,.33,z,rad+.5,rad,coat),at(root,b,.72,z,rad*.79),[...b,z+s*2,5,5,black],at(b,d,.29,z,6.1,6,gold),at(b,d,.36,z,6.3,6,steel),at(b,d,.76,z*.35+tip*.65,4.5,5,gold),at(b,d,.86,tip,4.7,4.3,black),[...d,tip,3.6]],coat,7)
-  ball(root[0],root[1],z,rad+1,rad,rad,coat)
-  if(!civilian){
-   loft([[root[0]-7,root[1]-13,z,0],[root[0]-1,root[1]-6,z,rad+3,rad,coat],[root[0],root[1]+2,z,rad+4,rad+2,gold],[root[0],root[1]+4,z,rad+4,rad+2]],gold,7,true)
+  const [,b,d]=s===1?r.arm:r.other,z=s*(chest+2.7),tip=s===1?18:job==='tech'?12:job==='blade'?-18-5*(r.stance||0):-16
+  const turn=r.v[9]||0,root=[nx+turn*s*.76-4*s,ny+10+s*(r.stance||0)*1.5]
+  const rad=slim?5.3:smith?8:6.25,axis=s*.94
+  // Sleeve, inner elbow and wrist taper independently around the same skeleton.
+  cloth([[...root,z,rad+.3],at(root,b,.24,z,rad+1.5),at(root,b,.44,z,rad+.8),at(root,b,.67,z,rad),at(root,b,.88,z,rad*.81),[...b,z,rad*.79],at(b,d,.13,z,rad*.95),at(b,d,.38,z,rad+.25),at(b,d,.82,tip,3.9),[...d,tip,3.6]],theme===0?10:theme===3?7:silk,N,false,axis,coat)
+  const [u,v]=root,R=rad+(knight?3.7:1.75)
+  cloth([[u-1,v-R*.93,z,1.8],[u-1.6,v-R*.79,z,R*.62,R*.67],[u-1,v-R*.46,z,R*.89,R*.89],[u,v,z,R,R],[u+.3,v+R*.36,z,R*1.03,R+.35],[u+.3,v+R*.58,z,R-.2,R-.2]],trim,N,true,axis,coat)
+  loft([[u,v+R*.39,z,R+.76,R+.85],[u,v+R*.49,z,R+.79,R+.89]],0xd7ae68,N,true)
+  if(knight||job==='tech'){
+   const Z=z+s*(R+.4)
+   loft([[u-9,v-6,Z-s*4,.1],[u-5,v-1,Z-s*1.2,1.4],[u,v+2,Z,.6],[u+8,v-2,Z-s*2,.1]],gold,6)
+   ball(u,v-.4,Z,2.55,3.5,1.3,gold)
+   ball(u,v-.4,Z+s*1.1,1.95,2.6,1,gem)
   }
-  if(knight||p.job==='tech'){
-   for(let k=0;k<2;k++){
-    const bx=root[0]-k*4,by=root[1]+2-k*6,Z=z+s*(rad+1+k)
-    loft([[bx-15,by-9,Z,.1],[bx-7,by-4,Z,4,3],[bx+1,by-1,Z,5.3,3,gold],[bx+7,by+2,Z,2,2],[bx+9,by+4,Z,0]],k?coat:steel,6)
-   }
+  if(wizard||stealth)cloth([[...root,z,rad+1],at(root,b,.53,z,8.4),at(root,b,.7,z,9.3),[b[0]-4,b[1]+4,z,6.2],[b[0]-9,b[1]+16,z,.1]],cape,N,false,axis)
+  cloth([at(b,d,.15,z,5.65),at(b,d,.24,z,7.25),at(b,d,.38,z,6.9),at(b,d,.63,z*.4+tip*.6,5.4),at(b,d,.83,tip,4.6),at(b,d,.87,tip,4.9)],knight?8:9,N,false,axis)
+  for(const t of [.2,.78])loft([at(b,d,t,t<.5?z:tip,t<.5?7.3:5),at(b,d,t+.032,t<.5?z:tip,t<.5?7.5:5.1)],0xe4b165,8)
+  const grip=s===1?(!civilian||r.tool):!civilian&&(job==='saint'||p.route==='twin'||job==='shade'&&p.route!=='trapper')
+  if(grip)equipment(m,r,p,pal,s<0)
+  const [hx,hy]=d,glove=civilian?skin:0x282337
+  ball(hx,hy,tip,4.65,5.4,4.8,glove,8)
+  const a=grip?(s>0?r.a:r.a+1.9):-.34
+  for(let i=0;i<4;i++){
+   const off=i*2.15-3.1,dx=cos(a),dy=sin(a)
+   const x=hx+dx*off,y=hy+dy*off
+   const len=grip?3.25:5.3+sin(i)*1.6
+   loft([[x+dy,y-dx,tip+s*3.1,1.33],[x,y,tip+s*4.2,1.45],[x-dy*len,y+dx*len,tip+s*4,1.12],[x-dy*(len+1),y+dx*(len+1),tip+s*2.5,.65]],civilian?skin:i%2?0x423958:0x352f48,5)
   }
-  ball(root[0],root[1],z+s*(rad+4),4.6,5.2,2,gold)
-  ball(root[0],root[1],z+s*(rad+5),2.6,3.7,2,gem)
-  if(wizard||stealth)loft([[...root,z,rad+2],at(root,b,.52,z,9,9,gold),at(root,b,.6,z,10,9,accent),at(root,b,.78,z,11,9),[b[0]-6,b[1]+9,z,5,7],[b[0]-9,b[1]+19,z,.1]],coat,7)
-  loft([at(b,d,.22,z,5.4,5.5,gold),at(b,d,.3,z,6.8,6.1),at(b,d,.59,z*.49+tip*.51,6,6,black),at(b,d,.71,tip,5.7,5.7,gold),at(b,d,.78,tip,5.6,5)],knight?coat:steel,7)
-  ball(d[0],d[1],tip,5.4,6.2,5,civilian?skin:black)
-  if(!civilian)ball(d[0]+2,d[1]-2,tip+2,3,2,3,skin)
-  if(s===1?(!civilian||r.tool):!civilian&&(p.job==='saint'||p.route==='twin'||p.job==='shade'&&p.route!=='trapper'))equipment(m,r,p,pal,s<0)
+  ball(hx+3.45,hy-2.2,tip+s*3.9,1.9,2.95,1.7,glove,7)
  }
  m.end(ctx)
 }

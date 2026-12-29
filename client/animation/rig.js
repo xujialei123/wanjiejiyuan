@@ -107,7 +107,11 @@ export function pose(p,clock){
    v[6]=11-3*soft;v[7]=49-1.6*lift
    if(p.job==='shade'){v[2]+=5;v[3]-=10;v[6]+=9;v[7]-=11}
    if(p.job==='saint'){v[6]+=13;v[7]-=16}
-   if(p.job==='blade'){v[9]-=3;v[5]+=sin(clock*.027)*3;v[6]+=4}
+   if(p.job==='blade'){
+    v[0]=-1.8+soft;v[1]=1.85+lift*.38;v[2]=-2.5+1.6*soft
+    v[3]=3+2*lift;v[4]=53+lift;v[5]=136+sin(clock*.027)*3
+    v[6]=14+soft;v[7]=48-lift;v[8]=-6;v[9]=-3+soft
+   }
   }
  }
  if(p.inTown&&clip==='run'&&!p.stroll){
@@ -154,10 +158,10 @@ export function pose(p,clock){
   const spring=sin(PI*p.land/9);v[1]+=11*spring;v[2]+=9*spring
  }
  if(clip==='run'&&p.hp){
-  const reach=mage?81:79
+  const reach=mage?89:87
   for(const [i,f] of feet.entries()){
    const dx=f[0]-v[0]+(i? -6:6)
-   v[1]=max(v[1],f[1]+86+(mage?3:0)-sqrt(max(1,reach**2-dx**2)))
+   v[1]=max(v[1],f[1]+92+(mage?3:0)-sqrt(max(1,reach**2-dx**2)))
   }
  }
  if(p.h>0&&p.hp){
@@ -171,7 +175,7 @@ export function pose(p,clock){
   // Feet lock to the street. Lower the pelvis only enough to reach the planted ankle.
   for(const [i,f] of feet.entries())if(f[1]>=-10.1){
    const dx=f[0]-v[0]+(i?-6:6)
-   v[1]=max(v[1],f[1]+89+(mage?2:0)-sqrt(max(1,(mage?81.85:79.85)**2-dx**2)))
+   v[1]=max(v[1],f[1]+95+(mage?2:0)-sqrt(max(1,(mage?89.85:87.85)**2-dx**2)))
   }
  }
  const lift=clip==='idle'?1.1*breathe:0
@@ -180,10 +184,10 @@ export function pose(p,clock){
 export function skeleton(p,raw){
  const {v,feet}=raw,[x,dy,lean,wx,wy,angle,ox,oy,,turn]=v
  const mage=p.job==='mage'||p.job==='soul',pitch=lean*rad
- const hip=[x,-90+dy-(mage?2:0)],neck=add(hip,(53+raw.lift)*sin(pitch),-(53+raw.lift)*cos(pitch))
+ const hip=[x,-96+dy-(mage?2:0)],neck=add(hip,(53+raw.lift)*sin(pitch),-(53+raw.lift)*cos(pitch))
  const shoulder=add(neck,-4+turn,9),far=add(neck,5-turn*.4,8)
- const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?42:40,40,-1)
- const arm=solve(shoulder,add(shoulder,wx,wy),27,29,1)
+ const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?46:44,44,-1)
+ const arm=solve(shoulder,add(shoulder,wx,wy),28,28,1)
  const both=!mage&&p.route!=='twin'&&(['crush','plunge'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
  const brace=(p.job==='tech'||p.route==='trapper')&&!['deploy','fall','hurt','dash'].includes(raw.clip)
  const other=solve(far,brace?add(arm[2],28*cos(angle*rad),28*sin(angle*rad)+7):both?add(arm[2],-12*cos(angle*rad),-12*sin(angle*rad)):add(far,ox,oy),26,28,1)
@@ -219,7 +223,7 @@ export function animate(p,clock,cache){
   cache.depth=(cache.depth??aim)+(aim-(cache.depth??aim))*(1-.63**dt)
   const d=cache.depth
   if(p.walk&&!p.h&&!p.cast){
-   next.feet=next.feet.map(([x,y],i)=>[x*(1-.51*Math.abs(d))+(i?6:-6)*d,y+x*.21*d])
+   next.feet=next.feet.map(([x,y,a],i)=>[x*(1-.51*Math.abs(d))+(i?6:-6)*d,y+x*.21*d,a])
    next.v[2]*=1-.28*Math.abs(d)
    next.v[1]+=1.7*sin(next.phase*PI*4)
   }
@@ -227,6 +231,9 @@ export function animate(p,clock,cache){
  }
  cache.last=next
  const rig=skeleton(p,next)
+ const rest=next.clip==='idle'?1:0
+ cache.stance=(cache.stance??rest)+(rest-(cache.stance??rest))*(1-.65**dt)
+ rig.stance=cache.stance
  const look=rig.pitch*.22-.05+sin(clock*.064)*.022
  cache.gaze=(cache.gaze??look)+(look-(cache.gaze??look))*(1-.63**dt)
  rig.gaze=cache.gaze
@@ -238,7 +245,7 @@ export function animate(p,clock,cache){
  const turn=cache.side??p.face
  const nextSide=turn+(p.face-turn)*(1-(p.cast||p.dash?.24:p.citizen?.79:.71)**dt)
  cache.side=nextSide
- const target=(resting&&!p.walk?.62:.32)+(cache.depth||0)*.51+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
+ const target=(resting&&!p.walk?.62:.32)+(cache.depth||0)*.86+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
  rig.yaw=target+(PI/2-target)*(1-nextSide*p.face)
  rig.tool=p.citizen&&p.job===1&&!p.away&&!p.walk
  return rig

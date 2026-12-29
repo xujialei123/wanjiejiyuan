@@ -1,3 +1,6 @@
+import {faceReady} from './visage.js'
+import {fabrics} from './mesh.js'
+export const wardrobe=Promise.all([fabrics,faceReady])
 import {jobs,skills} from '/config/game.js'
 import {beast} from './bestiary.js'
 import {animate} from './rig.js'
@@ -29,13 +32,13 @@ function assemble(cache,p,rig,clock,low){
 export function resetActors(){tracks.clear()}
 export const art={}
 export function loadArt(id){
- if(!art[id].src)art[id].src='client/media/'+id+'.webp?v=040'
+ if(!art[id].src)art[id].src='client/media/'+id+'.webp?v='+(['soil','overland'].includes(id)?'092':'040')
  return art[id]
 }
 for(const id of ['overland','soil','faces','wilds','vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents','nightmares','wanderers','wharf','market','shrine','citadel','sanctum','items']){
  const img=new Image()
  img.decoding='async'
- img.fetchPriority=id==='wharf'?'high':id==='vista'?'auto':'low'
+ img.fetchPriority=id==='wharf'?'high':['soil','overland','vista'].includes(id)?'auto':'low'
  if(['bridge','vista'].includes(id))img.src='client/media/'+id+'.webp?v=021'
  if(id==='wharf')img.src='client/media/wharf.webp?v=040'
  art[id]=img
@@ -73,7 +76,9 @@ export function actor(c,p,time,clock,throttle=false){
 export function preview(job){
  const canvas=document.querySelector('#portrait'),c=canvas.getContext('2d')
  const cache={},me={job,hp:1,h:0,face:1,inTown:true,preview:true,combo:0}
- let yaw=.65,drag=null,cast=-1e4,last=0,moved=0
+ let dressed=false
+ wardrobe.then(()=>{dressed=true})
+ let yaw=.78,drag=null,cast=-1e4,last=0,moved=0
  canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId)
   drag=e.clientX;moved=0
@@ -93,6 +98,11 @@ export function preview(job){
   requestAnimationFrame(paint)
   if(document.hidden||now-last<(drag==null&&now-cast>700?30:14))return
   last=now
+  if(!dressed){
+   c.clearRect(0,0,580,600);c.fillStyle='#ffdfa8';c.font='20px "Microsoft YaHei"';c.textAlign='center'
+   c.fillText('✦　正在装配衣甲　✦',254,310);return
+  }
+  canvas.dataset.ready='true'
   const id=job==='blade'&&me.combo===2?'stab':jobs[job].skills[0]
   const t=(now-cast)*.046
   me.cast=t<skills[id].end?{id,t}:null
@@ -100,7 +110,8 @@ export function preview(job){
   r.yaw=yaw+.09*Math.sin(now*.0018)
   c.clearRect(0,0,580,600);c.save();c.translate(254,514)
   c.fillStyle='#06102c77';c.beginPath();c.ellipse(0,5,111,18,0,0,Math.PI*2);c.fill()
-  c.scale(2.36,2.36)
+  const k=2.36-(me.cast?.15*Math.sin(Math.PI*t/skills[id].end):0)
+  c.scale(k,k)
   drawModel(c,r,me,false);c.restore()
   c.font='18px "Microsoft YaHei"';c.fillStyle='#ffdfa8';c.textAlign='center'
   c.fillText('左右拖动旋转　·　轻点试招',258,589)

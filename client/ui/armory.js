@@ -1,3 +1,4 @@
+import {ask} from './prompt.js'
 import {regalia,wilds} from '/config/wild.js'
 import {heirlooms,relics} from '/config/realms.js'
 import {art} from '../animation/actors.js'
@@ -91,7 +92,7 @@ function paint(){
  pane.querySelector('.stock').scrollTop=old
  pane.querySelector('.parts').scrollTop=prev
 }
-pane.onclick=e=>{
+pane.onclick=async e=>{
  const b=e.target.closest('button')
  if(!b)return
  const {op,slot,uid}=b.dataset
@@ -102,13 +103,14 @@ pane.onclick=e=>{
  if(op==='inherit'){
   const source=bag.items.find(q=>q.uid===Number(pane.querySelector('#choice-inherit').value)),target=bag.items.find(q=>q.uid===selected)
   if(source.lock||target.lock)return bagError('请先取消两件装备的收藏')
-  if(!confirm('将交换两件装备的锻造属性，不消耗装备。\n\n接收 #'+target.uid+' '+target.name+'\n'+imprint(source)+'\n\n来源 #'+source.uid+' '+source.name+'\n'+imprint(target)+'\n\n确认继承？'))return
+  if(!await ask('锻造继承','交换两件装备的锻造属性，保留两件装备。\n\n接收 #'+target.uid+' '+target.name+'\n'+imprint(source)+'\n\n来源 #'+source.uid+' '+source.name+'\n'+imprint(target),'确认继承'))return
+  if(!pane.open||selected!==target.uid||Number(pane.querySelector('#choice-inherit')?.value)!==source.uid)return
  }
- if(op==='temper'&&bag.items.find(x=>x.uid===selected)?.core!=null&&!confirm('消耗材料替换当前核心？旧核心不会返还。'))return
- if(op==='salvage'&&!confirm('确定分解这件装备换取星砂？分解后无法复原。'))return
+ if(op==='temper'&&bag.items.find(x=>x.uid===selected)?.core!=null&&!await ask('替换核心','将消耗锻造材料，旧核心不会返还。','确认替换',true))return
+ if(op==='salvage'&&!await ask('分解装备','将分解「'+title(bag.items.find(x=>x.uid===selected))+'」换取星砂。分解后无法复原。','确认分解',true))return
  if(op.startsWith('build')||op.startsWith('store')||op.startsWith('load')){
   const index=Number(op.at(-1))
-  if(op.startsWith('store')&&bag.presets[index]&&!confirm('覆盖这个配装方案？'))return
+  if(op.startsWith('store')&&bag.presets[index]&&!await ask('覆盖配装','用当前装备覆盖方案 '+(index+1)+'，原方案将被替换。','确认覆盖'))return
   dispatch('armory',{op:op.slice(0,-1),index});return
  }
  const index=pane.querySelector('#choice-'+op)?.value

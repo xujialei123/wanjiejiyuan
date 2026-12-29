@@ -12,7 +12,8 @@ function sprite(c,img,id,x,y,w,t=0){
  c.save();c.translate(x,y)
  c.fillStyle='#06122065';c.beginPath();c.ellipse(0,0,w*.51,w*.135,-.065,0,tau);c.fill()
  if(t&&id>=4&&id<=7)c.transform(1,0,sin(t*1.55+x)*.016,1,0,0)
- c.drawImage(img,sx,sy,ex-sx,ey-sy,-w/2,-h*.92,w,h)
+ const scale=img.naturalWidth/1254
+ c.drawImage(img,sx*scale,sy*scale,(ex-sx)*scale,(ey-sy)*scale,-w/2,-h*.92,w,h)
  c.restore()
 }
 function swatch(c,img,id,w){

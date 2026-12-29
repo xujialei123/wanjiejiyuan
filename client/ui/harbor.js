@@ -29,9 +29,14 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>buttons.delete(e.code))
 addEventListener('blur',()=>buttons.clear())
+addEventListener('pause-input',()=>{buttons.clear();aim=null})
 export function port(scene,state,id,button){
- if(!document.querySelector('#port')||room!==state.code+state.area){
-  room=state.code+state.area;walkers.clear();aim=null;cam=1280;x=1920+state.players.findIndex(q=>q.id===id)*87;y=596
+ if(state.resume||!document.querySelector('#port')||room!==state.code+state.area){
+  room=state.code+state.area;walkers.clear();aim=null;cam=1280;x=1920+state.players.findIndex(q=>q.id===id)*87;y=596;face=1
+  for(const q of state.street||[]){
+   if(q.id===id){x=q.x;y=q.y;face=q.face;cam=Math.max(0,Math.min(2560,x-640))}
+   else receiveWalker(q)
+  }
  }
  const me=state.players.find(p=>p.id===id),host=id===state.host
  const list=state.players.map(q=>'<div class="crew"><span>'+q.name+'</span><small>'+jobs[q.job].name+'</small><b>'+(!q.online?'离线':state.host===q.id?'队长':q.ready?'就绪':'整备')+'</b></div>').join('')
@@ -140,7 +145,7 @@ export function port(scene,state,id,button){
   if(dist&&now-lastMove>140)travel=0
   if(dist)lastMove=now
   travel+=dist
-  if(!document.querySelector('dialog[open]')&&state.players.length>1&&now-transmit>105&&(x!==lastX||y!==lastY)){
+  if(!document.querySelector('dialog[open]')&&now-transmit>105&&(x!==lastX||y!==lastY)){
    emit('walk',{x:Math.round(x),y:Math.round(y),face});lastX=x;lastY=y;transmit=now
   }
   cam=Math.round(Math.max(0,Math.min(2560,x-640)))

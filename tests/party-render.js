@@ -1,0 +1,63 @@
+// One emulated touch display and three ordinary protocol clients. All four
+// cast together in a fresh local dungeon without modifying any server state.
+import {chromium} from 'playwright-core'
+import {spawn} from 'node:child_process'
+import {WebSocket} from 'ws'
+import {once} from 'node:events'
+import {existsSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+const server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0'},windowsHide:true})
+const peers=[]
+let browser,state,bursts=0
+async function wait(cond){
+ for(let i=0;i<200;i++){if(cond())return;await sleep(25)}
+ throw Error('timeout '+String(cond))
+}
+try{
+ const url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)
+ const executablePath=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
+ browser=await chromium.launch({executablePath,headless:true})
+ const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('websocket',w=>w.on('framereceived',({payload})=>{
+  const m=JSON.parse(payload)
+  if(m.type==='state'){
+   state=m;bursts=Math.max(bursts,m.players.filter(q=>q.cast).length)
+  }
+ }))
+ await p.goto(url);await p.waitForSelector('#net.online')
+ await p.tap('#go');await p.tap('#mage');await p.tap('#create');await wait(()=>state?.stage==='lobby')
+ const send=(w,type,data={})=>w.send(JSON.stringify({type,...data}))
+ for(const job of ['blade','mage','mage']){
+  const w=new WebSocket(url.replace('http:','ws:')+'/room')
+  peers.push(w);await once(w,'open')
+  send(w,'join',{job,code:state.code});send(w,'ready')
+ }
+ await wait(()=>state.players.filter(q=>q.ready).length===3)
+ await p.tap('#start');await p.waitForSelector('#stick')
+ await p.evaluate(()=>{
+  let drawn=false
+  window.draws=[]
+  const orig=CanvasRenderingContext2D.prototype.drawImage
+  CanvasRenderingContext2D.prototype.drawImage=function(i,...args){
+   if(this.canvas.id==='field'&&i.width===430&&!drawn){drawn=true;draws.push(performance.now());queueMicrotask(()=>drawn=false)}
+   return orig.call(this,i,...args)
+  }
+ })
+ for(let i=0;i<10;i++){
+  const keys=i<2?['d']:['l','k','j']
+  for(const w of peers)send(w,'keys',{keys})
+  if(i===0)await p.keyboard.down('d')
+  if(i===2){await p.keyboard.up('d');for(const k of keys)await p.keyboard.down(k)}
+  await sleep(425)
+ }
+ assert.equal(bursts,4);assert.deepEqual(errors,[])
+ const result=await p.evaluate(()=>{
+  const a=window.draws,d=a.slice(1).map((t,i)=>t-a[i]).sort((a,b)=>a-b)
+  return {renderHz:Math.round(d.length*1000/(a.at(-1)-a[0])),p95ms:Math.round(d[Math.floor(d.length*.95)]),width:document.querySelector('#field').width}
+ })
+ console.log('simultaneous skills',bursts,result)
+ assert.ok(result.renderHz>0)
+}finally{for(const w of peers)w.terminate();await browser?.close();server.kill()}

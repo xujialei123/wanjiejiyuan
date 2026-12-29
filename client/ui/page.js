@@ -1,4 +1,4 @@
-import {jobs,routes,branches} from '/config/game.js'
+import {jobs,skills,routes,branches} from '/config/game.js'
 import {preview} from '../animation/actors.js'
 const page=document.querySelector('#page')
 const star='<img src="client/ui/star.svg" alt="">'
@@ -10,12 +10,14 @@ export function scene(id,html=''){
 }
 export function home(){
  scene('home','<div class="hero"><div class="emblem">'+star+'</div><h1>万界纪元</h1><div class="rule">EPOCH OF REALMS</div>'+
- button('go','开始冒险','primary')+button('join','加入队伍')+'</div><div class="footer">序章　/　星河边境　　 ·　　 ALPHA  0.2.1</div>')
+ button('go','开始冒险','primary')+button('join','加入队伍')+'</div><div class="footer">序章　/　星河边境　　 ·　　 ALPHA  0.3.0</div>')
 }
 export function select(join,job,name,code){
  const picks=Object.entries(jobs).map(([k,j])=>button(k,'<strong>'+j.name+'</strong><small>'+j.style+'</small>',job===k?'chosen':'')).join('')
  let moves=job==='blade'?'J 弧光　 ·　 K 挑星　 ·　 L 裂空斩<br>普攻积攒战意，挑空后突进追斩。':'J 星火　 ·　 K 冰环　 ·　 L 灼界<br>冰环冻结敌人，灼界消耗冰印触发融爆。'
- if(document.body.classList.contains('touch'))moves=moves.replace(/[JKL] /g,'')
+ const mobile=document.body.classList.contains('touch')
+ if(mobile)moves=moves.replace(/[JKL] /g,'')
+ moves+='　·　'+(mobile?'终结技':'V')+' '+skills[job==='blade'?'eclipse':'supernova'].name
  scene('select','<div class="sigil"></div><canvas id="portrait" width="580" height="600"></canvas><div class="view">'+label('01　/　Explorer')+
  '<h2>选择探索者</h2><div class="picks">'+picks+'</div><label>探索者名称<input id="name" maxlength="10" placeholder="输入名字，或使用默认名称"></label>'+
  (join?'<label>六位房间号<input id="code" inputmode="numeric" maxlength="6" placeholder="由队长提供"></label>':'')+

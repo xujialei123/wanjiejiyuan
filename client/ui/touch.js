@@ -1,6 +1,7 @@
 import {jobs,routes,branches,barSkills,skills,monsters} from '/config/game.js'
 const $=s=>document.querySelector(s)
 const icons={
+ v:'M16 1 20 11 30 16 20 20 16 31 12 20 2 16 12 11Z M16 9 19 16 16 23 13 16Z M4 4 9 9 M23 23 28 28 M4 28 9 23 M23 9 28 4',
  j:'M4 28 9 23 M4 18 14 28 M10 20 24 4 29 3 28 9 13 23Z',
  k:'M15 29 7 19 13 18 9 12 16 3 24 13 20 13 25 21Z M16 11V25',
  l:'M2 25 13 13 8 12 27 3 19 16 26 15 10 29 13 22Z',
@@ -10,7 +11,7 @@ const icons={
 }
 const active=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0||new URLSearchParams(location.search).has('touch')
 export const touch=active
-const keys=['j','k','l','x','shift','jump']
+const keys=['j','k','l','x','shift','jump','v']
 export function controller(sync,command){
  const idle={keys:()=>[],reset(){},update(){}}
  if(!active)return idle
@@ -91,13 +92,14 @@ export function controller(sync,command){
   set($('.readout small'),p.hits>1?p.hits+' 连击':'')
   set($('.team'),s.players.filter(q=>q.id!==id).map(q=>q.name+'　'+(q.online?Math.ceil(q.hp/q.max*100)+'%':'断开')).join('\n'))
   set($('.objective'),g.training?'总伤害 '+p.damage:boss?'折光 '+Math.ceil(100*boss.hp/boss.max)+'%  ·  '+(boss.break?'已破韧':'韧性 '+Math.ceil(boss.poise*100/monsters.gate.poise)+'%'):'守军 '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length)
-  set($('.touchHelp'),!p.hp?'已倒下，等待队友':g.training?(spec?.tip.replaceAll('X',skills[spec.skill].name)||(p.job==='blade'?'挑星命中后跳跃，再接空中普攻':'冰环冻结后，灼界引爆')):'避开红色区域，击破守卫韧性')
+  set($('.touchHelp'),!p.hp?'已倒下，等待队友':p.riposte?'极限闪避 · 按普攻反击':g.training&&spec?spec.tip.replaceAll('X',skills[spec.skill].name):p.star===100?'星能已满 · 点亮起的 '+skills[job.ultimate].name:g.training?(p.job==='blade'?'挑星 → 跳跃 → 空中普攻 → 坠星斩':'冰环冻结后，灼界引爆'):'避开红色区域，击破守卫韧性')
   actions.forEach((btn,i)=>{
    const s=skills[slots[i]]
    if(i===3&&btn.hidden!==!s)btn.hidden=!s
    const cd=i===4?p.dodge:p.cd[i]||0
-   set(label[i],i===0?'普攻':i===4?'闪避':i===5?'跳跃':s?.name||'')
+   set(label[i],i===6?(p.star===100?skills[job.ultimate].name:'星能 '+p.star):i===0?(p.riposte?'反击':'普攻'):i===2&&p.job==='blade'&&p.h?'坠星斩':i===4?'闪避':i===5?'跳跃':s?.name||'')
    set(reading[i],cd&&i!==0?(Math.ceil(cd/6)/10).toFixed(1):'')
+   if(i===6||i===0)btn.classList.toggle('awaken',i===6?p.star===100:!!p.riposte)
    btn.classList.toggle('low',!!s&&s.cost>p.mp)
    if(btn.getAttribute('aria-label')!==label[i].textContent)btn.setAttribute('aria-label',label[i].textContent)
   })

@@ -92,7 +92,7 @@ function body(c,r,p){
 }
 function head(c,r,img){
  const mage=r.mage
- c.save();c.translate(...r.neck);c.rotate(r.pitch*.31-.045)
+ c.save();c.translate(...r.neck);c.rotate(r.pitch*.24-.045+(r.clip==='hurt'?-.23:0))
  // Original profile art is a rigid head attachment, in source-atlas coordinates.
  if(img.naturalWidth){
   if(mage){
@@ -151,12 +151,15 @@ function weapon(c,r,p,back){
   if(p.route==='twin')c.scale(.74,.85)
   if(p.route==='heavy')c.scale(1.16,1.75)
   const hue=p.route==='heavy'?'#ff8b38':p.route==='twin'?'#a78dff':'#39ddff'
-  paint(c,'M13 -5 L81 -3 97 0 81 4 13 6Z',hue,'#152c58',1.4)
+  paint(c,'M13 -7 L34 -6 37 -4 83 -4 97 0 78 5 31 6 22 9 13 6Z',hue,'#152c58',1.4)
+  paint(c,'M18 -6 L28 -11 46 -6 34 -5 27 -3Z',light,gold)
+  paint(c,'M15 -1 L58 -2 88 0 56 1 32 4Z','#29517f',null)
   paint(c,'M13 -5 L82 -3 97 0 28 0Z','#f4ffff',null)
   paint(c,'M15 5 L79 3 30 1Z','#4586c8',null)
   paint(c,'M11 0 L6 -15 16 -9 18 -4 35 0 18 4 16 9 6 15Z',gold,ink)
   paint(c,'M9 -11 L20 0 9 11 14 1Z',light,null)
   gem(c,17,0,4,hue)
+  if(p.cast)paint(c,'M27 1 L62 -1 98 0 63 2Z','#ffffff',hue,1.3)
  }
  c.restore()
 }

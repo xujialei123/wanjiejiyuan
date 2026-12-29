@@ -27,6 +27,11 @@ export function think(g,m,targets){
   if(--w.t<=0){
    m.recoil=11;g.emit('swing',{...w,face:m.face})
    for(const p of targets){
+    // Check where the evasion started: crossing out of the hitbox is valid.
+    if(p.safe&&p.dodge>=47&&p.dash&&!p.riposte&&p.h<=83&&Math.abs(p.evadeX-w.x)<=w.rx&&Math.abs(p.evadeZ-w.z)<=w.rz){
+     p.riposte=55;p.mark=m.x;p.star=Math.min(100,p.star+30);p.mp=Math.min(100,p.mp+15)
+     g.emit('perfect',p,0,p.id)
+    }
     if(p.safe||p.h>83||Math.abs(p.x-w.x)>w.rx||Math.abs(p.z-w.z)>w.rz)continue
     const damage=d.damage+(m.phase===2?10:0)
     const armored=p.cast?.id==='crush'&&p.cast.t>=7&&p.cast.t<=18

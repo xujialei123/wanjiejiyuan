@@ -1,7 +1,7 @@
 export const rules={hz:60,width:1840,depth:95,speed:5.7,gravity:0.72,jump:14,dash:13,dashCd:52,party:4,grace:45}
 export const jobs={
- blade:{name:'星刃使',resource:'战意',hp:360,color:'#7eeeff',style:'近战 · 挑空追击',skills:['slash','rise','nova']},
- mage:{name:'元素织法者',resource:'共鸣',hp:300,color:'#d4acff',style:'远程 · 霜火引爆',skills:['spark','frost','flare']}
+ blade:{name:'星刃使',ultimate:'eclipse',counter:'reprisal',resource:'战意',hp:360,color:'#7eeeff',style:'近战 · 挑空追击',skills:['slash','rise','nova']},
+ mage:{name:'元素织法者',ultimate:'supernova',counter:'mirror',resource:'共鸣',hp:300,color:'#d4acff',style:'远程 · 霜火引爆',skills:['spark','frost','flare']}
 }
 export const routes={
  heavy:{job:'blade',name:'破军武者',skill:'crush',passive:'重锋 · 韧伤 +50%',tip:'按住 X 蓄力，松开震地。满蓄伤害翻倍。'},
@@ -20,6 +20,11 @@ function move(name,frames,end,cd,cost,reach,depth,power,poise,extra={}){
  return {name,frames,end,cd,cost,reach,depth,power,poise,advance:0,lift:0,freeze:0,...extra}
 }
 export const skills={
+ eclipse:move('天隙断界',[14,22,30,46],65,0,0,403,99,39,19,{advance:82,ultimate:true,finish:3.6,height:210}),
+ supernova:move('群星葬仪',[16,27,42],64,0,0,535,104,48,20,{ultimate:true,finish:3.25,height:210,pull:266,burn:true}),
+ reprisal:move('回锋',[5,11],25,0,0,254,78,52,29,{advance:52,counter:true}),
+ mirror:move('镜返',[7],22,0,0,462,82,86,39,{counter:true,freeze:48}),
+ plunge:move('坠星斩',[9],29,234,40,245,88,146,58,{advance:74,height:195}),
  crush:move('震岳',[16],40,235,30,275,90,116,75,{advance:39,hold:11,charge:45}),
  dance:move('星影乱舞',[6,10,14,18,23],35,201,30,199,70,37,12,{advance:77}),
  storm:move('霜火劫',[11,21,31],46,265,36,416,90,61,23,{burn:true}),

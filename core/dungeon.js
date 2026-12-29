@@ -10,14 +10,14 @@ export class Dungeon {
   this.players=players
   players.forEach((p,i)=>{spawn(p,i);p.reward=null})
   this.tick=0;this.events=[];this.serial=0;this.next(0)
-  if(training)this.mobs=targets()
+  if(training){this.mobs=targets();for(const p of players)p.star=100}
  }
  next(n){
   this.wave=n;this.bolts=[]
   this.mobs=waves[n].map((e,i)=>enemy(e,i,this.players.length))
  }
- emit(type,m,value,by){
-  this.events.push({n:++this.serial,type,x:m.x,z:m.z,h:m.h||0,face:m.face,value,by})
+ emit(type,m,value,by,extra){
+  this.events.push({n:++this.serial,type,x:m.x,z:m.z,h:m.h||0,face:m.face,value,by,...extra})
  }
  step(inputs){
   if(this.result)return

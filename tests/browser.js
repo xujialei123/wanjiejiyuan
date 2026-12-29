@@ -62,6 +62,7 @@ try{
     else keys.add('Space')
    }
    if(dx*q.face>=-18&&Math.abs(dz)<42){
+    if(q.star>=100&&Math.abs(dx)<350)keys.add('v')
     if(Math.abs(dx)<(q.job==='blade'?147:350)){
      keys.add('k')
      if(q.job==='mage'||Math.abs(dx)>68)keys.add('l')

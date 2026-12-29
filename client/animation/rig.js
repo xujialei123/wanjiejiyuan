@@ -34,7 +34,9 @@ export function pose(p,clock){
   time=clip==='fall'?p.down||0:clip==='hurt'?13-p.stun:clip==='blink'||clip==='dash'?52-p.dodge:p.cast.t
   v=sample(clips[clip],time)
  }else if(clip==='run'){
-  v=[0,6+4*sin(2*cycle),mage?18:28,-25+19*run,31+8*run,147-17*run,11-36*run,19+8*run,0,-5+6*run]
+  const swing=sin(cycle-.45)
+  v=[2*run,7+4*sin(2*cycle),mage?16+3*run:29+4*run,-30+18*swing,28+9*run,
+   mage?119-24*swing:154-16*swing,12-38*swing,15+12*run,0,-5+8*swing]
  }else if(clip==='jump'){
   const t=min(1,max(0,(14-p.vy)/27))
   v=[2,2,24-20*t,-29+52*t,29,-200+177*t,36-48*t,-15+49*t,0,3]
@@ -44,9 +46,19 @@ export function pose(p,clock){
  }
  let feet=[[-21-v[8],-10,0],[22+v[8],-10,0]]
  if(clip==='run')feet=[stride(phase),stride(phase+.5)]
+ if(p.cast&&!p.h&&p.hp){
+  // Plant the leading foot on contact. Lift the trailing heel as the hips
+  // pass it, then draw the rear leg in during recovery.
+  const load=Math.min(1,Math.max(0,-v[0]/12)),drive=Math.min(1,Math.max(0,v[0]/15))
+  feet[0]=[-21-v[8]+14*drive,-10-5*drive,drive*27]
+  feet[1]=[22+v[8]+8*drive,-10-9*load,-17*load]
+ }
+ if(clip==='dash'){feet=[[-50,-24,48],[43,-12,-12]]}
  if(p.h>0&&p.hp){
   const u=min(1,p.h/40),t=max(-1,min(1,p.vy/13))
   feet=[blend(feet[0],[-35,-40-16*t,44],u),blend(feet[1],[31,-44-12*t,5],u)]
+  if(clip==='plunge')feet=[[-46,-32,42],[34,-16,-11]]
+  if(clip==='aerial')feet=[[-49,-47,58],[27,-61,18]]
  }
  if(clip==='fall')feet=[[-49,-10,0],[21,-10,0]]
  return {v,feet,clip,time,clock,phase,flow:p.dash?1.38:p.h||p.walk?1:p.cast ? .65 : .08}
@@ -58,7 +70,8 @@ export function skeleton(p,raw){
  const shoulder=add(neck,-6+turn,8),far=add(neck,7-turn*.4,7)
  const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?42:40,40,-1)
  const arm=solve(shoulder,add(shoulder,wx,wy),27,29,1)
- const other=solve(far,add(far,ox,oy),26,28,1)
+ const both=!mage&&p.route!=='twin'&&(['crush','plunge'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
+ const other=solve(far,both?add(arm[2],-12*cos(angle*rad),-12*sin(angle*rad)):add(far,ox,oy),26,28,1)
  const a=angle*rad,length=mage?61:p.route==='heavy'?112.52:p.route==='twin'?71.78:97
  const tip=add(arm[2],cos(a)*length,sin(a)*length)
  return {...raw,hip,neck,arm,other,front:leg(feet[0],-1),back:leg(feet[1],1),a,tip,pitch,mage}
@@ -73,11 +86,18 @@ export function animate(p,clock,cache){
  if(cache.from){
   const t=min(1,max(0,(clock-cache.at+1)/cache.duration))
   const src=cache.from
-  next.v=blend(src.v,next.v,t)
+  const start=src.v.slice()
+  // Keep the shortest wrist arc on state changes, preserving authored turns.
+  start[5]+=360*Math.round((next.v[5]-start[5])/360)
+  next.v=blend(start,next.v,t*t*(3-2*t))
   next.feet=src.feet.map((f,i)=>blend(f,next.feet[i],t))
   next.flow=src.flow+(next.flow-src.flow)*t
   if(t===1)cache.from=null
  }
+ const dt=min(3,max(0,clock-(cache.time??clock-1)))
+ cache.time=clock
+ cache.wind=(cache.wind??next.flow)+(next.flow-(cache.wind??next.flow))*(1-.76**dt)
+ next.flow=cache.wind
  cache.last=next
  return skeleton(p,next)
 }

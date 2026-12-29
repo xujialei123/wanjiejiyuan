@@ -1,91 +1,217 @@
 import {skills} from '/config/game.js'
 import {text} from './ui/hud.js'
 import {tone} from './audio/sound.js'
-let effects=[],shake=0
-function burst(c,e,u){
- const k=e.type,ice=k==='frost'||k==='storm'&&e.value===1
- const reach=skills[k].reach
- c.scale(e.face,1)
- c.globalCompositeOperation='lighter'
- c.globalAlpha*=Math.sin(Math.PI*u)**.7
- if(k==='vortex'){
-  c.translate(212,55)
-  const impact=e.value===2
-  c.save();c.scale(1,.34)
-  for(let i=0;i<5;i++){
-   c.rotate(u*2.7+i)
-   c.strokeStyle=['#a980ff','#7c58fd','#ffc5ff'][i%3]
-   c.lineWidth=i===0?6:1.6
-   c.beginPath();c.arc(0,0,(impact?u:1-u)*110+38,i,i+4.9);c.stroke()
+import {clamp,glow,school,palette,seal,star,shards,meteor,crescent,cut,eruption} from './animation/astral.js'
+const {min,max,sin,cos,PI}=Math
+let effects=[],strikeAt=-1000,force=0,axis=1
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+export function clearFx(){effects=[];strikeAt=-1000;force=0}
+export function events(list,id){
+ const now=performance.now(),played=new Set()
+ for(const e of list){
+  const mine=id===e.by,impact=e.type==='hit'||e.type==='融爆'||e.type==='hurt'
+  const power=e.type==='hurt'?2:e.weight||1
+  const sound=impact&&power===3?'impact':e.type
+  if(!played.has(sound)&&(mine||!e.by||skills[e.type])){tone(sound);played.add(sound)}
+  if(mine&&impact&&(!reduced.matches)&&(now-strikeAt>70||force<=power*3)){
+   strikeAt=now;force=power*3;axis=e.dir||1
   }
-  c.restore()
-  if(impact){
-   const y=-420*Math.max(0,1-3*u)
-   c.fillStyle='#b05afc73';c.beginPath();c.moveTo(-70,y);c.lineTo(0,-510);c.lineTo(70,y);c.fill()
-   c.fillStyle='#f9deff';c.beginPath();c.moveTo(0,y);c.lineTo(-27,y-52);c.lineTo(0,y-248);c.lineTo(27,y-52);c.fill()
-  }
-  return
+  if(e.type==='awaken'&&!mine)continue
+  // Coalesce stacked hits on pulled enemies without dropping impact sparks.
+  const stacked=effects.findLast(q=>q.born===now&&q.type===e.type&&q.by===e.by&&Math.abs(q.x-e.x)<80&&Math.abs(q.z-e.z)<78)
+  if(stacked&&impact&&mine){
+   stacked.value+=e.value;stacked.count=(stacked.count||1)+1
+  }else if(!stacked||e.type!=='破韧')effects.push({...e,mine,born:now,impact,power})
  }
- const heavy=k==='crush'
- const count=heavy?9:13
- for(let i=0;i<count;i++){
-  const t=Math.max(0,Math.min(1,(u-i*.019)*1.35)),x=reach*(i+.33)/count
-  const h=(heavy?92:143)*(1.2+.45*Math.sin(i*17.2))*Math.sin(Math.PI*t)**.54
-  const w=h*.17
-  if(!h)continue
-  c.save();c.translate(x,76+(i%3-1)*11);c.rotate(.19*Math.sin(i*4)+.22)
-  const grad=c.createLinearGradient(0,0,0,-h)
-  grad.addColorStop(0,ice?'#2aa6ff':'#ff6238')
-  grad.addColorStop(1,ice?'#6ae5ff70':'#f8310810')
-  c.fillStyle=grad;c.beginPath();c.moveTo(-w,0)
-  if(ice||heavy){c.lineTo(-w*.8,-h*.46);c.lineTo(w*.44,-h);c.lineTo(w,-h*.38)}
-  else{c.bezierCurveTo(-w*2,-h*.6,w*1.6,-h*.53,-w*.35,-h);c.quadraticCurveTo(w*1.8,-h*.56,w,-h*.27)}
-  c.lineTo(w,0);c.fill()
-  c.fillStyle=ice?'#b9ffffb8':'#ffd070b8';c.beginPath();c.moveTo(-w*.74,-3);c.lineTo(0,-h*.78);c.lineTo(w*.23,0);c.fill()
-  c.restore()
- }
+ effects=effects.slice(-54)
 }
-function sparks(c,t,red,seed){
- c.save();c.globalCompositeOperation='lighter'
- for(let i=0;i<14;i++){
-  const a=i*2.4+seed,r=t*(70+(i%4)*67)
-  c.save();c.rotate(a);c.translate(r,0)
-  c.fillStyle=red?'#ff7854':i%2?'#fff5cd':'#75eaff'
-  c.beginPath();c.moveTo(26*(1-t),0);c.lineTo(-5,2*(1-t));c.lineTo(-11,0);c.lineTo(-5,-2*(1-t));c.fill()
-  c.restore()
+export function tremor(time,vertical=false){
+ const t=clamp((time-strikeAt)/167)
+ return force*(1-t)**2*(vertical?.58*cos(19*t):axis*sin(23*t+1))
+}
+function backlight(c,p,low){
+ const a=p.cast
+ if(!a)return
+ const k=a.id,s=skills[k],t=a.t,level=clamp(t/9)*clamp((s.end-t)/14)
+ const key=school(k,0,p.route)
+ c.save();c.translate(p.x,480+p.z-p.h);c.scale(p.face,1)
+ c.globalAlpha*=level
+ if(a.ultimate){
+  const magic=k==='supernova',x=magic?266:192
+  glow(c,x,-86,371,258,key,.55)
+  seal(c,x,0,magic?317:240,key,t*.035,.26)
+  if(magic){
+   seal(c,x,-173,158+sin(t*.19)*11,'void',-t*.035)
+   if(t<=42){
+    const u=clamp((t-24)/18),h=244*(1-u*u)
+    meteor(c,x+h*.44,-67-h,25+min(t,42)*1.22,'void',t*.058)
+   }
+  }else{
+   seal(c,-7,-96,137,'gold',-.03*t)
+   if(t<46)for(let i=-3;i<=3;i++){
+    const a=i*.43,rad=147+min(t,26)*3,x=cos(a)*rad,y=-92+sin(a)*rad*.56
+    c.save();c.translate(x,y);c.rotate(a)
+    cut(c,0,0,72,0,'blade',.51);star(c,37,0,15,'gold',.3);c.restore()
+   }
+  }
+  if(!low)for(let i=0;i<18;i++){
+   const h=(i*167+5*t)%350
+   star(c,x+sin(11.9*i)*259,-h,3+i%6,key,t*.057)
+  }
+ }else if(p.job==='mage'&&k!=='spark'){
+  const x=s.pull||s.reach*.55
+  seal(c,x,0,s.reach*.52,key,.038*t,.27)
+  if(k==='vortex'&&t<39){
+   const u=clamp((t-24)/15),h=(1-u*u)*272
+   meteor(c,x+.44*h,-73-h,22+t*.6,key,t*.06)
+  }
+ }else if(k==='crush'){
+  seal(c,0,0,74+a.charge*2,'gold',.08*t+a.charge*.04,.3)
+  glow(c,0,-103,126,180,'gold',a.charge/60)
  }
  c.restore()
 }
-export function clearFx(){effects=[];shake=0}
-export function events(list,id){
- for(const e of list){
-  tone(e.type)
-  if(e.by===id&&['hit','hurt','融爆'].includes(e.type))shake=e.type==='hurt'?8:4
-  effects.push({...e,mine:id===e.by,born:performance.now()})
+// Draw world illumination before enemy telegraphs so red attack lanes stay visible.
+export function setupFx(c,players,p,camera,low){
+ const a=p.cast
+ if(a?.ultimate){
+  c.save();c.globalAlpha=clamp(a.t/9)*clamp((skills[a.id].end-a.t)/15)
+  c.fillStyle='#070629a8';c.fillRect(camera-12,-12,1304,744)
+  c.restore()
  }
- effects=effects.slice(-65)
+ for(const q of players){
+  if(q===p||!q.cast)continue
+  c.save();c.globalAlpha=.35;backlight(c,q,true);c.restore()
+ }
+ backlight(c,p,low)
 }
-export function tremor(){shake*=.76;return (Math.random()-.5)*shake}
-export function paintFx(c,time){
- effects=effects.filter(e=>time-e.born<780)
- for(const e of effects){
-  const t=Math.max(0,(time-e.born)/780),k=e.type,s=skills[k]
-  c.save();c.translate(e.x,480+e.z-e.h-73)
-  if(s||k==='swing'){
-   if(t<.67&&['crush','storm','frost','flare','vortex'].includes(k))burst(c,e,t/.67)
-   if(k==='swing'&&t<.32){
-    c.globalAlpha=1-t/.32;c.strokeStyle='#ffae87';c.lineWidth=7*(1-t/.32)
-    c.beginPath();c.ellipse(0,52,59+220*t,21+t*50,0,0,6.29);c.stroke()
+// The last sword stroke splits the sky along a single vanishing line.
+function skybreak(c,x,u,low){
+ const a=1-(1-u)**3
+ c.save();c.translate(x,0);c.rotate(-.63)
+ const length=350+112*a,width=27*(1-u)
+ c.fillStyle='#061335de';c.beginPath()
+ c.moveTo(-length,0);c.lineTo(-64,-width);c.lineTo(97,-width*.79)
+ c.lineTo(length,0);c.lineTo(48,width*.84);c.lineTo(-93,width);c.fill()
+ cut(c,0,0,length,0,'blade',1.33*(1-u))
+ for(const sign of [-1,1]){
+  c.save();c.scale(sign,sign)
+  for(let i=0;i<(low?3:7);i++){
+   const off=i*58-165
+   const gap=(9+(i*79)%81)*a+width
+   c.fillStyle=i%3?'#5aefff':'#fff3bb'
+   c.beginPath();c.moveTo(off,gap);c.lineTo(off+53,gap+sin(i)*10);c.lineTo(off+18,gap+4);c.fill()
+   if(!low){
+    c.fillStyle=i%2?'#3589dd9c':'#b2f6ffc2'
+    c.beginPath();c.moveTo(off+3,gap+6);c.lineTo(off+50,gap+9);c.lineTo(off+12,gap+17+13*sin(i));c.fill()
    }
-  }else{
-   const col=k==='hurt'?'#ff7669':k==='hit'?'#fff':'#ffe086'
-   c.globalAlpha=Math.min(1,(1-t)*2)
-   if(e.value||k==='death'){
-    sparks(c,t,k==='hurt',e.n)
-   }
-   if(!e.mine&&k==='hit'){c.restore();continue}
-   if(k!=='death')text(c,(k==='hit'||k==='hurt'?'':k+' ')+(e.value||''),e.n*39%92-46,-26-133*t-(e.n%3)*15,23+7*(1-t),col)
   }
   c.restore()
  }
+ c.restore()
+ cut(c,x,0,292,.56,'gold',1.15*(1-u))
+ star(c,x,0,85*(1-u),'blade',-.63)
+}
+function skill(c,e,u,low){
+ const k=e.type,i=e.value,s=skills[k],key=school(k,i,e.route)
+ const large=s.ultimate&&i===s.frames.length-1
+ const arc=1-(1-u)**3
+ c.scale(e.face,1)
+ c.globalAlpha*=clamp((1-u)*1.56)
+ if(large||k==='vortex'&&i===2){
+  const x=s.pull||198,w=s.reach*.6
+  glow(c,x,0,w*1.35,256,key,.85)
+  if(k==='eclipse')skybreak(c,x,u,low)
+  else{
+   cut(c,x,0,w*1.49,0,'gold',1.8-1.6*u)
+   cut(c,x,0,w*1.22,-1.16,key,2.4-2*u)
+   star(c,x,0,112*(1-u),key,.13)
+  }
+  c.save();c.translate(x,0);shards(c,u,key,e.n,low?12:34,1.55);c.restore()
+  if(k!=='eclipse'&&!low)for(let j=0;j<2;j++)crescent(c,x,0,w*(.5+.7*arc),73+54*arc,j*1.05+.6*arc,j===1?'gold':key,j===0)
+ }else if(['storm','flare','frost','crush','plunge','mirror'].includes(k)){
+  c.translate(0,73)
+  eruption(c,u,key,s.reach,low)
+  if(k==='plunge'||k==='crush'){
+   cut(c,102,-68,179,.91,key,1.65*(1-u))
+   c.translate(140,-23);shards(c,u,key,e.n,low?8:20,1.2)
+  }
+ }else if(k==='vortex'||k==='supernova'){
+  const x=s.pull
+  for(let j=0;j<2;j++)crescent(c,x,0,208*(1-.5*arc),72+30*arc,2.5*arc+j*PI,j?'mage':key,false)
+  star(c,x,0,60*(1-u),key,.2+u)
+ }else if(k==='spark'||k==='stab'){
+  cut(c,113,0,k==='spark'?62:139,0,key,.75*(1-u))
+ }else{
+  const side=k==='rise'||k==='slash'&&e.combo===1||i%2===1
+  const tilt=k==='rise'?-1.03:(side?-.49:.45)*(1.28-.62*arc)
+  const reach=s.reach*(.66+.39*arc)
+  crescent(c,34,-8,reach,56+arc*48,tilt,key,side)
+  if(k!=='slash')cut(c,reach*.56,-7,reach*.79,tilt,key,.75*(1-u))
+  if(!low&&(k==='dance'||k==='eclipse'||k==='nova')){
+   c.globalAlpha*=.67
+   crescent(c,43,-5,reach*.78,33+37*arc,-tilt,k==='eclipse'?'gold':key,!side)
+  }
+ }
+}
+function number(c,e,t){
+ const big=e.power>1,damage=e.type==='hurt',fire=e.type==='融爆'
+ const dir=e.n%2?1:-1
+ c.translate(dir*(31+46*t)+(e.n%3)*16,-26-98*t-(e.n%3)*13+37*t*t)
+ c.transform(1,0,-.17,1,0,0)
+ const pop=1+sin(clamp(t*5)*PI)*.37
+ c.scale(pop,pop)
+ c.font='900 '+(big?37:26)+'px Georgia';c.textAlign='center'
+ c.lineWidth=5;c.strokeStyle='#120e2b';c.lineJoin='round'
+ const label=String(e.value)
+ c.strokeText(label,0,0)
+ c.fillStyle=damage?'#ff8b79':fire?'#ffa261':big?'#ffe386':'#ffffff'
+ c.fillText(label,0,0)
+ if(fire||e.count)text(c,fire?'融 爆':e.count+' 体',0,-35,15,'#ffe8ba')
+}
+export function paintFx(c,time,low,camera){
+ let active=0,heavy=0
+ for(const e of effects){
+  const age=max(0,time-e.born),k=e.type,s=skills[k]
+  const life=s?s.ultimate?(e.value===s.frames.length-1?503:241):['slash','dance','spark','nova','stab','reprisal'].includes(k)?242:450:e.impact?535:680
+  if(age>=life)continue
+  effects[active++]=e
+  if(e.x<camera-550||e.x>camera+1830)continue
+  const u=age/life,cheap=low||!e.mine||heavy>5
+  c.save();c.translate(e.x,480+e.z-e.h-73)
+  c.globalAlpha=clamp((1-u)*1.95)
+  if(s){
+   if(e.mine||heavy<5){
+    c.globalAlpha*=e.mine?1:.44
+    skill(c,e,u,cheap);heavy++
+   }
+  }else if(e.impact||k==='death'){
+   const v=clamp(age/(e.power===3?410:287))
+   if(v<1&&(e.mine||heavy<4)){
+    const key=k==='hurt'?'fire':e.element||'gold'
+    const size=.59+.28*e.power
+    c.save();c.globalAlpha*=e.mine?1:.56
+    if(v<.67&&!e.fin){
+     star(c,0,0,66*size*(1-v*1.45),key,e.n*.21)
+     if(!cheap)cut(c,0,0,102*size*(1-v),e.n*1.7,key,.5)
+    }
+    shards(c,v,key,e.n,cheap?6:15,size)
+    c.restore();heavy++
+   }
+   if(e.mine&&e.value)number(c,e,u)
+  }else if(k==='awaken'){
+   if(u<.84){
+    c.globalAlpha*=clamp((.84-u)*6)
+    glow(c,0,-156,164,43,'gold')
+    text(c,skills[e.skill].name,0,-148-9*u,31,'#fff5cd','center','KaiTi')
+   }
+  }else if(k==='swing'){
+   if(u<.4){c.strokeStyle='#ffae87';c.lineWidth=6*(1-u*2);c.beginPath();c.ellipse(0,52,59+220*u,21+u*50,0,0,PI*2);c.stroke()}
+  }else if(k==='perfect'){
+   seal(c,0,0,126,'blade',u*2)
+   text(c,'极限闪避',0,-121-48*u,24,'#a8fcff')
+  }else if(k!=='破韧'||u<.52)text(c,k,0,-143-74*u,21,'#ffe086')
+  c.restore()
+ }
+ effects.length=active
 }

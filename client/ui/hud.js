@@ -34,7 +34,7 @@ export function hud(c,s,p){
   text(c,'R  重置目标　 ·　 Esc  离开',1240,75,15,'#fff','right')
   c.fillStyle='#061631cc';c.fillRect(340,20,600,94)
   text(c,'0  基础　　 1  '+(base?'破军武者':'元素灾厄')+'　　 2  '+(base?'星影剑舞':'星界咏者'),640,47,18,gold)
-  text(c,routes[p.route]?.tip||(base?'K 挑空命中后按空格追跳，再接 J 空中斩。':'K 冻结敌人后，按 L 引爆冰印。'),640,75,16)
+  text(c,p.riposte?'极限闪避 · J 反击':(p.star===100&&!p.route?'星能已满 · 按 V 释放'+skills[j.ultimate].name+'　｜　':'')+(routes[p.route]?.tip||(base?'K → 空格 → 空中 J → L 坠星斩':'K 冻结敌人后，按 L 引爆冰印。')),640,75,15)
   text(c,(routes[p.route]?.passive||'按数字键试用转职')+'　　 总伤害 '+p.damage+'　　 最高连击 '+p.best,640,100,14,'#9bfbf2')
  }else{
   text(c,'星门试炼　/　0'+(g.wave+1)+'　',1254,46,21,gold,'right','KaiTi')
@@ -58,6 +58,9 @@ export function hud(c,s,p){
  shade.addColorStop(0,'#03081b00');shade.addColorStop(1,'#03081bf9');c.fillStyle=shade;c.fillRect(0,565,1280,155)
  text(c,'W A S D　移动换线　　 空格　跳跃',36,674,16,'#e1ebff','left')
  text(c,g.training?'练习模式　 ·　 不消耗装备':p.route?'X  转职技　 ·　 Esc  离开':'红色预警区可跳避　 ·　 Esc  离开',1240,674,15,'#e1ebff','right')
+ const ready=p.star>=100
+ text(c,p.riposte?'极限闪避  ·  J 反击':'V   '+skills[j.ultimate].name+'   '+(ready?'就绪':p.star+'%'),640,581,17,p.riposte?'#85fffb':ready?gold:'#f4dcff')
+ bar(c,497,592,286,4,p.star/100,ready?'#ffe89a':'#ab83ff')
  const cards=barSkills(p).map(k=>skills[k]).concat({name:'闪避',cost:0,cd:52})
  cards.forEach((v,i)=>{
   const dodge=i===cards.length-1
@@ -67,7 +70,7 @@ export function hud(c,s,p){
   c.fillStyle=cool?'#495a7bba':'#1f476287'
   c.fillRect(x,617,98,cool?80*cool/v.cd:31)
   text(c,cool?(Math.ceil(cool/6)/10).toFixed(1):dodge?'Shift':'JKLX'[i],x+49,640,20,cool?'white':gold,'center','Georgia')
-  text(c,v.name,x+49,670,18,low?'#abb5cb':'white')
+  text(c,i===0&&p.riposte?'反击':i===2&&p.job==='blade'&&p.h?'坠星斩':v.name,x+49,670,18,low?'#abb5cb':'white')
   text(c,i===0?'回复 +14':dodge?'短暂无敌':'消耗 '+v.cost,x+49,689,12,low?'#ff8b89':j.color)
  })
  if(!p.hp)text(c,'已倒下　·　等待队友完成试炼',640,260,26,gold)

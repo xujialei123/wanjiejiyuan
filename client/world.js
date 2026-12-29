@@ -1,6 +1,7 @@
 import {art,actor} from './animation/actors.js'
 import {text,bar,hud} from './ui/hud.js'
-import {paintFx,tremor} from './vfx.js'
+import {glow,star} from './animation/astral.js'
+import {paintFx,tremor,setupFx} from './vfx.js'
 import {rules,monsters} from '/config/game.js'
 const c=document.querySelector('#field').getContext('2d',{alpha:false})
 const portrait=matchMedia('(orientation:portrait)')
@@ -44,13 +45,16 @@ export function render(s,id,time){
  c.fillStyle='#112447';c.fillRect(0,0,1280,720)
  if(art.vista.naturalWidth)c.drawImage(art.vista,-camera*.14,-90,1360,765)
  if(g.mobs.some(m=>m.phase===2)){c.fillStyle='#ba184d45';c.fillRect(0,0,1280,720)}
- c.save();c.translate(-Math.round(camera)+tremor(),tremor())
+ c.save();c.translate(-Math.round(camera)+tremor(time),tremor(time,true))
  floor()
+ setupFx(c,s.players,p,camera,quality>0)
  for(const m of g.mobs){
   const w=m.warn
   if(!w||!m.hp)continue
   const x=w.x-w.rx,y=480+w.z-w.rz
-  c.fillStyle='#ff253873';c.fillRect(x,y,2*w.rx,2*w.rz)
+  const fraction=1-w.t/w.total
+  c.fillStyle=w.t<=6?'#ff3e42b5':'#e1103d61';c.fillRect(x,y,2*w.rx,2*w.rz)
+  c.fillStyle='#ff33485d';c.fillRect(x,y+2*w.rz*(1-fraction),2*w.rx,2*w.rz*fraction)
   c.strokeStyle='#ffaca2';c.strokeRect(x,y,2*w.rx,2*w.rz)
   c.fillStyle='#ff6444';c.fillRect(x,y+2*w.rz-6,2*w.rx*(1-w.t/w.total),6)
  }
@@ -63,9 +67,9 @@ export function render(s,id,time){
   if(mine){c.strokeStyle='#62fff4';c.stroke()}
   c.translate(0,-a.h)
   if(!mine&&Math.abs(a.x-p.x)<64&&Math.abs(a.z-p.z)<39&&a.z>=p.z)c.globalAlpha=.6
-  if(a.flash>3)c.filter='brightness(2.1)'
+  if(a.flash>3&&quality<2)c.filter='brightness(1.82)'
   actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3))
-  if(a.kind!=='gate')labels.push({a,mine,x,y:y-a.h-(a.job?191:a.kind==='wing'?141:178)})
+  if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push({a,mine,x,y:y-a.h-(a.job?191:a.kind==='wing'?141:178)})
   c.restore()
  }
  const placed=[]
@@ -81,12 +85,13 @@ export function render(s,id,time){
   }
  }
  for(const b of g.bolts){
-  c.save();c.shadowBlur=24;c.shadowColor='#e880ff';c.fillStyle='#ffdaff'
+  c.save();c.fillStyle='#ffdaff'
   c.translate(b.x,410+b.z-b.h);c.scale(b.face,1)
+  glow(c,-28,0,85,23,'mage');star(c,3,0,23,'mage',time*.01)
   c.beginPath();c.moveTo(-44,0);c.lineTo(0,-9);c.lineTo(17,0);c.lineTo(0,9);c.fill()
   c.fillStyle='#be6aff';c.beginPath();c.moveTo(-26,0);c.lineTo(0,-6);c.lineTo(9,0);c.lineTo(0,6);c.fill();c.restore()
  }
- paintFx(c,time);c.restore()
+ paintFx(c,time,quality>0,camera);c.restore()
  const off=g.mobs.find(m=>m.hp>0&&(m.x-camera>1270||m.x-camera<10))
  if(off)text(c,off.x<camera+10?'◀ 敌人':'敌人 ▶',off.x<camera+10?58:1222,335,19,'#ffdfa5')
  hud(c,s,p)

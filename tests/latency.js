@@ -47,8 +47,10 @@ try{
    })
   }})
   const ctx=CanvasRenderingContext2D.prototype,draw=ctx.drawImage
+  let drawn=false
   ctx.drawImage=function(image,...args){
-   if(this.canvas.id==='field'&&image.width===430){
+   if(this.canvas.id==='field'&&image.width===430&&!drawn){
+    drawn=true;queueMicrotask(()=>drawn=false)
     data.draws.push(performance.now())
     const x=this.getTransform().e*1280/this.canvas.width
     if(data.paused)data.paused.push(x)

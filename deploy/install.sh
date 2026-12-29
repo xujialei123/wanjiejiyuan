@@ -34,7 +34,7 @@ systemctl enable epoch-rpg.service
 systemctl restart epoch-rpg.service
 ready=no
 for i in {1..15}; do
- if curl -sf http://127.0.0.1:18627/health | grep -Fxq wanjie-0.2.1; then ready=yes;break;fi
+ if curl -sf http://127.0.0.1:18627/health | grep -Fxq wanjie-0.3.0; then ready=yes;break;fi
  sleep 0.4
 done
 if [ "$ready" != yes ]; then

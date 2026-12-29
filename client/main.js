@@ -102,7 +102,7 @@ function sync(){
  const keys=[...new Set([...held,...pad.keys()])]
  send('keys',{keys,seq:local.input(keys,performance.now())})
 }
-const map={KeyA:'a',KeyW:'w',KeyD:'d',KeyS:'s',Space:' ',KeyJ:'j',KeyK:'k',KeyL:'l',KeyX:'x',ShiftLeft:'shift',ShiftRight:'shift'}
+const map={KeyA:'a',KeyW:'w',KeyD:'d',KeyS:'s',Space:' ',KeyJ:'j',KeyK:'k',KeyL:'l',KeyX:'x',KeyV:'v',ShiftLeft:'shift',ShiftRight:'shift'}
 function key(e){
  if(state?.stage!=='fight'||e.repeat||ws.readyState!==1)return
  if(e.code==='Escape'&&e.type==='keydown'){

@@ -68,7 +68,7 @@ export function partyService(log,folder){
   if(m.type==='leave'){leave(s);return send(ws,{type:'reset'})}
   if(m.type==='keys'){
    if(r.stage==='fight'&&Array.isArray(m.keys)){
-    const keys=m.keys.slice(0,9).filter(k=>['w','a','s','d',' ','shift','j','k','l','x'].includes(k))
+    const keys=m.keys.slice(0,11).filter(k=>['w','a','s','d',' ','shift','j','k','l','x','v'].includes(k))
     for(const k of keys)if(!r.inputs.get(p.id).includes(k))s.taps.add(k)
     if(Number.isSafeInteger(m.seq)&&m.seq>0)s.seq=m.seq
     r.inputs.set(p.id,keys)

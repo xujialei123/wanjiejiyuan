@@ -17,7 +17,7 @@ process.on('uncaughtExceptionMonitor',e=>appendFileSync('logs/error.log',String(
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'}
 const http=createServer((req,res)=>{
  const path=req.url.split('?')[0]
- if(path==='/health')return res.end('wanjie-0.2.1')
+ if(path==='/health')return res.end('wanjie-0.3.0')
  if(origin&&path==='/admit')return admit(req,res)
  if(!permitted(req)){
   if(path==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(login)}

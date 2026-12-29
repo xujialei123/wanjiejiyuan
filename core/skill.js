@@ -1,8 +1,8 @@
-import {barSkills,skills,rules} from '../config/game.js'
+import {jobs,barSkills,skills,rules} from '../config/game.js'
 import {limit} from './character.js'
 export function inBox(p,m,s){
  const dx=(m.x-p.x)*p.face
- return dx>=-23&&dx<=s.reach&&Math.abs(m.z-p.z)<=s.depth&&Math.abs(m.h-p.h)<(m.kind==='gate'?178:101)
+ return dx>=-23&&dx<=s.reach&&Math.abs(m.z-p.z)<=s.depth&&Math.abs(m.h-p.h)<(s.height||(m.kind==='gate'?178:101))
 }
 export function strike(g,p,m,s,scale=1){
  if(m.hp<=0)return
@@ -32,23 +32,39 @@ export function strike(g,p,m,s,scale=1){
   m.stun=6
  }else if(s.freeze)m.ice=45
  if(p.cast&&!s.bolt)p.cast.hit=true
- if(!s.cost)p.mp=Math.min(100,p.mp+14)
- if(!s.bolt)p.stop=s===skills.crush?6:s===skills.dance?1:s===skills.stab?5:3
- g.emit(react?'融爆':'hit',m,dmg,p.id)
+ if(!s.ultimate)p.star=Math.min(100,p.star+(react?23:s.counter?14:s.cost?10:12))
+ if(!s.cost&&!s.ultimate)p.mp=Math.min(100,p.mp+14)
+ const fin=s.ultimate&&p.cast?.t>=s.frames.at(-1)
+ const weight=fin||s===skills.crush||s===skills.plunge||react?3:s===skills.stab||s.counter||s===skills.rise?2:1
+ if(!s.bolt)p.stop=fin?8:s.ultimate||s===skills.dance?1:s===skills.crush||s===skills.plunge?6:s===skills.stab?5:3
+ m.impact=p.face*weight
+ g.emit(react?'融爆':'hit',m,dmg,p.id,{weight,dir:p.face,element:s.burn?'fire':s.freeze?'ice':p.job,fin:!!fin})
  if(!m.hp)g.emit('death',m)
 }
 export function playSkill(g,p,keys){
- if(!p.cast){
-  if(p.buffer)keys=[p.buffer.key,...keys]
+ const old=p.cast,job=jobs[p.job]
+ if(p.buffer)keys=[p.buffer.key,...keys]
+ const ultimate=keys.includes('v')&&p.star>=100
+ const counter=keys.includes('j')&&p.riposte>0
+ // Cancels are gated by confirmed contact and the next move's full cost.
+ const cancel=old?.hit&&!old.ultimate&&(ultimate||
+  (keys.includes('l')&&!p.cd[2]&&p.mp>=40&&
+   (old.id==='frost'||old.id==='slash'&&old.air&&p.h>10))||
+  (old.id==='slash'&&!old.air&&keys.includes('k')&&!p.cd[1]&&p.mp>=15))
+ if(!old||cancel){
   const ids=barSkills(p)
-  const i=[3,2,1,0].find(i=>ids[i]&&keys.includes('jklx'[i])&&!p.cd[i]&&p.mp>=skills[ids[i]].cost)
+  const i=ultimate||counter?-1:[3,2,1,0].find(i=>ids[i]&&keys.includes('jklx'[i])&&!p.cd[i]&&p.mp>=skills[ids[i]].cost)
   if(i===undefined)return
-  if(!i){p.combo=p.chain?(p.combo+1)%3:0;p.chain=53}
+  if(i===0){p.combo=p.chain?(p.combo+1)%3:0;p.chain=53}
   const air=!!(p.h||p.vy)
-  const id=!i&&p.job==='blade'&&p.combo===2&&!air?'stab':ids[i],s=skills[id]
+  const id=ultimate?job.ultimate:counter?job.counter:
+    i===2&&air&&p.job==='blade'?'plunge':!i&&p.job==='blade'&&p.combo===2&&!air?'stab':ids[i],s=skills[id]
   const speed=!i&&p.route==='twin'?1.5:1
-  p.buffer=null;p.mp-=s.cost;p.cd[i]=Math.ceil(s.cd/speed)
-  p.cast={id,t:0,hit:false,air,speed,charge:0}
+  if(ultimate){p.star=0;p.safe=Math.max(p.safe,s.end);g.emit('awaken',p,0,p.id,{skill:id})}
+  else if(counter){p.face=Math.sign(p.mark-p.x)||p.face;p.riposte=0;p.safe=Math.max(15,p.safe)}
+  else p.cd[i]=Math.ceil(s.cd/speed)
+  p.buffer=null;p.mp-=s.cost
+  p.cast={id,t:0,hit:false,air,speed,charge:0,ultimate:!!s.ultimate}
  }
  const a=p.cast,s=skills[a.id]
  if(s.charge&&a.t===s.hold&&keys.includes('x')&&a.charge<s.charge){
@@ -62,15 +78,19 @@ export function playSkill(g,p,keys){
   const delta=progress(Math.min(1,a.t/n))-progress(prev/n)
   p.x=limit(p.x+p.face*s.advance*delta,45,rules.width-45)
  }
+ if(a.id==='plunge'&&a.t<=9){
+  p.vy=0;p.h*=Math.max(0,1-1/(10-a.t))
+  if(a.t===9)p.land=8
+ }
  const index=s.frames.findIndex(frame=>prev<frame&&frame<=a.t)
  if(index>=0){
-  g.emit(a.id,p,index,p.id)
+  g.emit(a.id,p,index,p.id,{combo:p.combo,route:p.route,charge:a.charge})
   const segment=s===skills.storm&&index===1?{...s,freeze:65,burn:false}:s
-  const factor=s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1
+  const factor=s.ultimate?(index===s.frames.length-1?s.finish:1):s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1
   if(s.bolt)g.bolts.push({x:p.x,z:p.z,h:p.h,face:p.face,left:s.reach,owner:p.id})
   else for(const m of g.mobs){
    if(!inBox(p,m,s))continue
-   if(s.pull&&index===2&&Math.abs(m.x-(p.x+p.face*s.pull))>126)continue
+   if(s===skills.vortex&&index===2&&Math.abs(m.x-(p.x+p.face*s.pull))>126)continue
    strike(g,p,m,segment,factor)
   }
  }

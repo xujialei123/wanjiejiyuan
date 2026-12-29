@@ -35,6 +35,8 @@
 #pad [data-move=l]{right:27%;bottom:65%}
 #pad [data-move=x]{right:0;bottom:65%;background:linear-gradient(145deg,#8b53c4,#262057)}
 #pad [data-move=shift]{right:50%;bottom:3%}
+#pad [data-move=v]{right:76%;bottom:49%;font-size:clamp(9px,1.3vw,12px);background:radial-gradient(circle,#553474,#161531);color:#e6c6ff;border-color:#bf97ff}
+#pad [data-move].awaken{background:radial-gradient(circle at 50% 70%,#673d95,#391347 65%,#f6ce8b);border:2px solid #fff4bd;box-shadow:0 0 15px #f4ad48,inset 0 0 10px #ffae46;color:#ffefb6}
 #pad [data-move=jump]{right:77%;bottom:11%}
 #pad [data-move] svg{width:45%;height:45%;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 #pad [data-move] b:not(:empty){position:absolute;inset:1px;border-radius:50%;color:white;background:#03162ed9;display:grid;place-items:center;font-size:16px}

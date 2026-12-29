@@ -16,7 +16,7 @@ function assemble(cache,p,rig,clock){
  const q=slot.context
  q.clearRect(-205,-302,430,328)
  drawRig(q,rig,p,art[p.job])
- if(p.dash&&(!cache.ghosts.length||clock-cache.ghosts.at(-1).at>2)){
+ if((p.dash||p.cast&&['dance','eclipse','reprisal','nova'].includes(p.cast.id)&&p.cast.t<33)&&(!cache.ghosts.length||clock-cache.ghosts.at(-1).at>2)){
   const image=cache.pool.pop()||surface()
   image.context.clearRect(-205,-302,430,328)
   image.context.drawImage(slot.canvas,-205,-302)
@@ -71,7 +71,10 @@ export function actor(c,p,time,clock,throttle=false){
   const rect=creatures[p.kind]
   if(p.kind!=='shell')c.translate(0,-18+wave*7)
   if(p.break)c.rotate(-.25)
-  else if(p.flash>0){c.translate(p.flash*1.6,0);c.rotate(p.flash*.017)}
+  if(p.flash>0){
+   const f=p.flash/7,force=-(p.impact||1)*p.face*(p.kind==='gate'?.42:1)
+   c.translate(5*force*f,-3*f);c.rotate(force*f*.105);c.scale(1-.12*f,1+.065*f)
+  }
   else if(p.warn){
    const f=1-p.warn.t/p.warn.total
    c.translate(13*Math.sin(f*3.14),-Math.sin(f*3.14)*(p.warn.slam?45:5))

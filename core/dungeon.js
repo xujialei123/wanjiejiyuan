@@ -73,6 +73,6 @@ export class Dungeon {
   }
  }
  snapshot(){
-  return {chime:this.chime,room:this.room,since:this.since,event:this.event,secret:this.secret,exit:this.exit,crystal:this.crystal,open:this.open,proved:this.proved,theme:this.theme,map:this.map,hazards:this.hazards,training:this.training,tick:this.tick,wave:this.wave,units:this.units,mobs:this.mobs,bolts:this.bolts,events:this.events.splice(0)}
+  return {spar:this.spar,parries:this.parries,chime:this.chime,room:this.room,since:this.since,event:this.event,secret:this.secret,exit:this.exit,crystal:this.crystal,open:this.open,proved:this.proved,theme:this.theme,map:this.map,hazards:this.hazards,training:this.training,tick:this.tick,wave:this.wave,units:this.units,mobs:this.mobs,bolts:this.bolts,events:this.events.splice(0)}
  }
 }

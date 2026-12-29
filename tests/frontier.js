@@ -37,6 +37,7 @@ try{
    constructor(...args){super(...args);window.dropLocalLink=()=>this.close(4003)}
   }
  })
+ await p.addInitScript(()=>{window.Audio=class extends Audio{constructor(...a){super(...a);window.storyVoice=this}}})
  await p.goto(url);if(online)await registerQA(p)
  await p.waitForSelector('#net.online')
  const snap=async n=>{await sleep(290);await p.screenshot({path:out+'/'+n+'.png'})}
@@ -53,7 +54,9 @@ try{
  await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('faces.webp')))
  await p.waitForSelector('#portrait[data-ready=true]')
  await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('couture.webp')&&v.decodedBodySize>0))
- await sleep(300);await snap('hero');await tap('#create');await p.waitForSelector('#port');await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('wharf.webp')));await sleep(800);await snap('town')
+ await sleep(300);await snap('hero');await tap('#create');await p.waitForSelector('#port');await p.waitForSelector('#chronicle[open]');await p.waitForFunction(()=>window.storyVoice?.currentTime>.55&&!storyVoice.paused&&!storyVoice.muted);await snap('intro')
+ await tap('#advance');await sleep(700);await snap('cast');await tap('#advance');await sleep(620);await snap('npc');await tap('#cut')
+ await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('wharf.webp')));await sleep(800);await snap('town')
  if(!online){
   await p.keyboard.down('a');await sleep(700);await p.keyboard.up('a');await sleep(400)
   const code=state.code

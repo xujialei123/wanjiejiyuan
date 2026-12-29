@@ -10,6 +10,8 @@ export const palette={
  gold:['#b34517','#ffc047','#fffcd6'],void:['#331186','#7750ff','#ffe7ca']
 }
 export function school(k,i,route){
+ if(skills[k]?.art==='ruin')return i?'fire':'ice'
+ if(skills[k]?.art==='twin')return 'blade'
  const fx=skills[k]?.fx
  if(fx)return ({shadow:'blood',arrow:'blood',beam:'blade',gun:'gold',jade:'jade',storm:i===1?'ice':'fire',heal:'jade',holy:'gold',earth:'gold',void:'void'})[fx]||'blade'
  if(k==='storm')return i===1?'ice':'fire'

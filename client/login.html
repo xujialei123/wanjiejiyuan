@@ -40,6 +40,7 @@ for(const id of ['soul','tech','blade','mage','shade','saint']){
  if(key)legacy[id]=key
 }
 let create=false
+$('hint').textContent='登录成功后，其他设备将下线。'
 function switchTo(next){
  create=next
  $('login').setAttribute('aria-pressed',!create)
@@ -47,7 +48,7 @@ function switchTo(next){
  $('password').autocomplete=create?'new-password':'current-password'
  $('submit').textContent=create?'注册并进入':'登录游戏'
  $('bind').hidden=!create||!Object.keys(legacy).length
- $('hint').textContent=create?'请记好密码，当前未开放自助找回。':''
+ $('hint').textContent=create?'请记好密码，当前未开放自助找回。':'登录成功后，其他设备将下线。'
 }
 $('login').onclick=()=>switchTo(false)
 $('register').onclick=()=>switchTo(true)

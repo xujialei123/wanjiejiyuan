@@ -118,6 +118,10 @@
  .touch [data-scene=select] .actions button:last-child{grid-column:1/-1}
 }
 
+#forge .artbook{font-size:13px;line-height:1.55;padding:7px 0;color:#d0ddf3}
+#forge .artbook summary{cursor:pointer;color:#a9edff}
+#forge .style .imprint{display:block;color:#9be0ff;margin-top:3px}
+#forge .fullset{width:100%;padding:5px;font-size:12px;color:#ffdd93;background:#2c293a}
 #forge .style{display:block;width:100%;margin:4px 0;padding:6px 9px;white-space:normal;text-align:left;color:#cddced;font-size:12px;line-height:1.55}#forge .style b{color:#f5d490;font-size:14px}#forge .style.picked{background:#154c50;border-color:#76ebcd;color:#dafff7}#forge .style.picked b{color:#7dffe7}
 
 #forge .dropIcon{display:inline-block;width:47px;height:47px;flex-shrink:0;vertical-align:middle;border:1px solid var(--tier);border-radius:8px;background:radial-gradient(ellipse at 50% 95%,color-mix(in srgb,var(--tier) 46%,#101930),#081123 88%);box-shadow:inset 0 0 8px #0007}

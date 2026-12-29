@@ -85,16 +85,17 @@ export function wildDrop(b,job,area,rank,random=Math.random,slots){
 }
 export function change(b,job,op,uid,index){
  const fail=msg=>{throw Error(msg)}
- if(op==='build'){
+ if(op==='build'||op==='outfit'){
+  const required=op==='outfit'?4:2
   if(!Number.isInteger(index)||!sets[index])fail('流派不存在')
   const worn=b.worn.slice(),slots=new Set()
   const rank=q=>(worn[q.slot]===q.uid?1e4:!worn[q.slot]?1e3:0)+q.tier*11+q.level
   for(const x of b.items.filter(q=>q.set===index).sort((a,b)=>rank(b)-rank(a))){
    if(slots.has(x.slot))continue
    slots.add(x.slot);worn[x.slot]=x.uid
-   if(slots.size===2){b.worn=worn;b.focus=index;return}
+   if(slots.size===required){b.worn=worn;b.focus=index;return}
   }
-  fail('需持有同套装两个不同部位，可用重铸更换套装')
+  fail('需持有同套装 '+required+' 个不同部位，可用重铸更换套装')
  }
  if(op==='store'||op==='load'){
   if(!Number.isInteger(index)||index<0||index>=3)fail('方案编号无效')

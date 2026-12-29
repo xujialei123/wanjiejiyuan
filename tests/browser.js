@@ -36,7 +36,7 @@ try{
  const a=await open()
  await sleep(740);await shot(a,'menu')
  await a.click('#go');await a.fill('#name','望舒');await sleep(650);await shot(a,'select')
- await a.click('#create');await a.click('#gate0');await a.click('#start');await wait(()=>a.s?.stage==='fight')
+ await a.click('#create');await a.click('#cut');await a.click('#gate0');await a.click('#start');await wait(()=>a.s?.stage==='fight')
  await a.keyboard.down('d');await sleep(290);await a.keyboard.up('d')
  assert.ok(me(a).x>325)
  await a.keyboard.down('Space');await sleep(175);assert.ok(me(a).h>0);await a.keyboard.up('Space')

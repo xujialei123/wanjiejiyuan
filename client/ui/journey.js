@@ -1,3 +1,4 @@
+import {playFilm} from './cinema.js'
 import {atlas} from '/config/atlas.js'
 import {wilds,regalia} from '/config/wild.js'
 import {partyLimit,lockReason,destination} from '/config/unlocks.js'
@@ -125,7 +126,7 @@ function repaint(){
    return '<article><div><b>'+(i<7?'主线':'支线')+'　'+q.title+'</b><p>'+q.story+'</p><small>'+target+(note?'（'+note+'）':'')+'　'+(value??0)+' / '+q.goal+'　✦ '+q.dust+' 星砂</small></div>'+action+'</article>'
   }).join('')
   html+=lines||(!npc?'<p>已完成全部委托。</p>':'')
-  if(!npc)html+=btn('voyage','失时航线')+'　'+btn('library','纪元残页　'+(j.memories?.length||0)+' / 8')+'<h4>已完成</h4><p>'+j.done.map(i=>quests[i].title).join('　')+'</p>'
+  if(!npc)html+=btn('replayFilm','重温入城')+'　'+btn('voyage','失时航线')+'　'+btn('library','纪元残页　'+(j.memories?.length||0)+' / 8')+'<h4>已完成</h4><p>'+j.done.map(i=>quests[i].title).join('　')+'</p>'
   help='◆ 可领奖　　！可接取　　无尽试炼在夜航堡找澜音'
  }
  pane.innerHTML='<header><strong>'+title+'</strong>'+btn('dismiss',tab==='gate'&&host?'离开入口':'返回')+'</header><section>'+html+'</section><footer>'+help+'</footer>'
@@ -136,6 +137,7 @@ function repaint(){
   const id=e.target.closest('button')?.id
   if(!id)return
   const i=+id.at(-1)
+  if(id==='replayFilm'){dismiss();playFilm(area,me,true);return}
   if(id==='dismiss'){
    if(tab==='gate'&&host)send('cancelGate')
    dismiss()

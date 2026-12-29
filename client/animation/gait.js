@@ -44,14 +44,14 @@ export function gait(p,clip,phase,clock,v,feet){
   foot[1]=mix(foot[1],-max(10,h[10]),weight*.75)
   foot[2]=mix(foot[2],min(100,h[12])*.75,weight*.81)
  }
- v[1]=mix(v[1],(walk?93:96)-q[1],jog?.49:.72)
+ v[1]=mix(v[1],(walk?93:94)-q[1],jog?.39:.64)
  v[2]=mix(v[2],q[2]-(walk?4:magic?7:gun?12:rogue?-5:5),.64)
  const weapon=gun?.085:rogue?.28:magic?.33:walk?.87:.65
  v[3]=mix(v[3],q[3]+(walk?0:-15),weapon)
  v[4]=mix(v[4],q[4]+(walk?0:8),weapon)
  if(!gun){
-  v[6]=mix(v[6],q[5]+(walk?1:13),.79)
-  v[7]=mix(v[7],q[6]-(walk?0:6),.74)
+  v[6]=mix(v[6],q[5]+(walk?1:17),.79)
+  v[7]=mix(v[7],q[6]-(walk?0:10),.74)
   v[5]+=q[3]*(magic?.19:.4)
  }
  v[9]=mix(v[9],q[7],.89)

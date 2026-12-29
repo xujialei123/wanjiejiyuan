@@ -1,3 +1,4 @@
+import {install,artslot} from './specialties.js'
 export const rules={hz:60,width:1840,depth:95,speed:5.7,gravity:0.72,jump:14,dash:13,dashCd:52,party:4,grace:120}
 export const jobs={
  soul:{name:'灵契师',ultimate:'spirit',counter:'mirror',resource:'灵契',hp:325,color:'#63ffca',style:'召唤 · 灵兽协战',skills:['sigil','fox','eagle'],tip:'召炎狐追敌，雷鹰俯冲追击。'},
@@ -27,7 +28,7 @@ export function barSkills(p){
  const slots=[...jobs[p.job].skills]
  if(p.route==='trapper')slots[0]='quarrel'
  if(p.job==='soul'&&p.fusion)slots[0]='claw'
- if(p.route)slots.push(routes[p.route].skill)
+ if(p.route)slots.push(routes[p.route].skill,artslot(p))
  return slots
 }
 // Times are simulation frames. Each hit has its own active frame.
@@ -101,6 +102,7 @@ for(const [id,name,fx,extra] of endings){
  skills[key]=move(name,frames,blade?65:64,0,0,blade?421:535,105,extra.multi?25:blade?39:45,21,
   {fx,clip:blade?'eclipse':'supernova',ultimate:true,finish:extra.charged?4.3:3.3,height:212,...extra})
 }
+install(routes,skills,move)
 export const monsters={
  wing:{name:'晶翼',hp:82,speed:2.4,reach:94,depth:38,wind:32,damage:16,poise:36},
  shell:{name:'拾荒傀',hp:142,speed:1.55,reach:117,depth:53,wind:44,damage:27,poise:56},

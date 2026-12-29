@@ -93,6 +93,7 @@ export function pose(p,clock){
   if(p.land){v[1]+=p.land*1.6;v[2]+=p.land*1.3}
  }
  if(p.job==='tech'&&(clip==='run'||clip==='jump')){v[3]=16;v[4]=27;v[5]=12+run*5;v[6]=47;v[7]=30}
+ if(p.brace){v=[-6,16,14,30,4,-72,43,9,12,-7];clip='brace'}
  if(p.block&&!p.cast){v[1]+=9;v[2]+=12;v[6]=52;v[7]=4}
  if(p.job==='shade'&&clip==='run')v[2]+=15
  if(p.job==='saint'&&clip==='run')v[5]=155+14*run
@@ -101,17 +102,17 @@ export function pose(p,clock){
   const soft=sin(clock*.034),lift=sin(clock*.053)
   v[0]=1.7*soft;v[1]=-.22*lift;v[2]=1.7+1.03*soft
   v[8]=-9;v[9]=-3+1.4*soft
-  if(p.job==='tech'){v[3]=9+2*lift;v[4]=42+2*lift;v[5]=24+2*soft}
+  if(p.job==='tech'){v[3]=17+2*lift;v[4]=31+2*lift;v[5]=17+2*soft}
   else{
    v[3]=mage?39+2*soft:7+2*soft;v[4]=mage?29+1.8*lift:51+lift
    v[5]=(mage?-44:p.job==='shade'?137:p.job==='saint'?36:148)+2*soft
    v[6]=11-3*soft;v[7]=49-1.6*lift
    if(p.job==='shade'){v[2]+=5;v[3]-=10;v[6]+=9;v[7]-=11}
-   if(p.job==='saint'){v[6]+=13;v[7]-=16}
+   if(p.job==='saint'){v[3]+=7;v[4]-=6;v[5]-=12;v[6]+=13;v[7]-=16}
    if(p.job==='blade'){
     v[0]=-1.8+soft;v[1]=1.85+lift*.38;v[2]=-2.5+1.6*soft
-    v[3]=3+2*lift;v[4]=53+lift;v[5]=136+sin(clock*.027)*3
-    v[6]=14+soft;v[7]=48-lift;v[8]=-6;v[9]=-3+soft
+    v[3]=9+2*lift;v[4]=51+lift;v[5]=143+sin(clock*.027)*3
+    v[6]=15+soft;v[7]=49-lift;v[8]=-9;v[9]=-3+soft
    }
   }
  }
@@ -128,6 +129,13 @@ export function pose(p,clock){
   const hand=hammer?[26+17*cos(lift),-18+29*sin(lift),57*lift+19]:wave?[34+sin(t*3)*9,-27+sin(t*2)*4,-55]:[26+6*sin(t),22+sin(t*1.7)*7,-26]
   v=blend([1.4*sin(t),.1+.2*sin(t)+hit*8,-2+15*hit,...(wave||hammer?hand:[6+3*sin(t),52+sin(t),10]),10,51,0,3*sin(t)],
    [0,3+1.4*cos(2*u),4+1.5*s,4-23*s,48-4*s,5,7+23*s,48+4*s,0,6*s],w)
+ }
+ if(p.dialogue){
+  const t=clock*.052
+  const q=p.gesture||0,nod=p.nod||0
+  const hands=[[32+12*q,28-23*q],[17+12*q,40-18*q],[31+6*q,19-12*q],[24+21*q,27-11*q]]
+  const [ox,oy]=hands[p.job]||[10,50]
+  v=[.7*sin(t),1+.45*cos(t),1.3+.6*sin(t)+nod*3,11+2*cos(t),49+2*sin(t),18,ox+2*sin(t),oy+2*cos(t*.85),-7,1.8*sin(t)+q*3]
  }
  let feet=[[-21-v[8],-10,0],[22+v[8],-10,0]]
  if(clip==='run'){
@@ -186,11 +194,11 @@ export function pose(p,clock){
 export function skeleton(p,raw){
  const {v,feet}=raw,[x,dy,lean,wx,wy,angle,ox,oy,,turn]=v
  const mage=p.job==='mage'||p.job==='soul',pitch=lean*rad
- const hip=[x,-96+dy-(mage?2:0)],neck=add(hip,(53+raw.lift)*sin(pitch),-(53+raw.lift)*cos(pitch))
+ const hip=[x,-96+dy-(mage?2:0)],neck=add(hip,(55+raw.lift)*sin(pitch),-(55+raw.lift)*cos(pitch))
  const shoulder=add(neck,-4+turn,9+raw.sway[0]),far=add(neck,5-turn*.4,8-raw.sway[0])
  const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?46:44,44,-1)
  const arm=solve(shoulder,add(shoulder,wx,wy),28,28,1)
- const both=!mage&&p.route!=='twin'&&(['crush','plunge'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
+ const both=!mage&&p.route!=='twin'&&(['crush','plunge','art_heavy'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
  const brace=(p.job==='tech'||p.route==='trapper')&&!['deploy','fall','hurt','dash'].includes(raw.clip)
  const other=solve(far,brace?add(arm[2],28*cos(angle*rad),28*sin(angle*rad)+7):both?add(arm[2],-12*cos(angle*rad),-12*sin(angle*rad)):add(far,ox,oy),26,28,1)
  const a=angle*rad,length=p.job==='tech'?108:p.job==='shade'?57:p.job==='saint'?79:mage?61:p.route==='heavy'?112.52:p.route==='twin'?71.78:97
@@ -237,7 +245,7 @@ export function animate(p,clock,cache){
  const rest=next.clip==='idle'?1:0
  cache.stance=(cache.stance??rest)+(rest-(cache.stance??rest))*(1-.65**dt)
  rig.stance=cache.stance
- const look=next.sway[1]+rig.pitch*.22-.05+sin(clock*.064)*.022
+ const look=next.sway[1]+rig.pitch*.26-.024+sin(clock*.064)*.022
  cache.gaze=(cache.gaze??look)+(look-(cache.gaze??look))*(1-.63**dt)
  rig.gaze=cache.gaze
  const lean=next.v[2]

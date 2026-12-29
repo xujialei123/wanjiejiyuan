@@ -161,9 +161,9 @@ export function drawModel(ctx,r,p,low){
  const pivot=cervical(r)
  const headPoint=(u,v)=>[pivot.x+u*cos(pivot.a)-v*sin(pivot.a),pivot.y+u*sin(pivot.a)+v*cos(pivot.a)]
  for(const s of [-1,1]){
-  const i=s===1?0:1,[a,b,d]=i?r.back:r.front,z=s*7.6
+  const i=s===1?0:1,[a,b,d]=i?r.back:r.front,z=s*(8.4+1.65*r.stance)
   const boot=(r.feet[i][2]||0)*.017453
-  const spread=s*(p.inTown?6:3)*(r.stance||0)
+  const spread=s*(p.inTown?4:3)*(r.stance||0)
   const shoe=(u,v,w,h)=>[d[0]+u*cos(boot)-v*sin(boot),d[1]+u*sin(boot)+v*cos(boot),z+spread*(1+u*.036),w,h]
   // Continuous soft inner layer and overlapping greaves, separate heel and toe box.
   const width=slim?9.1:10.3
@@ -176,11 +176,16 @@ export function drawModel(ctx,r,p,low){
   loft([shoe(-6,7.8,2.2,5),shoe(1,8.2,1.85,5.3),shoe(8,8.4,1.65,5.7),shoe(17,8.2,1.6,5),shoe(19,6,1,2)],0x292034,8)
   loft([shoe(10,2,.25,3),shoe(14,3,.6,5),shoe(19,5,.3,1)],0xc89b5c,6)
  }
- const chestAt=(v,w,h,c)=>at(r.hip,r.neck,v,r.sway[2]*(1-v),w,h,c)
+ const chestAt=(v,w,h,c)=>{
+  const q=at(r.hip,r.neck,v,r.sway[2]*(1-v),w,h,c)
+  // Lumbar curve blends into the rib cage; keep both attachment points fixed.
+  if(v>0&&v<1)q[0]-=sin(v*PI)*(.94+2.7*sin(r.pitch))+sin(v*PI*2)*.74
+  return q
+ }
  const W=waist+.85,D=chest+2
  // The upper jacket has a fitted back, tucked waist and underarm volume.
  cloth([chestAt(-.29,7,10),chestAt(-.21,12,15),chestAt(.04,12,15),chestAt(.12,W,W+2)],7,N,true)
- loft([chestAt(.8,8,9),[nx,ny+2,0,6.9,7.1],[pivot.x,pivot.y-3,0,6.2,6.1],[...headPoint(1.7,-8),0,7.4,6.5],[...headPoint(1,-13),0,8,7.6]],0xe3a07e,N,true)
+ loft([chestAt(.8,8,9),[nx,ny+2,0,6.9,7.1],[pivot.x,pivot.y-3,0,6.2,6.1],[...headPoint(1.2,-7),0,6.45,6.2],[...headPoint(1,-13),0,8,7.6]],0xe3a07e,N,true)
  cloth([chestAt(-.055,12,14),chestAt(.09,12,14),chestAt(.24,W,W+2),chestAt(.42,W+.9,W+3.1),chestAt(.62,chest*.96,D),chestAt(.74,chest,D+.6),chestAt(.84,chest*.91,D+.9),chestAt(.92,chest*.72,D-.4),chestAt(.995,6,8)],theme,N,true,.05,coat)
  if(p.job==='tech'){
   loft([[nx-20,ny-7,1,1],[nx-22,ny+3,1,10,14,gold],[nx-22,ny+8,1,10,14,black],[X-17,Y-5,0,10,11,accent],[X-16,Y,1,0]],steel,6,true)
@@ -223,7 +228,7 @@ export function drawModel(ctx,r,p,low){
   drape(s,X+4,Y-5,13,skirt*(s>0?.69:.53),-7,9,coat,accent,2)
   if(knight||wizard||stealth) drape(s,nx-10,ny+6,5,knight?113:stealth?87:99,-41,18,s>0?lining:velvet,coat,1.3)
  }
- if(smith){
+ if(smith&&!p.dialogue){
   loft([[nx+12,ny+14,0,2,12],[X+14,Y-2,0,4,14,gold],[X+15,Y+2,0,5,15,0x6a3d2c],[X+17,Y+33,0,3,17,gold],[X+17,Y+36,0,2,17]],0x522f2e,8,true)
  }
  if(p.job==='shade'||p.job==='soul'||p.job===2||p.job==='mage'){
@@ -261,15 +266,15 @@ export function drawModel(ctx,r,p,low){
   cloth(tail,theme===0||theme===4?6:14,8,false,1.3,accent)
  }
  const collar=job==='blade'||stealth?6:smith?7:cape
- cloth([[pivot.x-.7,pivot.y-7.6,0,8.3,9.3],[nx-1,ny-4,0,10,12],[nx-1,ny+1,0,11.4,13],[nx+1,ny+4,0,12.4,14],[nx+5,ny+9,0,8.1,10],[nx+10,ny+12,0,4,5]],collar,N,true,.5,accent)
+ cloth([[pivot.x-.8,pivot.y-5.3,0,7.45,8.3],[nx-1,ny-4,0,10,12],[nx-1,ny+1,0,11.4,13],[nx+1,ny+4,0,12.4,14],[nx+5,ny+9,0,8.1,10],[nx+10,ny+12,0,4,5]],collar,N,true,.5,accent)
  if(!smith){
   ball(nx+13,ny+8,4,2,3.6,3.3,0xd4a15c)
   ball(nx+14.5,ny+8,4,1.7,2.5,2.1,gem)
  }
  if(!visage(m,r,p,low))portrait(m,r,p,pal,low)
  for(const s of [-1,1]){
-  const [,b,d]=s===1?r.arm:r.other,z=s*(chest+2.7),tip=s===1?18+(r.mage?12*r.stance:0):job==='tech'?12:job==='blade'?-18-5*(r.stance||0):-16
-  const turn=r.v[9]||0,root=[nx+turn*s*.76-4*s,ny+10+s*(r.stance||0)*1.5+s*r.sway[0]]
+  const [,b,d]=s===1?r.arm:r.other,z=s*(chest+3.45),tip=s===1?18+(r.mage?12*r.stance:0):job==='tech'||p.route==='trapper'?18:job==='blade'?-18-5*(r.stance||0):-16
+  const root=s===1?r.arm[0]:r.other[0]
   const rad=slim?5.3:smith?8:6.25,axis=s*.94
   // Sleeve, inner elbow and wrist taper independently around the same skeleton.
   cloth([[...root,z,rad+.3],at(root,b,.24,z,rad+1.5),at(root,b,.44,z,rad+.8),at(root,b,.67,z,rad),at(root,b,.88,z,rad*.81),[...b,z,rad*.79],at(b,d,.13,z,rad*.95),at(b,d,.38,z,rad+.25),at(b,d,.82,tip,3.9),[...d,tip,3.6]],theme===0?10:theme===3?7:silk,N,false,axis,coat)
@@ -288,6 +293,17 @@ export function drawModel(ctx,r,p,low){
   const grip=s===1?(!civilian||r.tool):!civilian&&(job==='saint'||p.route==='twin'||job==='shade'&&p.route!=='trapper')
   if(grip)equipment(m,r,p,pal,s<0)
   const [hx,hy]=d,glove=civilian?skin:0x282337
+  if(p.dialogue&&civilian&&s<0){
+   const tilt=.75-.98*p.gesture
+   const hand=(x,y,z,w,h=w)=>[hx+x*cos(tilt)-y*sin(tilt),hy+x*sin(tilt)+y*cos(tilt),tip+z,w,h]
+   loft([hand(-4,0,0,3.8,4),hand(1,0,0,3.1,4.7),hand(5,-.4,0,2.4,4.1)],skin,10)
+   for(let j=0;j<4;j++){
+    const z=2.1*j-3.1,L=[12,13,12,10][j],bend=j*.68-1.6
+    loft([hand(3,0,z,1.4),hand(7,bend,z,1.24),hand(L-1,bend*1.6-1.2,z*1.3,1),hand(L,bend*1.6-1.6,z*1.3,.52)],j%2?0xf0b089:skin,7)
+   }
+   loft([hand(-1,0,3,1.9),hand(3,-3,4,1.8),hand(6,-6,4,1.24),hand(6.6,-7,4,.65)],skin,7)
+   continue
+  }
   ball(hx,hy,tip,4.65,5.4,4.8,glove,8)
   const a=grip?(s>0?r.a:r.a+1.9):-.34
   for(let i=0;i<4;i++){

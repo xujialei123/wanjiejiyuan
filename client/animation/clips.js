@@ -4,7 +4,9 @@
 export const guard=[0,3,7,9,47,19,32,28,2,0]
 export const focus=[0,0,1,16,43,-55,36,23,-2,0]
 import {additional} from './motion.js'
+import {techniques} from './techniques.js'
 export const clips={
+ ...techniques,
  ...additional,
  // Distinct silhouettes for the second and third strokes, with braced recovery.
  scythe:[[0,...guard],[4,-9,21,32,-32,37,135,36,13,16,-10],[8,12,17,26,54,6,6,-41,18,22,10],[11,10,3,-14,22,-46,-87,-41,14,16,5],[16,-6,8,-11,-20,-34,-151,41,20,8,-5],[25,...guard]],

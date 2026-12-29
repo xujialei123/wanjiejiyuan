@@ -16,7 +16,7 @@ function poly(c,fill,stroke,...p){
 function line(c,a,b,x,y,width,color){
  c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke()
 }
-function airship(c,t){
+export function airship(c,t){
  c.save();c.scale(.79,.79);c.rotate(.04*sin(t))
  for(const s of [-1,1]){
   line(c,s*51,6,s*26,54,2,night)

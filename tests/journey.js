@@ -44,7 +44,7 @@ try{
  const full=()=>p.evaluate(()=>!!document.fullscreenElement)
  if(await full()){await tap('#full');await sleep(300);assert.equal(await full(),false);console.log('native fullscreen toggle OK')}
  else{await tap('#install button');console.log('fallback OK')}
- await tap('#go');await tap('#tech');if(story){await snap('hero');await tap('#portrait');await sleep(450)}await tap('#create');await p.waitForSelector('#port');await sleep(900)
+ await tap('#go');await tap('#tech');if(story){await snap('hero');await tap('#portrait');await sleep(450)}await tap('#create');await p.waitForSelector('#port');await tap('#cut');await sleep(900)
  await snap('port')
  assert.equal(bag.journal.progress,0)
  await tap('#gate1');await p.waitForSelector('#area1');await snap('locked')
@@ -199,7 +199,7 @@ try{
  await tap('#regions');await tap('#navigate');await p.waitForSelector('#start')
  await battle('forge')
  assert.equal(bag.journal.progress,2)
- await tap('#regions');await snap('regions');await tap('#area1');await p.waitForSelector('#gate2');await snap('camp');await tap('#gate2');await p.waitForSelector('#start')
+ await tap('#regions');await snap('regions');await tap('#area1');await tap('#cut');await p.waitForSelector('#gate2');await snap('camp');await tap('#gate2');await p.waitForSelector('#start')
  await battle('campfight')
  assert.equal(bag.journal.active[1],1)
  assert.ok(bag.items.some(x=>x.lineage==='tech'&&x.slot===7))

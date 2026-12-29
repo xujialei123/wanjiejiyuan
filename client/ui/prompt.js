@@ -16,15 +16,16 @@ export const cancelPrompt=()=>finish(false)
 panel.oncancel=e=>{e.preventDefault();cancelPrompt()}
 no.onclick=cancelPrompt;yes.onclick=()=>finish(true)
 panel.addEventListener('keydown',e=>e.stopPropagation())
-export function ask(title,content,action,danger=false){
+export function ask(title,content,action,danger=false,notice=false){
  if(pending)return Promise.resolve(false)
  dispatchEvent(new Event('pause-input'))
  panel.classList.toggle('danger',danger)
+ no.hidden=notice
  heading.textContent=title
  body.textContent=content
  yes.textContent=action
  panel.showModal()
- body.scrollTop=0;no.focus({preventScroll:true})
+ body.scrollTop=0;(notice?yes:no).focus({preventScroll:true})
  return new Promise(resolve=>{pending=resolve})
 }
 export function retreat(host){

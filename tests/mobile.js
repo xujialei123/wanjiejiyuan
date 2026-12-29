@@ -56,6 +56,10 @@ try{
  for(const [index,route] of [[2,'heavy'],[3,'twin']]){
   await tap('.switches button:nth-child('+index+')')
   await wait(()=>me().route===route)
+  await tap(btn('f'));await wait(()=>me().brace>0);await wait(()=>!me().brace)
+  await tap(btn('c'));await wait(()=>me().cast?.id==='art_'+route)
+  await wait(()=>!me().cast);await shot('new-'+route)
+  await tap('.switches button:nth-child(4)');await wait(()=>me().cd[4]===0)
   const x=await point(btn('x'),3)
   await multi('Start',x)
   if(route==='heavy')await wait(()=>me().cast?.charge===45)
@@ -70,7 +74,7 @@ try{
   console.log(route,me().damage)
  }
  await sleep(480);await tap('#leavePad')
- await desktop.click('#go');await desktop.click('#create');await desktop.click('#gate0');await desktop.waitForSelector('#start')
+ await desktop.click('#go');await desktop.click('#create');await desktop.click('#cut');await desktop.click('#gate0');await desktop.waitForSelector('#start')
  await phone.setViewportSize({width:375,height:667})
  await tap('#join');await phone.fill('#code',desktop.s.code);await shot('join')
  await tap('#enter');await tap('#ready');await shot('team')

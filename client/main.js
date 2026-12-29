@@ -1,3 +1,4 @@
+import {playFilm,stopFilm,filmOwner} from './ui/cinema.js'
 import {ask,retreat,cancelPrompt,reconnecting,connected} from './ui/prompt.js'
 import {rules} from '/config/game.js'
 import {fieldUi} from './ui/frontier.js'
@@ -49,7 +50,7 @@ function send(type,data={}){
  else notify('服务器断开，正在重新连接')
 }
 setEmitter(send)
-let recovering=false,retry=0
+let recovering=false,retry=0,takingOver=false
 function connect(){
  clearTimeout(retry)
  const endpoint=new URL('room',location.href)
@@ -61,6 +62,14 @@ function connect(){
   else {connected();recovering=false}
  }
  ws.onclose=async event=>{
+  stopFilm()
+  if(event.code===4002){
+   clearTimeout(retry);sessionStorage.removeItem('seat');recovering=false
+   cancelPrompt();connected();held.clear();pad.reset();closeBag()
+   $('#net').className='';$('#net').textContent='已在其他设备登录'
+   await ask('账号已在其他设备登录','本设备已下线。新设备可以继续操作角色。若不是你本人登录，请尽快联系管理员。','返回登录',false,true)
+   location.replace('./');return
+  }
   if(event.code===4001){
    sessionStorage.removeItem('seat');connected()
    notify('当前角色已在另一窗口恢复连接')
@@ -76,6 +85,9 @@ function connect(){
  ws.onmessage=e=>{
   const msg=JSON.parse(e.data)
   if(msg.type==='account'){
+   filmOwner(msg.name)
+   if(msg.takeover){recovering=true;takingOver=msg.replaced}
+   if(msg.replaced&&!msg.takeover)notify('登录成功 · 其他设备已下线')
    let btn=$('#logout')
    if(!btn){btn=document.createElement('button');btn.id='logout';$('#stage').append(btn)}
    btn.textContent=msg.name+'　·　退出登录'
@@ -94,9 +106,9 @@ function connect(){
   if(msg.type==='drop')events([{...msg,type:'loot',by:id,face:1,h:0}],id)
   if(msg.type==='bag'){acceptBag(msg.bag);journalUpdate()}
   if(msg.type==='error'){solo=shopping=false;if(!bagError(msg.text)&&!journeyError(msg.text))notify(msg.text)}
-  if(msg.type==='reset'){cancelPrompt();connected();if(recovering)notify('未找到原席位，请重新进入游戏');recovering=false;fieldUi();dismiss();closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
+  if(msg.type==='reset'){stopFilm();cancelPrompt();connected();if(recovering)notify('未找到原席位，请重新进入游戏');recovering=false;fieldUi();dismiss();closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
   if(msg.type!=='state')return
-  if(recovering){connected();recovering=false;resetPlayback();resetActors();clearFx();notify('重连成功 · 已同步位置');if(msg.stage==='lobby')msg.resume=true}
+  if(recovering){connected();recovering=false;resetPlayback();resetActors();clearFx();notify(takingOver?'原设备已下线 · 已接回角色':'重连成功 · 已同步位置');takingOver=false;if(msg.stage==='lobby')msg.resume=true}
   if(state&&state.stage!==msg.stage)cancelPrompt()
   fieldUi(msg,id,send)
   if(msg.outdoor||msg.game?.wild||msg.stage==='lobby'){loadArt('wilds');loadArt('overland');loadArt('soil')}
@@ -116,6 +128,8 @@ function connect(){
   const enter=state?.stage!==msg.stage
   const restart=!enter&&msg.stage==='fight'&&msg.game.tick<state.game.tick
   const newRoom=msg.stage==='fight'&&(msg.game.room!==state?.game?.room||msg.game.zone!==state?.game?.zone||msg.game.pocket!==state?.game?.pocket)
+  const arrived=msg.stage==='lobby'&&!msg.gate&&!msg.resume&&!solo&&!shopping&&(!state||msg.area!==state.area)
+  if(msg.stage!=='lobby'||msg.gate||arrived)stopFilm()
   state=msg
   if(msg.stage==='fight'){
    if(enter||restart||newRoom){
@@ -130,7 +144,7 @@ function connect(){
   }else{
    held.clear();if(enter||msg.stage!=='lobby')pad.reset()
    if(solo){solo=false;send('start')}
-   else {lobby(msg,id);if(shopping){shopping=false;openBag(msg.players.find(q=>q.id===id),send)}}
+   else {lobby(msg,id);if(arrived)playFilm(msg.area,msg.players.find(q=>q.id===id));if(shopping){shopping=false;openBag(msg.players.find(q=>q.id===id),send)}}
   }
  }
 }
@@ -181,7 +195,7 @@ function sync(){
  const keys=[...new Set([...held,...pad.keys()])]
  send('keys',{keys,seq:local.input(keys,performance.now())})
 }
-const map={KeyA:'a',KeyW:'w',KeyD:'d',KeyS:'s',Space:' ',KeyJ:'j',KeyK:'k',KeyL:'l',KeyX:'x',KeyV:'v',ShiftLeft:'shift',ShiftRight:'shift'}
+const map={KeyA:'a',KeyW:'w',KeyD:'d',KeyS:'s',Space:' ',KeyJ:'j',KeyK:'k',KeyL:'l',KeyX:'x',KeyC:'c',KeyF:'f',KeyV:'v',ShiftLeft:'shift',ShiftRight:'shift'}
 function key(e){
  if(document.querySelector('dialog[open]')||state?.stage!=='fight'||e.repeat||ws.readyState!==1)return
  if(e.code==='Escape'&&e.type==='keydown'){
@@ -190,6 +204,7 @@ function key(e){
   return
  }
  if(state.game.training&&e.type==='keydown'){
+  if(e.code==='KeyT'){send('spar');return}
   if(e.code==='KeyR'){send('resetPractice');return}
   if(/^Digit[012]$/.test(e.code)){
    const current=state.players.find(p=>p.id===id)

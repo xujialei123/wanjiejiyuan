@@ -25,7 +25,7 @@ export function enterRoom(g,n,secret){
  g.crystal=!secret&&n===g.secretAt?{x:1260,z:-64,hp:2}:null
  g.exit=null;g.bolts=[];g.hazards=[];g.units=[];g.mobs=[]
  for(const [i,p] of g.players.entries()){
-  if(g.room>1)Object.assign(p,{x:304-i*55,z:i%2*37,h:0,vy:0,face:1,walk:false,cast:null,buffer:null,dash:0,dodge:0,stun:0,stop:0,knock:0,travel:0,safe:32,chain:0,prevKeys:[]})
+  if(g.room>1)Object.assign(p,{x:304-i*55,z:i%2*37,h:0,vy:0,face:1,walk:false,cast:null,brace:0,reversal:0,riposte:0,buffer:null,dash:0,dodge:0,stun:0,stop:0,knock:0,travel:0,safe:32,chain:0,prevKeys:[]})
   p.swift=g.event===4
   if(g.event===3&&p.hp)p.ward=Math.min(160,p.ward+65)
  }

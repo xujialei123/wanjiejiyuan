@@ -135,8 +135,8 @@ function renderer(scale){
   texture=map
   const C=cos(pivot.a),S=sin(pivot.a),n=map.n-1
   for(let i=0;i<points.length;i++){
-   const [u,v,w,s,q,fall]=points[i],h=v+fall*4
-   vertex(i,pivot.x+u*C-h*S,pivot.y+u*S+h*C,w)
+   const [X,v,w,s,q,fall]=points[i],h=(v+5)*.94-5+fall*3.1,u=X*.9
+   vertex(i,pivot.x+u*C-h*S,pivot.y+u*S+h*C,w*.885)
    U[i]=s*n
    V[i]=(blink&&q>.48&&q<.66&&abs(s-.54)<.26?q+blink*(q<.56?-.048:.024):q)*n
   }

@@ -7,7 +7,7 @@ export const origin=process.env.EPOCH_ORIGIN
 if(origin&&new URL(origin).protocol!=='https:')throw Error('HTTPS required')
 const derive=promisify(scrypt),lifetime=7*86400
 const passwordKey=(password,salt)=>derive(password,salt,32,{N:32768,r:8,p:3,maxmem:48*1024*1024})
-export function accounts(folder){
+export function accounts(folder,displace=()=>{}){
  const enabled=!!origin||process.env.EPOCH_ACCOUNTS==='1'
  if(!enabled)return {enabled,permitted:()=>true,user:()=>null,handle:()=>false,active:()=>true}
  const {DatabaseSync}=process.getBuiltinModule('node:sqlite')
@@ -98,10 +98,18 @@ export function accounts(folder){
    }catch(e){db.exec('ROLLBACK');throw e}
   }else if(!account||!timingSafeEqual(key,Buffer.from(account.verifier,'hex')))return reply(401,'账号或密码不正确')
   const token=randomBytes(32).toString('hex')
+  // Only a verified login can invalidate an existing device. This section
+  // is synchronous so two concurrent logins cannot both keep a live session.
+  let replaced=false
+  for(const [k,s] of sessions)if(s.id===account.id){
+   replaced||=active(s)
+   sessions.delete(k)
+   displace(s)
+  }
   sessions.delete(bearer(req))
-  sessions.set(token,{id:account.id,name,token,expires:Date.now()+lifetime*1000})
+  sessions.set(token,{id:account.id,name,token,transfer:!create,replaced,expires:Date.now()+lifetime*1000})
   cookie(token,lifetime)
-  reply(200,'登录成功',{claimed})
+  reply(200,'登录成功',{claimed,replaced})
  }
  function handle(req,res,path){
   if(!['/account','/register','/login','/logout'].includes(path))return false

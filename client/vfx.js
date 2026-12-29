@@ -1,3 +1,4 @@
+import {awakening,guardAura,parryFx,artImpact} from './animation/apotheosis.js'
 import {hostile,wake} from './animation/burst.js'
 import {arts} from './animation/familiars.js'
 import {invocation,aftermath} from './animation/signatures.js'
@@ -35,14 +36,19 @@ export function tremor(time,vertical=false){
  return force*(1-t)**2*(vertical?.58*cos(19*t):axis*sin(23*t+1))
 }
 function backlight(c,p,low){
+ if(p.brace)guardAura(c,p)
  const a=p.cast
  if(!a)return
  const k=a.id,s=skills[k],t=a.t,level=clamp(t/9)*clamp((s.end-t)/14)
  const key=school(k,0,p.route)
  c.save();c.translate(p.x,480+p.z-p.h);c.scale(p.face,1)
  c.globalAlpha*=level
- if(a.ultimate||!low)invocation(c,p,s,key,low)
- if(!low&&(a.ultimate||s.cost>0)){
+ if(a.ultimate){
+  awakening(c,p,s,low)
+  c.restore();return
+ }
+ if(!low)invocation(c,p,s,key,low)
+ if(!low&&s.cost>0){
   const progress=clamp(t/s.frames[0]),pulse=sin(progress*PI)
   const tint=palette[key][1]
   c.strokeStyle=tint;c.lineWidth=2
@@ -52,7 +58,7 @@ function backlight(c,p,low){
    c.beginPath();c.ellipse(0,-90,d,d*.82,0,angle-.93,angle);c.stroke()
    star(c,x,y,6+7*pulse,key,angle)
   }
-  if(a.ultimate||p.gear?.relic&&p.gear.relic===p.route){
+  if(p.gear?.relic&&p.gear.relic===p.route){
    c.save()
    c.globalCompositeOperation='lighter'
    const span=1+.1*sin(t*.17)
@@ -70,36 +76,7 @@ function backlight(c,p,low){
    c.restore()
   }
  }
- if(a.ultimate){
-  const magic=k==='supernova'||s.fx==='void',x=magic?266:192
-  glow(c,x,-86,371,258,key,.55)
-  seal(c,x,0,magic?317:240,key,t*.035,.26)
-  if(s.fx&&s.fx!=='void'&&s.fx!=='shadow'&&s.fx!=='earth'){
-   const size=60+clamp(t/24)*110
-   seal(c,172,-155,size,key,t*.066)
-   for(let j=0;j<(low?3:7);j++){
-    const a=2*PI*j/(low?3:7)+t*.048
-    star(c,172+cos(a)*size,-155+sin(a)*size,17+11*sin(a*3),key,a)
-   }
-  }else if(magic){
-   seal(c,x,-173,158+sin(t*.19)*11,'void',-t*.035)
-   if(t<=42){
-    const u=clamp((t-24)/18),h=244*(1-u*u)
-    meteor(c,x+h*.44,-67-h,25+min(t,42)*1.22,'void',t*.058)
-   }
-  }else{
-   seal(c,-7,-96,137,'gold',-.03*t)
-   if(t<46)for(let i=-3;i<=3;i++){
-    const a=i*.43,rad=147+min(t,26)*3,x=cos(a)*rad,y=-92+sin(a)*rad*.56
-    c.save();c.translate(x,y);c.rotate(a)
-    cut(c,0,0,72,0,'blade',.51);star(c,37,0,15,'gold',.3);c.restore()
-   }
-  }
-  if(!low)for(let i=0;i<18;i++){
-   const h=(i*167+5*t)%350
-   star(c,x+sin(11.9*i)*259,-h,3+i%6,key,t*.057)
-  }
- }else if(p.job==='mage'&&k!=='spark'){
+ if(p.job==='mage'&&k!=='spark'){
   const x=s.pull||s.reach*.55
   seal(c,x,0,s.reach*.52,key,.038*t,.27)
   if(k==='vortex'&&t<39){
@@ -121,7 +98,7 @@ export function setupFx(c,players,p,camera,low){
   c.restore()
  }
  for(const q of players){
-  if(q===p||!q.cast)continue
+  if(q===p||!q.cast&&!q.brace)continue
   c.save();c.globalAlpha=.35;backlight(c,q,true);c.restore()
  }
  backlight(c,p,low)
@@ -159,6 +136,10 @@ function skill(c,e,u,low){
  const arc=1-(1-u)**3
  c.scale(e.face,1)
  c.globalAlpha*=clamp((1-u)*1.56)
+ if(s.art){
+  artImpact(c,s,e,u,key,low)
+  return
+ }
  wake(c,s,e,u,key,low)
  if(!low||s.ultimate)aftermath(c,s,e,u,key,low)
  if(s.fx&&arts(c,s,i,u,low,key))return
@@ -277,6 +258,9 @@ export function paintFx(c,time,low,camera){
     c.restore();heavy++
    }
    if(e.mine&&e.value)number(c,e,u)
+  }else if(k==='盾反'||k==='守势'){
+   c.save();c.scale(e.face,1);parryFx(c,u,k==='盾反',cheap);c.restore()
+   if(e.mine)text(c,k==='盾反'?'精准盾反  ·  追击 ×1.5':'格挡  −'+e.value,0,-133-48*u,23,k==='盾反'?'#ffeb9e':'#afffff')
   }else if(k==='awaken'){
    if(u<.84){
     c.globalAlpha*=clamp((.84-u)*6)

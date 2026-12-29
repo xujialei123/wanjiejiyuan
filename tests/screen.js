@@ -45,7 +45,7 @@ try{
  await p.evaluate(()=>{document.documentElement.requestFullscreen=undefined;document.documentElement.webkitRequestFullscreen=undefined})
  await tap('#full');await p.waitForSelector('#install[open]');await snap('install');await tap('#install button')
  phase='portrait'
- await p.setViewportSize({width:390,height:844});await tap('#go');await tap('#mage');await tap('#create');await p.waitForSelector('#port');await sleep(800);await snap('portrait')
+ await p.setViewportSize({width:390,height:844});await tap('#go');await tap('#mage');await tap('#create');await p.waitForSelector('#port');await tap('#cut');await sleep(800);await snap('portrait')
  await tap('#npc3');await tap('#take9');await wait(()=>bag.journal.active[9]===0);await snap('herbs');await tap('#dismiss')
  await p.setViewportSize({width:844,height:390});await snap('town')
  await tap('#regions');await snap('travel');assert.ok(await p.isDisabled('#area3'))

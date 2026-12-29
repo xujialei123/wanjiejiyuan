@@ -4,6 +4,7 @@ import {heirlooms,relics} from '/config/realms.js'
 import {art} from '../animation/actors.js'
 import {emblem} from '../animation/treasure.js'
 import {builds,effects,when,internal} from '/config/builds.js'
+import {specialties} from '/config/specialties.js'
 import {jobs,routes,skills} from '/config/game.js'
 import {materials,temperCost,rating,slots,qualities,colors,affixes,sets,value,totals,equipped,classMods,gems,enchants,costs,ancientReserve,capacity} from '/config/armory.js'
 let bag,job,hero,selected,dispatch,filter=-1,view='all'
@@ -52,9 +53,16 @@ function paint(){
  const attr=(name,k,suffix='')=>'<div>'+name+' <b>'+stats[k]+suffix+'</b>'+(worn?'':' <em class="'+(stats[k]<(other?.[k]||0)?'minus':'')+'">'+signed(stats[k]-(other?.[k]||0))+suffix+'</em>')+'</div>'
  const input=(key,label,options)=>'<div class="craft">'+select(key,options)+btn(key,label+' · '+costs[key])+'</div>'
  const power=rating(job,sum)
+ const path=routes[hero.route],second=skills[path?.second]
+ const manual=path?'<details class="artbook"><summary>专属技 · '+skills[path.skill].name+' / '+second.name+'</summary><p>'+path.passive+'</p><p>'+path.tip+'</p><p>C　'+second.name+' · '+second.tip+'。消耗 '+second.cost+'，基础冷却 '+(second.cd/60).toFixed(1)+' 秒。</p><p>V　'+skills[path.ultimate].name+' · 满星能觉醒</p></details>':'<p>转职后开放第二专属技与四件套改形。</p>'
  const styles=builds[hero.route||job].map(([name,key,mode],i)=>{
   const active=sum.focus===i,label=active?'◆ 激活':bag.focus===i?'补齐':sum.sets[i]>=2?'切换':'穿两件'
-  return btn('build'+i,'<b>'+sets[i].name+' · '+name+'　'+label+'</b><br>'+(when[key]||skills[key].name+'命中')+' · '+effects[mode],active?'style picked':'style')
+  const variant=path&&skills[specialties[hero.route][i]]
+  const have=new Set(bag.items.filter(q=>q.set===i).map(q=>q.slot)).size
+  const ready=active&&sum.sets[i]>=4
+  const note=variant?'<span class="imprint">'+(ready?'✦ ': '四件 · ')+variant.styleName+'　'+variant.detail+'</span>':''
+  const quick=variant&&!ready&&have>=4?btn('outfit'+i,'穿齐四件并激活'+variant.styleName,'fullset'):''
+  return btn('build'+i,'<b>'+sets[i].name+' · '+name+'　'+label+'</b><br>两件 · '+(when[key]||skills[key].name+'命中')+' · '+effects[mode]+note,active?'style picked':'style')+quick
  }).join('')
  const compare=()=>{const outfit=bag.worn.slice();outfit[x.slot]=worn?0:x.uid;return rating(job,totals({...bag,worn:outfit}))-power}
  const actions=x?'<div class="forgeBtns">'+btn(worn?'remove':'wear',worn?'卸下':'穿戴','primary')+btn('lock',x.lock?'取消收藏':'收藏')+btn('salvage','分解')+'</div>':''
@@ -71,7 +79,7 @@ function paint(){
  '<div class="forgeBtns">'+btn('enhance','强化 · 3')+btn('roll','洗练 · 2')+'</div>'+
  input('gem','镶嵌',gems)+input('enchant','附魔',enchants)+input('reforge','重铸',sets.map(q=>q.name+'套装'))
  pane.innerHTML='<header><strong>战力 '+power+'</strong><span>'+jobs[job].name+'</span><b>✧ 星砂 '+bag.dust+'</b>'+btn('close','返回')+'</header>'+
- '<div class="parts"><section><div class="profile"><canvas width="140" height="140"></canvas><div><strong>'+hero.name+'</strong><br>'+(routes[hero.route]?.name||jobs[job].name)+' · 生命 '+(jobs[job].hp+sum.life)+'<br><small>破韧 +'+sum.poise+'%　星能 +'+sum.star+'</small></div></div><h4>流派 · 选一　间隔 '+internal/60+' 秒</h4>'+styles+'<h4>已装备 '+gear.filter(Boolean).length+' / 12</h4><div class="gearSlots">'+slots.map((s,i)=>'<button data-slot="'+i+'" class="'+(i===filter?'picked':'')+'">'+(gear[i]?emblem(gear[i],job):'')+'<small>'+s+'</small><span style="color:'+(gear[i]?colors[gear[i].tier]:'#7185a6')+'">'+(gear[i]?title(gear[i]):'空')+'</span></button>').join('')+'</div>'+
+ '<div class="parts"><section><div class="profile"><canvas width="140" height="140"></canvas><div><strong>'+hero.name+'</strong><br>'+(routes[hero.route]?.name||jobs[job].name)+' · 生命 '+(jobs[job].hp+sum.life)+'<br><small>破韧 +'+sum.poise+'%　星能 +'+sum.star+'</small></div></div><h4>流派 · 选一　间隔 '+internal/60+' 秒</h4>'+manual+styles+'<h4>已装备 '+gear.filter(Boolean).length+' / 12</h4><div class="gearSlots">'+slots.map((s,i)=>'<button data-slot="'+i+'" class="'+(i===filter?'picked':'')+'">'+(gear[i]?emblem(gear[i],job):'')+'<small>'+s+'</small><span style="color:'+(gear[i]?colors[gear[i].tier]:'#7185a6')+'">'+(gear[i]?title(gear[i]):'空')+'</span></button>').join('')+'</div>'+
  '<p class="total">攻击 +'+sum.atk+'%　生命 +'+sum.life+'　冷却 −'+sum.haste+'%</p>'+
  (sum.heir?'<p class="gold">'+heirlooms[job][0]+'　'+sum.heir+' / 2　'+(sum.heir===2?'已激活':'未激活')+'</p>':'')+
  '<p>'+sets.map((s,i)=>s.name+' '+sum.sets[i]).join('　')+'</p>'+
@@ -108,8 +116,9 @@ pane.onclick=async e=>{
  }
  if(op==='temper'&&bag.items.find(x=>x.uid===selected)?.core!=null&&!await ask('替换核心','将消耗锻造材料，旧核心不会返还。','确认替换',true))return
  if(op==='salvage'&&!await ask('分解装备','将分解「'+title(bag.items.find(x=>x.uid===selected))+'」换取星砂。分解后无法复原。','确认分解',true))return
- if(op.startsWith('build')||op.startsWith('store')||op.startsWith('load')){
+ if(op.startsWith('outfit')||op.startsWith('build')||op.startsWith('store')||op.startsWith('load')){
   const index=Number(op.at(-1))
+  if(op.startsWith('outfit')&&!await ask('切换四件套','将优先保留已穿的'+sets[index].name+'装备，再按品质和强化补齐四个部位。原装备留在包裹。','穿戴并激活'))return
   if(op.startsWith('store')&&bag.presets[index]&&!await ask('覆盖配装','用当前装备覆盖方案 '+(index+1)+'，原方案将被替换。','确认覆盖'))return
   dispatch('armory',{op:op.slice(0,-1),index});return
  }

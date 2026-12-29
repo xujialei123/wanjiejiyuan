@@ -101,7 +101,7 @@ export function partyService(log,folder,auth){
   if(m.type==='leave'){leave(s);return send(ws,{type:'reset'})}
   if(m.type==='keys'){
    if(r.stage==='fight'&&Array.isArray(m.keys)){
-    const keys=m.keys.slice(0,11).filter(k=>['w','a','s','d',' ','shift','j','k','l','x','v'].includes(k))
+    const keys=m.keys.slice(0,13).filter(k=>['w','a','s','d',' ','shift','j','k','l','x','c','v','f'].includes(k))
     for(const k of keys)if(!r.inputs.get(p.id).includes(k))s.taps.add(k)
     if(Number.isSafeInteger(m.seq)&&m.seq>0)s.seq=m.seq
     r.inputs.set(p.id,keys)
@@ -115,6 +115,15 @@ export function partyService(log,folder,auth){
    p.route=m.id;p.ready=false
    if(r.training){resetInput(r,p);r.game=new Dungeon(r.players,true)}
    else persist(s)
+   return broadcast(r)
+  }
+  if(m.type==='spar'&&r.training){
+   const on=!r.game.spar
+   resetInput(r,p);r.game=new Dungeon(r.players,true)
+   if(on){
+    Object.assign(r.game,{spar:true,lastParry:0,parries:0})
+    r.game.mobs.length=1;p.star=0
+   }
    return broadcast(r)
   }
   if(m.type==='resetPractice'&&r.training){
@@ -244,7 +253,7 @@ export function partyService(log,folder,auth){
  }
  function close(ws){
   const s=ws.seat
-  if(!s)return
+  if(!s||s.ws!==ws||!s.p.online)return
   s.p.online=false;s.p.ready=false;s.until=Date.now()+rules.grace*1000
   s.taps.clear();s.r.inputs.set(s.p.id,[])
   broadcast(s.r)
@@ -318,5 +327,10 @@ export function partyService(log,folder,auth){
   }
   for(const field of wilds.values())field.step()
  }
- return {message,close,step}
+ function pending(owner){
+  if(!owner)return
+  const valid=[...sessions.values()].filter(s=>s.owner===owner&&!s.p.online&&s.until>=Date.now())
+  return (valid.find(s=>!s.r.training)||valid[0])?.token
+ }
+ return {message,close,step,pending}
 }

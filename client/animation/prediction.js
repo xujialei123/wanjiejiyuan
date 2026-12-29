@@ -4,7 +4,7 @@ import {playSkill} from '../../core/skill.js'
 // HP, drops and remote entities are always read from authoritative snapshots.
 const tick=1000/60
 const noop=()=>{}
-const visual=['x','z','h','vy','walk','ax','az','face','travel','land','cast','combo','dash','dodge']
+const visual=['x','z','h','vy','walk','ax','az','face','travel','land','cast','combo','brace','dash','dodge']
 export function prediction(){
  let pending=[],held=[],seq=0,age=0,received=0,last=null,lastTime=0,base=null
  function input(keys,now){

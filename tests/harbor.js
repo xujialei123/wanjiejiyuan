@@ -33,7 +33,7 @@ try{
  const op=k=>tap('[data-op="'+k+'"]')
  const wait=async(f,ms=9000)=>{const end=Date.now()+ms;while(!f()){if(Date.now()>end)throw Error(String(f));await sleep(20)}}
  phase='lobby'
- await tap('#go');await tap('#tech');await tap('#create');await p.waitForSelector('#port');await sleep(700)
+ await tap('#go');await tap('#tech');await tap('#create');await p.waitForSelector('#port');await tap('#cut');await sleep(700)
  await p.locator('#port').tap({position:{x:200,y:301}});await sleep(400);await shot('town')
  phase='bag'
  await tap('#gearBag');await p.waitForSelector('#forge[open]');await shot('bag')

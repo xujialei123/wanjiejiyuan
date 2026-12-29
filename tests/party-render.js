@@ -28,7 +28,7 @@ try{
   }
  }))
  await p.goto(url);await p.waitForSelector('#net.online')
- await p.tap('#go');await p.tap('#soul');await p.tap('#create');await wait(()=>state?.stage==='lobby')
+ await p.tap('#go');await p.tap('#soul');await p.tap('#create');await p.tap('#cut');await wait(()=>state?.stage==='lobby')
  await p.tap('#gate0');await p.waitForSelector('#start')
  const send=(w,type,data={})=>w.send(JSON.stringify({type,...data}))
  for(const job of ['tech','shade','saint']){

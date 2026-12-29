@@ -27,14 +27,14 @@ try{
  const open=async(first)=>{
   const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
   p.setDefaultTimeout(online?20000:10500)
-  p.on('websocket',w=>w.on('framereceived',({payload})=>{const m=JSON.parse(payload);if(m.type==='bag')p.bag=m.bag;if(m.type==='identity')assert.ok(!m.save)}))
+  p.on('websocket',w=>w.on('framereceived',({payload})=>{const m=JSON.parse(payload);if(m.type==='state')p.state=m;if(m.type==='bag')p.bag=m.bag;if(m.type==='identity')assert.ok(!m.save)}))
   if(first&&!online)await p.addInitScript(k=>localStorage.setItem('save_mage',k),key)
   await p.goto(url);await p.waitForSelector('#register')
   return p
  }
  const a=await open(true)
  const login=async(p,user,pass)=>{await p.fill('#name',user);await p.fill('#password',pass);await p.tap('#submit')}
- const hero=async p=>{await p.waitForSelector('#net.online');await p.tap('#go');await p.tap('#mage');await p.tap('#create');await p.waitForSelector('#port')}
+ const hero=async p=>{await p.waitForSelector('#net.online');await p.tap('#go');await p.tap('#mage');await p.tap('#create');await p.waitForSelector('#port');await p.tap('#cut')}
  phase='register'
  assert.equal((await a.request.get(url+'client/main.js')).status(),401)
  await a.tap('#register');await a.screenshot({path:out+'/registration.png'})
@@ -49,7 +49,22 @@ try{
  await login(b,name,password+'wrong');await b.waitForSelector('#hint:text("不正确")')
  await login(b,name,password);await hero(b);assert.equal(b.bag.worn[0],1)
  if(!online)assert.equal(b.bag.dust,731)
- await b.tap('#leave');await b.tap('#logout');await b.waitForSelector('#register')
+ phase='device takeover'
+ const original=b.state
+ const c=await open(false)
+ await login(c,name,password+'wrong');await c.waitForSelector('#hint:text("不正确")')
+ assert.equal((await b.request.get(url+'session')).status(),204)
+ await login(c,name,password)
+ await b.waitForSelector('#oathPrompt[open] #oathTitle:text("其他设备")')
+ await b.screenshot({path:out+'/replaced.png'})
+ await c.waitForSelector('#port')
+ assert.equal(c.state.code,original.code);assert.equal(c.state.players[0].id,original.players[0].id)
+ assert.equal(c.bag.worn[0],1)
+ assert.equal((await b.request.get(url+'session')).status(),401)
+ await b.tap('#proceed');await b.waitForSelector('#register')
+ await c.tap('#gearBag');await c.waitForSelector('#forge[open]')
+ await c.locator('[data-op=close]').tap();await c.tap('#leave');await c.tap('#logout');await c.waitForSelector('#register')
+ console.log('PASS invalid credentials preserve seat, second device reclaims same hero and previous session is revoked')
  if(!online){
   phase='migration ownership'
   const other=await open(true)

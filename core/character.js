@@ -1,3 +1,4 @@
+import {brace} from './guard.js'
 import {jobs,rules} from '../config/game.js'
 import {slide} from '../config/atlas.js'
 export const limit=(v,min,max)=>Math.min(max,Math.max(min,v))
@@ -6,8 +7,8 @@ export function stats(job,item){
 }
 export function spawn(p,i){
  const s=stats(p.job,p.gear)
- Object.assign(p,s,{x:325-i*58,z:(i%2)*37,h:0,vy:0,face:1,hp:s.max,mp:60,heat:0,fusion:0,block:0,ward:0,blessing:0,star:0,riposte:0,mark:null,cd:[0,0,0,0],hits:0,comboWindow:0,best:0,combo:0,
- resCD:0,swift:false,travel:0,land:0,down:0,buffer:null,prevKeys:[],knock:0,chain:0,cast:null,walk:false,stun:0,dash:0,dodge:0,safe:0,flash:0,stop:0,damage:0})
+ Object.assign(p,s,{x:325-i*58,z:(i%2)*37,h:0,vy:0,face:1,hp:s.max,mp:60,heat:0,fusion:0,block:0,ward:0,blessing:0,star:0,riposte:0,mark:null,cd:[0,0,0,0,0],hits:0,comboWindow:0,best:0,combo:0,
+ brace:0,guardCD:0,reversal:0,resCD:0,swift:false,travel:0,land:0,down:0,buffer:null,prevKeys:[],knock:0,chain:0,cast:null,walk:false,stun:0,dash:0,dodge:0,safe:0,flash:0,stop:0,damage:0})
 }
 export function fall(p){
  if(p.h>0||p.vy>0){p.vy-=rules.gravity;p.h=Math.max(0,p.h+p.vy);if(!p.h)p.vy=0}
@@ -16,13 +17,14 @@ export function decay(p,keys){
  for(const k of keys)if(p[k]>0)p[k]--
 }
 export function control(p,keys){
- decay(p,['safe','stun','flash','dodge','chain','land','resCD','riposte','fusion','block','blessing'])
+ decay(p,['brace','guardCD','reversal','safe','stun','flash','dodge','chain','land','resCD','riposte','fusion','block','blessing'])
  if(p.heat>0&&!p.cast)p.heat=Math.max(0,p.heat-1)
  if(p.comboWindow>0&&!--p.comboWindow)p.hits=0
  p.cd=p.cd.map(x=>Math.max(0,x-1))
  p.walk=false
  if(p.buffer&&--p.buffer.life<=0)p.buffer=null
- const tap=keys.find(k=>!p.prevKeys.includes(k)&&['v','k','l','x',' ','shift','j'].includes(k))
+ const parry=keys.includes('f')&&!p.prevKeys.includes('f')
+ const tap=keys.find(k=>!p.prevKeys.includes(k)&&['v','k','l','x','c',' ','shift','j'].includes(k))
  p.prevKeys=keys
  if(tap&&(p.cast||p.stop||p.stun||p.dash))p.buffer={key:tap,life:tap==='v'||p.dash?13:9}
  if(p.stop){p.stop--;return false}
@@ -33,7 +35,12 @@ export function control(p,keys){
   if(p.zone!=null)slide(p,p.knock*(p.kx??1),p.knock*(p.kz||0));else p.x=limit(p.x+p.knock,p.edge||45,(p.extent||rules.width)-45);p.knock*=.71
   if(Math.abs(p.knock)<.25)p.knock=0
  }
- if(p.stun)return false
+ if(p.stun){p.brace=0;return false}
+ if(parry)brace(p)
+ if(p.brace){
+  if(keys.includes('shift')&&!p.dodge)p.brace=0
+  else return false
+ }
  if(p.buffer&&!keys.includes(p.buffer.key))keys=[...keys,p.buffer.key]
  if(p.cast?.id==='rise'&&p.cast.hit&&p.cast.t>=10&&p.cast.t<=21&&keys.includes(' ')&&p.mp>=5&&!p.h){
   p.mp-=5;p.cast=null;p.buffer=null;p.vy=rules.jump*.82

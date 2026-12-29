@@ -61,6 +61,14 @@ export function tone(kind,pan=0){
  recent.set(kind,now)
  if(stereo)stereo.pan.setTargetAtTime(pan,now,.018)
  const fx=skills[kind]?.fx,detune=.94+Math.random()*.12
+ if(kind==='盾反'||kind==='守势'||kind==='回击'){
+  noise(6400,731,.124,.25);body(168,55,.18,.28)
+  if(kind==='盾反'){
+   body(1987,1942,.46,.085);body(4382,4240,.33,.041,.016)
+   noise(450,2960,.205,.15,.058)
+  }
+  return
+ }
  if(kind==='bounty'){
   noise(410,7000,.34,.11);body(212,47,.44,.27,.15)
   body(1480,1483,.69,.067,.2);body(3340,3345,.79,.047,.24);body(5470,5404,.45,.025,.27)

@@ -32,6 +32,7 @@ export function trail(c,p,r){
   c.restore()
  }
  if(s.ultimate||id==='crush'||p.star===100)glow(c,...project(r.tip),39,39,key)
+ if(s.art&&(p.job==='tech'||p.route==='trapper'||p.route==='priest'))return
  const dt=t-s.frames.reduce((a,b)=>Math.abs(t-a)<Math.abs(t-b)?a:b)
  if(dt< -2||dt>6)return
  c.save();c.globalAlpha*=Math.min(1,(6-dt)/4)

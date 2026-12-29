@@ -24,6 +24,26 @@ export function strike(g,p,m,s,scale=1){
  if(night>=6&&m.kind==='gate')scale*=1.22
  const kit=p.gear,sets=kit?.sets||[0,0,0],extra=kit?.classMod
  if((m.breed===13||m.breed===16)&&!m.break&&m.face!==p.face&&!m.warn)scale*=.72
+ if(s.prime){
+  m.seals??={}
+  m.seals[p.id]=Math.min(5,(m.seals[p.id]||0)+s.prime)
+ }
+ // Once per cast, even for overlapping enemies or multiple impacts.
+ if(s.art&&p.cast&&!p.cast.proc){
+  p.cast.proc=true
+  p.mp=Math.min(100,p.mp+(s.refund||0))
+  p.star=Math.min(100,p.star+(s.chargeStar||0))
+  p.cd[3]=Math.max(0,p.cd[3]-(s.reset||0))
+  p.cd[1]=Math.max(0,p.cd[1]-(s.resetK||0))
+  p.dodge=Math.max(0,p.dodge-(s.evade||0))
+  if(s.prolong)p.fusion+=s.prolong
+  if(s.leech){
+   const gain=Math.min(s.leech,p.max-p.hp)
+   p.hp+=gain
+   if(gain)g.emit('aid',p,gain,p.id)
+  }
+  if(s.styleName)g.emit('化形 · '+s.styleName,m,0,p.id)
+ }
  const marks=m.seals?.[p.id]||0
  if(s.mark){m.seals??={};m.seals[p.id]=Math.min(5,marks+1)}
  const pop=s.detonate&&marks>0
@@ -123,7 +143,7 @@ export function playSkill(g,p,keys){
   (old.id==='slash'&&!old.air&&keys.includes('k')&&!p.cd[1]&&p.mp>=15))
  if(!old||cancel){
   const ids=barSkills(p)
-  const i=ultimate||counter?-1:[3,2,1,0].find(i=>ids[i]&&keys.includes('jklx'[i])&&!p.cd[i]&&p.mp>=price(skills[ids[i]]))
+  const i=ultimate||counter?-1:[4,3,2,1,0].find(i=>ids[i]&&keys.includes('jklxc'[i])&&!p.cd[i]&&p.mp>=price(skills[ids[i]]))
   if(i===undefined)return
   if(i===0){p.combo=p.chain?(p.combo+1)%3:0;p.chain=53}
   const air=!!(p.h||p.vy)
@@ -140,7 +160,12 @@ export function playSkill(g,p,keys){
   p.buffer=null;p.mp-=price(s)
   if(s.heat)p.heat=Math.min(100,p.heat+s.heat+(p.gear?.heir===2?8:0))
   if(s.vent){p.vent=p.heat;p.heat=0}
-  p.cast={id,t:0,hit:false,air,speed,charge:0,ultimate:!!s.ultimate}
+  if(s.guard)p.block=Math.max(p.block,s.guard)
+  if(s.veil)p.safe=Math.max(p.safe,s.veil)
+  const reversal=!!(counter&&p.reversal)
+  if(counter)p.reversal=0
+  p.cast={id,t:0,hit:false,air,speed,charge:0,ultimate:!!s.ultimate,reversal}
+  if(reversal)g.emit('回击',p,0,p.id)
  }
  const a=p.cast,s=skills[a.id]
  if(s.charge&&a.t===s.hold&&keys.includes('x')&&a.charge<s.charge){
@@ -160,11 +185,15 @@ export function playSkill(g,p,keys){
  }
  const index=s.frames.findIndex(frame=>prev<frame&&frame<=a.t)
  if(index>=0){
+  if(s.turnBack&&index===1){
+   p.face*=-1
+   if(p.zone!=null){p.ax*=-1;p.az*=-1}
+  }
   g.emit(a.id,p,index,p.id,{combo:p.combo,route:p.route,charge:a.charge})
   if(index===0){deploy(g,p,s);oath(g,p,s)}
   const segment=s===skills.storm&&index===1||s.elements&&index===0?{...s,freeze:65,burn:false}:s
   const boost=s.vent?1+(p.vent||0)*(p.route==='cannon'?.009:.006):1
-  const factor=s.ultimate?(index===s.frames.length-1?s.finish:1):s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1
+  const factor=a.reversal?1.5:s.ultimate?(index===s.frames.length-1?s.finish:1):s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1
   if(g.crystal)crack(g,p,s)
   if(g.chime?.hp&&g.wave===1&&!g.secret)crack(g,p,s,g.chime)
   if(g.wild){g.breakSeal(p,s);if(!s.bolt)g.duel(p,segment,factor*boost)}

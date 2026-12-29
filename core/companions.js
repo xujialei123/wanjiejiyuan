@@ -20,9 +20,9 @@ export function aid(g,p,heal,shield,field){
  }
 }
 export function deploy(g,p,s){
- if(s.fusion)p.fusion=s.fusion
+ if(s.fusion)p.fusion=Math.max(p.fusion,s.fusion)
  if(s.block)p.block=s.block
- if(s.heal||s.ward)aid(g,p,s.heal||0,s.ward||0)
+ if(s.heal||s.ward)aid(g,p,s.heal||0,s.ward||0,s.cleanse?p:undefined)
  if(!s.summon||!g.units)return
  if(p.route==='legion')p.ward=Math.min(160,p.ward+30)
  for(const kind of s.summon){

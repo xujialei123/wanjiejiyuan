@@ -1,3 +1,4 @@
+import {intercept} from './guard.js'
 import {attacks,style} from '../config/foes.js'
 import {monsterInfo} from '../config/expedition.js'
 import {monsters,rules} from '../config/game.js'
@@ -71,6 +72,10 @@ export function think(g,m,targets){
      g.emit('格挡',p,0,p.id);continue
     }
     let damage=Math.ceil((d.damage+(m.phase===2?10:0))*(p.gear?.sets?.[2]>=4?.82:1))
+    if(p.brace){
+     damage=intercept(g,p,m,damage)
+     if(!damage)continue
+    }
     const absorbed=Math.min(p.ward||0,damage)
     p.ward-=absorbed;damage-=absorbed
     if(!damage){g.emit('护盾',p,0,p.id);continue}

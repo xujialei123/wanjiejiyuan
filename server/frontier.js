@@ -1,3 +1,4 @@
+import {intercept} from '../core/guard.js'
 import {canFight} from '../config/wild.js'
 import {atlas,terrain,cell,safe,distance,same,clearRay,slide,eventTime,interact} from '../config/atlas.js'
 import {breeds} from '../config/expedition.js'
@@ -128,7 +129,8 @@ export class Frontier{
     if(!p.red||p.red<10500){p.red=10800;s.bag.redUntil=Date.now()+180000;this.save(s)}
    }
    if(q.block){this.emit('格挡',q,0,q.id);continue}
-   const damage=Math.min(Math.ceil(q.max*.19),Math.ceil(skill.power*p.atk*factor*.35))
+   const damage=intercept(this,q,p,Math.min(Math.ceil(q.max*.19),Math.ceil(skill.power*p.atk*factor*.35)))
+   if(!damage)continue
    const hp=Math.max(0,damage-q.ward)
    q.ward=Math.max(0,q.ward-damage)
    if(!hp)continue

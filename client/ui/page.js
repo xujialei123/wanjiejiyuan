@@ -15,7 +15,7 @@ export function scene(id,html=''){
 }
 export function home(){
  scene('home','<div class="hero"><div class="emblem">'+star+'</div><h1>万界纪元</h1><div class="rule">EPOCH OF REALMS</div>'+
- button('go','开始冒险','primary')+button('join','加入队伍')+'</div><div class="footer">序章　/　星河边境　　 ·　　 ALPHA  0.10.0</div>')
+ button('go','开始冒险','primary')+button('join','加入队伍')+'</div><div class="footer">序章　/　星河边境　　 ·　　 ALPHA  0.11.0</div>')
 }
 export function select(join,job,name,code){
  const picks=['blade','mage','soul','tech','shade','saint'].map(k=>button(k,'<strong>'+jobs[k].name+'</strong><small>'+jobs[k].style+'</small>',job===k?'chosen':'')).join('')
@@ -24,7 +24,7 @@ export function select(join,job,name,code){
  if(mobile)moves=moves.replace(/[JKL] /g,'')
  moves+='　·　'+(mobile?'终结技':'V')+' '+skills[jobs[job].ultimate].name
  scene('select','<div class="sigil"></div><canvas id="portrait" width="580" height="600"></canvas><div class="view">'+label('01　/　Explorer')+
- '<h2>选择探索者</h2><div class="picks">'+picks+'</div><label>探索者名称<input id="name" maxlength="10" placeholder="输入名字，或使用默认名称"></label>'+
+ '<h2>选择探索者<span class="replays"><button id="titleVoice" data-voice="start" data-label="开场" aria-label="重听开场" aria-pressed="false">▷ 开场</button><button id="jobVoice" data-voice="'+job+'" data-label="台词" aria-label="重听职业台词" aria-pressed="false">▷ 台词</button></span></h2><div class="picks">'+picks+'</div><label>探索者名称<input id="name" maxlength="10" placeholder="输入名字，或使用默认名称"></label>'+
  (join?'<label>六位房间号<input id="code" inputmode="numeric" maxlength="6" placeholder="由队长提供"></label>':'')+
  '<div class="moves">'+moves+'</div></div><div class="actions">'+button('back','返回')+
  (join?button('enter','加入房间','primary'):button('practice','练习场')+button('prepare','装备工坊')+button('create','进入星港','primary'))+'</div>')

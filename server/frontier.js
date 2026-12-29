@@ -115,7 +115,7 @@ export class Frontier{
   this.sync(s)
  }
  reward(s,x,m,unique){
-  if(x)this.send(s.ws,{type:'drop',x:m.x,z:m.z,slot:x.slot,job:s.p.job,name:x.name,tier:x.tier,unique,origin:x.origin})
+  if(x)this.send(s.ws,{type:'drop',x:m.x,z:m.z,slot:x.slot,job:s.p.job,name:x.name,tier:x.tier,unique,origin:x.origin,artifact:x.artifact})
  }
  record(p,m,n){m.credits.set(p.id,(m.credits.get(p.id)||0)+n)}
  duel(p,skill,factor,source=p){

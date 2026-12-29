@@ -155,6 +155,7 @@ export function drawModel(ctx,r,p,low){
  const job=p.job,theme=({blade:0,mage:1,soul:2,tech:3,shade:4,saint:5})[job]??[5,3,1,2][job]
  const cape=[11,13,14,15,12,11][theme],silk=[10,13,14,3,4,10][theme]
  const trim=theme===3?15:theme===4?4:theme===1?13:theme===2?14:8
+ const hem=r.sweep??r.flow
  const civilian=typeof job==='number',slim=chest<=13,clock=r.clock,T=clock*.06,flow=r.flow
  const [X,Y]=r.hip,[nx,ny]=r.neck,N=low?8:p.preview?16:12
  m.begin(r.yaw)
@@ -188,8 +189,12 @@ export function drawModel(ctx,r,p,low){
  loft([chestAt(.8,8,9),[nx,ny+2,0,6.9,7.1],[pivot.x,pivot.y-3,0,6.2,6.1],[...headPoint(1.2,-7),0,6.45,6.2],[...headPoint(1,-13),0,8,7.6]],0xe3a07e,N,true)
  cloth([chestAt(-.055,12,14),chestAt(.09,12,14),chestAt(.24,W,W+2),chestAt(.42,W+.9,W+3.1),chestAt(.62,chest*.96,D),chestAt(.74,chest,D+.6),chestAt(.84,chest*.91,D+.9),chestAt(.92,chest*.72,D-.4),chestAt(.995,6,8)],theme,N,true,.05,coat)
  if(p.job==='tech'){
-  loft([[nx-20,ny-7,1,1],[nx-22,ny+3,1,10,14,gold],[nx-22,ny+8,1,10,14,black],[X-17,Y-5,0,10,11,accent],[X-16,Y,1,0]],steel,6,true)
-  ball(X-20,Y-22,12,4,12,4,gem)
+  cloth([[nx-18,ny+1,1,3,7],[nx-21,ny+6,1,8,13],[nx-22,ny+12,1,10,14],[X-18,Y-12,0,9,13],[X-16,Y-3,1,7,10],[X-16,Y,1,1]],3,N,true,.3,steel)
+  for(const s of [-1,1]){
+   const at=n=>[nx-20+(X-nx)*n,ny+12+(Y-ny-27)*n,s*12]
+   loft([[...at(-.08),2.6],[...at(0),4,4,gold],[...at(.1),4.3,4,steel],[...at(.9),4,4,gold],[...at(1),4.3,4,black],[...at(1.05),2.2]],steel,8)
+   loft([[...at(.12),1.2,4.2],[...at(.89),1.25,4.2]],gem,6)
+  }
  }
  if(p.job==='soul'){
   for(const s of [-1,1])cloth([[nx-4,ny-19,13*s,2],[nx-11,ny-28,14*s,3],[nx-19,ny-34,18*s,0]],14,8,true,.8)
@@ -210,11 +215,11 @@ export function drawModel(ctx,r,p,low){
   const sections=[],piping=[]
   for(let i=0;i<8;i++){
    const u=[0,.18,.39,.61,.77,.81,.91,1][i]
-   const f=u*(.4+.6*u),wind=f*(flow*length*.84+r.drag*1.25)
-   const wave=sin(T*(1.3+flow)-u*4.8+phase)
-   const x=rootX+u*spread-wind+wave*5*f
-   const y=rootY+length*(u-flow*.41*f)+f*(5*wave+4*sin(T-u*6+phase))
-   const Z=side*(z+u*4+wave*u*2)
+   const f=u*(.4+.6*u),wind=f*((flow+(hem-flow)*u)*length*.84+r.drag*1.15)
+   const wave=sin(T*1.3-u*4.8+phase)+.44*flow*sin(T*2.7-u*6+phase)
+   const x=rootX+u*spread-wind+wave*4.3*f+1.7*side*u
+   const y=rootY+length*(u-(flow+hem)*.21*f)+f*(4*wave+3*sin(T-u*6+phase))
+   const Z=side*(z+u*5.7+wave*u*2)+u*u*(r.twist||0)*35
    const rad=width*[.36,.62,.85,1,.96,.96,.73,.02][i]
    sections.push([x,y,Z,rad,2.4,i===4?gold:i>4?lining:base])
    if(!low||i%2===0)piping.push([x+rad*.67,y,Z+side*2.15,i===7?.1:i===3?.62:.35])
@@ -239,7 +244,7 @@ export function drawModel(ctx,r,p,low){
    const h=[]
    for(let j=0;j<=7;j++){
     const u=j/7,lag=u*u
-    h.push([hx-16*sin(u*2.2)-lag*(flow*L*.87+sin(T*1.5-u*6+i)*7+r.drag),
+    h.push([hx-16*sin(u*2.2)-lag*((flow+hem)*L*.43+sin(T*1.5-u*6+i)*5.5+r.drag),
      hy+L*u*(.85+.08*i)-lag*flow*L*.44+u*4*sin(T*2-u*4+i),-5+i*4,
      (i===1?10:6)*(.35+sin(PI*u))*min(1,(1-u)*5),4])
    }
@@ -257,19 +262,22 @@ export function drawModel(ctx,r,p,low){
  }
  // Only scarf-wearers have loose ribbons. The anchor stays inside the collar.
  if(p.job==='blade'||stealth||p.job===0||p.job===3)for(let i=0;i<2;i++){
-  const L=(p.citizen?30:47)+i*14+flow*46,tail=[]
+  const L=(p.citizen?30:47)+i*14+(flow*.26+hem*.74)*46,tail=[]
   for(let k=0;k<=9;k++){
    const u=k/9
-   tail.push([nx-6-u*L,ny+2+u*(52-flow*52)+u*10*sin(T*2.4-u*6+i)+r.drag*.67*u,i*10-8,
+   tail.push([nx-6-u*L,ny+2+u*(53-(flow+hem)*26)+u*9*sin(T*2.4-u*6+i)+r.drag*.67*u,i*10-8+(r.twist||0)*u*24,
     k===9?0:4.7-i+sin(u*3)*2,1.7,k===7?gold:accent])
   }
   cloth(tail,theme===0||theme===4?6:14,8,false,1.3,accent)
  }
+ // Padded undercollar covers the back of the neck across the whole turn.
  const collar=job==='blade'||stealth?6:smith?7:cape
- cloth([[pivot.x-.8,pivot.y-5.3,0,7.45,8.3],[nx-1,ny-4,0,10,12],[nx-1,ny+1,0,11.4,13],[nx+1,ny+4,0,12.4,14],[nx+5,ny+9,0,8.1,10],[nx+10,ny+12,0,4,5]],collar,N,true,.5,accent)
+ cloth([[nx-3,ny-12,0,5.75,7.4],[nx-3,ny-7,0,6.6,8.7],[nx-4,ny-3,0,7.2,9.1]],collar,N,true,.76,accent)
+ cloth([[pivot.x-2,pivot.y-5.5,0,7.4,8.3],[nx-2,ny-4,0,9.55,11.7],[nx-1,ny+1,0,11.4,13],[nx+1,ny+4,0,12.4,14],[nx+5,ny+9,0,8.1,10],[nx+10,ny+12,0,4,5]],collar,N,true,.5,accent)
  if(!smith){
-  ball(nx+13,ny+8,4,2,3.6,3.3,0xd4a15c)
+  ball(nx+12.7,ny+8,4,2.4,3.75,3.42,0xd4a15c)
   ball(nx+14.5,ny+8,4,1.7,2.5,2.1,gem)
+  if(!low)ball(nx+15.75,ny+6.85,4.8,.53,.78,.62,cream,6)
  }
  if(!visage(m,r,p,low))portrait(m,r,p,pal,low)
  for(const s of [-1,1]){
@@ -278,7 +286,7 @@ export function drawModel(ctx,r,p,low){
   const rad=slim?5.3:smith?8:6.25,axis=s*.94
   // Sleeve, inner elbow and wrist taper independently around the same skeleton.
   cloth([[...root,z,rad+.3],at(root,b,.24,z,rad+1.5),at(root,b,.44,z,rad+.8),at(root,b,.67,z,rad),at(root,b,.88,z,rad*.81),[...b,z,rad*.79],at(b,d,.13,z,rad*.95),at(b,d,.38,z,rad+.25),at(b,d,.82,tip,3.9),[...d,tip,3.6]],theme===0?10:theme===3?7:silk,N,false,axis,coat)
-  const [u,v]=root,R=rad+(knight?3.7:1.75)
+  const [u,v]=root,R=rad+(knight?3.35:1.65)
   cloth([[u-1,v-R*.93,z,1.8],[u-1.6,v-R*.79,z,R*.62,R*.67],[u-1,v-R*.46,z,R*.89,R*.89],[u,v,z,R,R],[u+.3,v+R*.36,z,R*1.03,R+.35],[u+.3,v+R*.58,z,R-.2,R-.2]],trim,N,true,axis,coat)
   loft([[u,v+R*.39,z,R+.76,R+.85],[u,v+R*.49,z,R+.79,R+.89]],0xd7ae68,N,true)
   if(knight||job==='tech'){

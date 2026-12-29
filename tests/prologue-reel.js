@@ -2,8 +2,12 @@
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdirSync,existsSync} from 'node:fs'
+import {mkdirSync,existsSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
+const records=JSON.parse(readFileSync('docs/voice-manifest.json','utf8'))
+const lengths=[0,1,2,3].map(i=>records.find(row=>row.id==='line0-'+i).seconds)
+const boundaries=[0]
+for(const duration of lengths)boundaries.push(boundaries.at(-1)+Math.ceil((duration+.42)*25))
 const out=resolve(process.env.SHOTS||'logs/prologue')
 mkdirSync(out,{recursive:true})
 const server=spawn(process.execPath,['server/main.js'],{env:{...process.env,PORT:'0',WANJIE_SAVES:out+'/saves'},windowsHide:true})
@@ -16,7 +20,7 @@ try{
  const p=await browser.newPage({viewport:{width:1280,height:720}})
  await p.goto(url)
  await p.waitForSelector('#net.online')
- await p.evaluate(async()=>{
+ await p.evaluate(async lengths=>{
   const {playFilm}=await import('/client/ui/cinema.js')
   const {wardrobe,loadArt}=await import('/client/animation/actors.js')
   await Promise.all([wardrobe,loadArt('vista').decode(),loadArt('wharf').decode(),(await import('/client/animation/visage.js')).ready,(await import('/client/animation/mesh.js')).fabrics])
@@ -27,16 +31,17 @@ try{
   window.Audio=class{
    play(){return Promise.resolve()}
    pause(){}
-   set src(v){this.duration=[4.96,5.28,2.4,3.36][Number(v.at(-5))]}
+   set src(v){this.duration=lengths[Number(/-(\d)\.mp3/.exec(v)[1])]}
   }
   playFilm(0,{job:'blade'},true)
- })
- for(let n=0;n<445;n++){
-  await p.evaluate(n=>{
+ },lengths)
+ console.log("Cut frames",boundaries)
+ for(let n=0;n<boundaries.at(-1);n++){
+  await p.evaluate(([n,cuts])=>{
    window.filmTime=4096+n*40
-   if([135,277,347].includes(n))document.querySelector('#advance').click()
+   if(cuts.includes(n))document.querySelector('#advance').click()
    window.filmPaint(filmTime)
-  },n)
+  },[n,boundaries.slice(1)])
   await p.screenshot({path:out+'/'+n+'.jpg',quality:94})
  }
 }finally{await browser?.close();server.kill()}

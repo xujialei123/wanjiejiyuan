@@ -1,3 +1,4 @@
+import {paintBook,bookTab} from './codex.js'
 import {ask} from './prompt.js'
 import {regalia,wilds} from '/config/wild.js'
 import {heirlooms,relics} from '/config/realms.js'
@@ -7,17 +8,19 @@ import {builds,effects,when,internal} from '/config/builds.js'
 import {specialties} from '/config/specialties.js'
 import {jobs,routes,skills} from '/config/game.js'
 import {materials,temperCost,rating,slots,qualities,colors,affixes,sets,value,totals,equipped,classMods,gems,enchants,costs,ancientReserve,capacity} from '/config/armory.js'
+let book,session
 let bag,job,hero,selected,dispatch,filter=-1,view='all'
 const pane=document.createElement('dialog')
 pane.id='forge'
 document.body.append(pane)
 export const inventory=()=>bag
-export function closeBag(){pane.close()}
+export function closeBag(){book=null;pane.close()}
 export function acceptBag(data){
  bag=data
  if(pane.open)paint()
 }
-export function openBag(player,send){
+export function openBag(player,send,state,showBook=false){
+ session=state;book=showBook?bookTab(bag?.target):null
  if(!bag)return
  hero=player;job=hero.job;dispatch=send;filter=-1;view='all'
  selected=bag.found.at(-1)||bag.items[0]?.uid
@@ -37,6 +40,15 @@ function face(){
 }
 const imprint=x=>['强化 +'+x.level,gems[x.gem]||'无宝石',enchants[x.enchant]||'无附魔',(affixes[x.affix]||'无词条')+' '+(x.roll||0),materials[x.core]?.[0]||'无核心',sets[x.set]?.name||'无套装'].join(' · ')
 function paint(){
+ if(book){
+  const back=()=>{book=null;paint()}
+  return paintBook(pane,book,bag,hero,session,dispatch,closeBag,back,uid=>{
+   selected=uid;filter=-1;view='all';back()
+   pane.querySelector('.stock .picked')?.scrollIntoView({block:'nearest'})
+   if(innerWidth<740)pane.querySelector('.detail')?.scrollIntoView({block:'start'})
+  })
+ }
+ pane.onclick=armoryAction
  const scroll=[...pane.querySelectorAll('section')].map(e=>e.scrollTop)
  const old=pane.querySelector('.stock')?.scrollTop||0
  const prev=pane.querySelector('.parts')?.scrollTop||0
@@ -78,7 +90,7 @@ function paint(){
  '<div class="temper"><b>淬炼核心 · '+(materials[x.core]?.[0]||'尚未嵌入')+'</b><br><small>消耗 '+temperCost+' 个同种材料，替换原核心</small><div class="craft">'+select('temper',materials.map(([name,town,key,bonus],i)=>name+' ×'+(bag.ore?.[i]||0)+'　'+bonus))+btn('temper','淬炼')+'</div></div>'+
  '<div class="forgeBtns">'+btn('enhance','强化 · 3')+btn('roll','洗练 · 2')+'</div>'+
  input('gem','镶嵌',gems)+input('enchant','附魔',enchants)+input('reforge','重铸',sets.map(q=>q.name+'套装'))
- pane.innerHTML='<header><strong>战力 '+power+'</strong><span>'+jobs[job].name+'</span><b>✧ 星砂 '+bag.dust+'</b>'+btn('close','返回')+'</header>'+
+ pane.innerHTML='<header><strong>战力 '+power+'</strong><span>'+jobs[job].name+'</span><b>✧ 星砂 '+bag.dust+'</b>'+btn('book','装备图鉴')+btn('close','返回')+'</header>'+
  '<div class="parts"><section><div class="profile"><canvas width="140" height="140"></canvas><div><strong>'+hero.name+'</strong><br>'+(routes[hero.route]?.name||jobs[job].name)+' · 生命 '+(jobs[job].hp+sum.life)+'<br><small>破韧 +'+sum.poise+'%　星能 +'+sum.star+'</small></div></div><h4>流派 · 选一　间隔 '+internal/60+' 秒</h4>'+manual+styles+'<h4>已装备 '+gear.filter(Boolean).length+' / 12</h4><div class="gearSlots">'+slots.map((s,i)=>'<button data-slot="'+i+'" class="'+(i===filter?'picked':'')+'">'+(gear[i]?emblem(gear[i],job):'')+'<small>'+s+'</small><span style="color:'+(gear[i]?colors[gear[i].tier]:'#7185a6')+'">'+(gear[i]?title(gear[i]):'空')+'</span></button>').join('')+'</div>'+
  '<p class="total">攻击 +'+sum.atk+'%　生命 +'+sum.life+'　冷却 −'+sum.haste+'%</p>'+
  (sum.heir?'<p class="gold">'+heirlooms[job][0]+'　'+sum.heir+' / 2　'+(sum.heir===2?'已激活':'未激活')+'</p>':'')+
@@ -100,10 +112,11 @@ function paint(){
  pane.querySelector('.stock').scrollTop=old
  pane.querySelector('.parts').scrollTop=prev
 }
-pane.onclick=async e=>{
+async function armoryAction(e){
  const b=e.target.closest('button')
  if(!b)return
  const {op,slot,uid}=b.dataset
+ if(op==='book'){book=bookTab(bag.target);paint();return}
  if(op==='close')return closeBag()
  if(slot!==undefined){filter=filter===+slot?-1:+slot;view='all';selected=bag.worn[+slot];paint();return}
  if(uid){selected=+uid;paint();if(innerWidth<740)pane.querySelector('.detail').scrollIntoView({block:'start'});return}
@@ -116,6 +129,7 @@ pane.onclick=async e=>{
  }
  if(op==='temper'&&bag.items.find(x=>x.uid===selected)?.core!=null&&!await ask('替换核心','将消耗锻造材料，旧核心不会返还。','确认替换',true))return
  if(op==='salvage'&&!await ask('分解装备','将分解「'+title(bag.items.find(x=>x.uid===selected))+'」换取星砂。分解后无法复原。','确认分解',true))return
+ if(!op)return
  if(op.startsWith('outfit')||op.startsWith('build')||op.startsWith('store')||op.startsWith('load')){
   const index=Number(op.at(-1))
   if(op.startsWith('outfit')&&!await ask('切换四件套','将优先保留已穿的'+sets[index].name+'装备，再按品质和强化补齐四个部位。原装备留在包裹。','穿戴并激活'))return

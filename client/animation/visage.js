@@ -1,3 +1,4 @@
+import {perform} from './expression.js'
 import {skull,cervical} from './skull.js'
 // Painted albedo for the head surface. Atlas bounds exclude the gutters.
 // Cache screen-space mip levels once, never read back the gameplay canvas.
@@ -61,12 +62,13 @@ export function visage(m,r,p,low){
   const phase=(r.clock/60+job*.38)%4.37
   m.surface(back,albedo(job+6),pivot,0)
   m.surface(locks,albedo(job+6),pivot,0)
-  m.surface(front,albedo(job),pivot,phase<.139?Math.sin(phase*Math.PI/.139):0)
+  const skin=albedo(job)
+  m.surface(front,p.feeling?perform(skin,job,null,p.feeling,r.clock):skin,pivot,p.feeling?0:phase<.139?Math.sin(phase*Math.PI/.139):0)
   return true
  }
  if(!atlas.complete||!atlas.naturalWidth||p.citizen&&Math.sin(r.yaw)<-.36)return false
  const i=slot[p.job]??6+p.job,cell=cells[i]
- const n=p.preview?160:p.citizen?48:72,id=i*200+n
+ const n=p.preview?192:p.citizen?48:72,id=i*200+n
  let material=cache.get(id)
  if(!material){
   const cv=document.createElement('canvas');cv.width=cv.height=n
@@ -80,6 +82,7 @@ export function visage(m,r,p,low){
  const blink=phase<.139?Math.sin(phase*Math.PI/.139):0
  const height=i===7?37:i===6?36:i===3?33.8:32.7
  const nod=(r.gaze||0)+.028*Math.sin(t*2.7+i)+.023*Math.sin(t*1.7)
- m.face(material,r.neck[0],r.neck[1]-3.4,height,nod,blink)
+ const express=p.feeling&&p.citizen
+ m.face(express?perform(material,i,cell,p.feeling,r.clock):material,r.neck[0],r.neck[1]-3.4,height,nod,express?0:blink)
  return true
 }

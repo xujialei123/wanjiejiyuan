@@ -1,3 +1,4 @@
+import {expression,silence} from '../audio/dialogue.js'
 import {prologue} from '/config/prologue.js'
 import {chapters} from '/config/voyage.js'
 import {towns} from '/config/realms.js'
@@ -39,7 +40,7 @@ function line(scene,index){
  }}
  voice.onended=()=>{clearTimeout(scene.timer);scene.timer=setTimeout(next,420)}
  voice.onerror=fallback
- voice.src='client/media/line'+area+'-'+index+'.mp3'
+ voice.src='client/media/line'+area+'-'+index+'.mp3?v=11'
  scene.timer=setTimeout(next,14500)
  voice.play().then(()=>{if(current===scene&&scene.index===index)scene.label()}).catch(err=>{
   if(current!==scene||scene.index!==index)return
@@ -99,7 +100,8 @@ function paint(now){
  if(document.hidden||now-scene.last<32)return
  scene.last=now
  const {area:i,index,hero,voice}=scene,t=(now-scene.start)/1000,total=(now-scene.epoch)/1000
- const f=clamp(t/(voice.duration||5)),speaker=scene.lines[index][0],wide=index===0
+ const elapsed=Number.isFinite(voice.currentTime)&&!voice.paused?voice.currentTime:t
+ const f=clamp(elapsed/(voice.duration||5)),speaker=scene.lines[index][0],wide=index===0
  $('i').style.width=100*(index+f)/scene.lines.length+'%'
  const img=wide?scene.far:scene.near
  c.setTransform(.875,0,0,.875,0,0)
@@ -122,7 +124,8 @@ function paint(now){
   const actor=speaker==='引航录'?hero.job:[0,1,3,2][i]
   const npc=typeof actor==='number'
   const gesture=.18+.82*sin(PI*clamp(f*1.23))**2,nod=sin(PI*f)*(.6-.4*cos(t*4))
-  const p={gesture,nod,job:actor,preview:true,citizen:npc,hp:1,h:0,walk:false,step:0,speed:0,away:true,dialogue:true,greet:false,face:1,inTown:true}
+  const feeling=npc?expression('line'+i+'-'+index,elapsed,[[0,0,.36,.91],[0,-.18,-.93],[0,-.4,-.79],[0,-.58,-.34]][i][index]):expression('',0,-.26)
+  const p={feeling,gesture:gesture+.07*feeling.accent,nod:nod+feeling.accent*.55,job:actor,preview:true,citizen:npc,hp:1,h:0,walk:false,step:0,speed:0,away:true,dialogue:true,greet:false,face:1,inTown:true}
   const r=animate(p,now*.06,scene.cache)
   r.yaw=(npc?.81:.87)+.15*f-.16*gesture;r.gaze+=.033*sin(t*5)+nod*(i===1?.17:.072)
   const zoom=npc?(index===1?4.25:4.85)+f*.28:3.18+f*.23
@@ -139,6 +142,7 @@ function paint(now){
 }
 export function playFilm(area,hero,repeat=false){
  if(current||!repeat&&localStorage.getItem(saveKey(area)))return
+ silence()
  const voice=new Audio(),epoch=performance.now()
  const scene=current={area,hero,voice,epoch,lines:prologue[area],last:0,far:loadArt(['vista','frontier','grove','rift'][area]),near:loadArt(districts[area])}
  voice.muted=muted||localStorage.narration==='off'

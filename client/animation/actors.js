@@ -1,3 +1,6 @@
+import {performancePose} from './balance.js'
+import {progressVoice} from '../audio/dialogue.js'
+import {talking,expression} from '../audio/dialogue.js'
 import {faceReady} from './visage.js'
 import {fabrics} from './mesh.js'
 export const wardrobe=Promise.all([fabrics,faceReady])
@@ -35,7 +38,7 @@ export function loadArt(id){
  if(!art[id].src)art[id].src='client/media/'+id+'.webp?v='+(['soil','overland'].includes(id)?'092':'040')
  return art[id]
 }
-for(const id of ['overland','soil','faces','wilds','vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents','nightmares','wanderers','wharf','market','shrine','citadel','sanctum','items']){
+for(const id of ['overland','soil','legends','faces','wilds','vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents','nightmares','wanderers','wharf','market','shrine','citadel','sanctum','items']){
  const img=new Image()
  img.decoding='async'
  img.fetchPriority=id==='wharf'?'high':['soil','overland','vista'].includes(id)?'auto':'low'
@@ -107,8 +110,12 @@ export function preview(job){
   const id=job==='blade'&&me.combo===2?'stab':jobs[job].skills[0]
   const t=(now-cast)*.046
   me.cast=t<skills[id].end?{id,t}:null
+  const speaking=talking()===job
+  const cue=speaking?performancePose(job,progressVoice()):0
+  me.salute=(me.salute||0)+(cue-(me.salute||0))*(1-Math.exp(-delta/65))
+  me.feeling=speaking?expression(job,undefined,job==='mage'||job==='tech'?.78:-.22):null
   const r=animate(me,now*.06,cache)
-  r.yaw=yaw+.048*Math.sin(now*.0018)
+  r.yaw=yaw+.032*Math.sin(now*.0018)+.032*(me.feeling?.accent||0)+.17*me.salute
   c.clearRect(0,0,580,600);c.save();c.translate(254,514)
   c.fillStyle='#06102c77';c.beginPath();c.ellipse(0,5,111,18,0,0,Math.PI*2);c.fill()
   const k=2.36-(me.cast?.15*Math.sin(Math.PI*t/skills[id].end):0)

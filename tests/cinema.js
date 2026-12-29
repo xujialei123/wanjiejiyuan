@@ -37,7 +37,7 @@ try{
  for(let i=0;i<4;i++){
   await p.evaluate(i=>window.cinema.playFilm(i,{job:'blade'},true),i)
   for(let j=0;j<(i===0?4:3);j++){
-   await p.waitForFunction(path=>lastVoice.currentSrc.endsWith(path)&&!lastVoice.paused&&!lastVoice.muted&&lastVoice.currentTime>.42,'line'+i+'-'+j+'.mp3',{timeout:4500})
+   await p.waitForFunction(path=>new URL(lastVoice.currentSrc).pathname.endsWith(path)&&!lastVoice.paused&&!lastVoice.muted&&lastVoice.currentTime>.42,'line'+i+'-'+j+'.mp3',{timeout:4500})
    durations.push(await p.evaluate(()=>lastVoice.duration))
    await p.screenshot({path:out+'/chapter'+i+'-'+j+'.png'})
    if(!i&&!j){

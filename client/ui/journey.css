@@ -166,3 +166,14 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
 @media (max-height:520px){#outpost canvas.radar{width:min(20vh,95px);left:calc(50% - 48vw)}}
 @media (orientation:portrait){#outpost canvas.radar{width:82px}#outpost{max-width:99vw}#outpost button{padding:0 5px}#outpost small{font-size:10px}}
 #outpost #cross{background:#523583;border-color:#c49efb}
+#journey .speaker canvas{flex:none;width:clamp(104px,15vw,150px);height:auto;margin-right:12px;background:radial-gradient(closest-side,#86b9e36e,#13244200);border-bottom:1px solid #e8c07e80}
+#journey button.readLine{margin:2px 6px;padding:4px 10px;font:13px "Microsoft YaHei",sans-serif;color:#f7d58d;background:#0e223c;border:1px solid #b995585c;border-radius:20px;min-height:32px;cursor:pointer}
+#journey button.readLine[aria-pressed=true]{color:#10213e;background:#ffda8b;box-shadow:none}
+[data-scene=select] .replays{display:inline-flex;vertical-align:middle;gap:10px;margin-left:32px}
+[data-scene=select] .replays button{min-width:108px;padding:10px 14px;letter-spacing:1px;font:18px "Microsoft YaHei",sans-serif;color:#f7d58d;background:#0e223cd4;border:1px solid #bc9a6590;border-radius:28px}
+[data-scene=select] .replays button[aria-pressed=true]{color:#10213e;background:#ffda8b}
+@media (orientation:portrait){
+ .touch [data-scene=select] h2{display:flex;align-items:center;justify-content:space-between;font-size:clamp(20px,7vw,30px)}
+ .touch [data-scene=select] .replays{gap:4px;margin-left:4px}
+ .touch [data-scene=select] .replays button{min-width:60px;font-size:12px;padding:8px 6px;letter-spacing:0}
+}

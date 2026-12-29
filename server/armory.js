@@ -1,3 +1,4 @@
+import {archive} from '../config/codex.js'
 import {transfer,regalia,gearNames} from '../config/wild.js'
 import {heirlooms} from '../config/realms.js'
 import {materials,temperCost,affixes,ancientReserve,fieldTier,capacity,costs,sets,slots,totals,weapons,weights} from '../config/armory.js'
@@ -28,6 +29,7 @@ export function createBag(job,legacy){
   const x=generate(b,job,'common',Math.random,{slot,set,tier:1})
   b.items.push(x)
  }
+ archive(b)
  return b
 }
 export function syncGear(p,b){
@@ -37,7 +39,7 @@ export function syncGear(p,b){
 }
 function deposit(b,x){
  if(b.items.length>=capacity+(x.tier===7?ancientReserve:0)){b.dust+=x.tier+2;return false}
- b.items.push(x);b.found.push(x.uid);return true
+ b.items.push(x);b.found.push(x.uid);archive(b);return true
 }
 export function harvest(b,m,map){
  if(map<0||map>7)return
@@ -140,7 +142,7 @@ export function change(b,job,op,uid,index){
   const prop=op==='reforge'?'set':op
   if(x[prop]===index)fail('已具备该属性')
   x[prop]=index
-  if(prop==='set'&&!x.relic&&!x.lineage&&x.origin==null)x.name=sets[index].name+'·'+(x.slot===0?weapons[job]:slots[x.slot])
+  if(prop==='set'&&!x.relic&&!x.lineage&&x.origin==null&&!x.name.startsWith('星藏'))x.name=sets[index].name+'·'+(x.slot===0?weapons[job]:slots[x.slot])
  }
  b.dust-=costs[op]
 }

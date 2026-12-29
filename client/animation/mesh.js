@@ -54,10 +54,19 @@ function renderer(scale){
  const x=new Float32Array(256),y=new Float32Array(256),z=new Float32Array(256)
  const U=new Float32Array(256),V=new Float32Array(256)
  let l,t,r,b,cs,sn,texture
+ depth.fill(-1e4)
  function begin(yaw){
   cs=cos(yaw);sn=sin(yaw)
+  // Clear only the previous silhouette. A portrait occupies a small fraction
+  // of the high-resolution buffer and can share it with a dialogue view.
+  if(l<r){
+   const left=max(0,floor(l)-3),right=min(W,ceil(r)+4)
+   for(let j=max(0,floor(t)-3);j<min(H,ceil(b)+4);j++){
+    depth.fill(-1e4,j*W+left,j*W+right)
+    ink.fill(0,j*W+left,j*W+right)
+   }
+  }
   l=W;r=0;t=H;b=0
-  depth.fill(-1e4);ink.fill(0)
  }
  function vertex(i,X,Y,Z){
   const u=x[i]=x0+(X*cs-Z*sn)*scale,v=y[i]=y0+Y*scale
@@ -133,10 +142,11 @@ function renderer(scale){
  // Project both halves in the same bone coordinates as the jacket.
  function surface({points,indices},map,pivot,blink){
   texture=map
-  const C=cos(pivot.a),S=sin(pivot.a),n=map.n-1
+  const C=cos(pivot.a),S=sin(pivot.a),n=map.n-1,ct=cos(pivot.twist||0),st=sin(pivot.twist||0)
   for(let i=0;i<points.length;i++){
    const [X,v,w,s,q,fall]=points[i],h=(v+5)*.94-5+fall*3.1,u=X*.9
-   vertex(i,pivot.x+u*C-h*S,pivot.y+u*S+h*C,w*.885)
+   const turn=u*ct-w*.89*st
+   vertex(i,pivot.x+turn*C-h*S,pivot.y+turn*S+h*C,w*.89*ct+u*st)
    U[i]=s*n
    V[i]=(blink&&q>.48&&q<.66&&abs(s-.54)<.26?q+blink*(q<.56?-.048:.024):q)*n
   }

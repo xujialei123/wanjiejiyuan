@@ -4,13 +4,19 @@ import {loadArt} from './actors.js'
 import {text} from '../ui/hud.js'
 const bladekey={blade:0,mage:1,soul:2,tech:3,shade:4,saint:5}
 const cells=[0,6,7,8,9,10,11,12,13,13,14,15]
+const engraving=['heavy','twin','ruin','orbit','flock','union','legion','cannon','nightblade','trapper','guard','priest']
+function special(x){
+ const key=x.group==='专属'&&x.id?.startsWith('r')?x.id.slice(1):x.relic
+ const art=x.group==='圣物'?+x.id.slice(1):x.artifact
+ return art==null?engraving.indexOf(key):12+art
+}
 const icon=(x,job)=>x.slot===0?bladekey[job]:cells[x.slot]??15
 export function emblem(x,job){
- const i=icon(x,job)
- return '<i class="dropIcon" aria-hidden="true" style="--tier:'+colors[x.tier]+';--col:'+(i%4*100/3)+'%;--row:'+Math.floor(i/4)*100/3+'%"></i>'
+ const id=special(x),i=id>=0?id:icon(x,job)
+ return '<i class="dropIcon'+(id>=0?' engraved':'')+'" aria-hidden="true" style="--tier:'+colors[x.tier]+';--col:'+(i%4*100/3)+'%;--row:'+Math.floor(i/4)*100/3+'%"></i>'
 }
 export function treasure(c,e,u,cheap,camera){
- const image=loadArt('items'),i=icon(e,e.job),s=image.naturalWidth/4,col=colors[e.tier]
+ const id=special(e),image=loadArt(id>=0?'legends':'items'),i=id>=0?id:icon(e,e.job),s=image.naturalWidth/4,col=colors[e.tier]
  const key=['blade','jade','ice','mage','fire','gold','blood','jade'][e.tier]
  const rare=e.tier>=4||e.unique,land=clamp(u*4.3),t=u*6.28,spread=(i%2?1:-1)*46
  const x=spread*land,y=-Math.sin(land*Math.PI)*108-16*Math.max(0,Math.sin((u-.23)*32))*clamp(2-u*6)

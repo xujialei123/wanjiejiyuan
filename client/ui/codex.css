@@ -1,0 +1,84 @@
+#forge .bookTop{background:linear-gradient(100deg,#152b45,#0b152a 75%);box-shadow:0 1px #b9925055}
+#forge .bookTop progress{width:min(16vw,172px);height:5px;border:none;border-radius:4px;overflow:hidden}
+.bookTop progress::-webkit-progress-bar{background:#30445e}
+.bookTop progress::-webkit-progress-value{background:linear-gradient(90deg,#bd8644,#ffdf94)}
+#forge button[data-op=book]{color:#ffe09f;background:linear-gradient(#293a55,#162640);border-color:#b69253}
+#forge .bookNav{display:flex;padding:7px 17px;gap:7px;overflow-x:auto;background:#09162888;scrollbar-width:thin;touch-action:pan-x}
+#forge .bookNav button{flex:auto;white-space:nowrap;min-width:0;background:#18273e;border:1px solid #536682;color:#d4deed}
+#forge .bookNav button.picked{color:#291503;background:linear-gradient(130deg,#fff1bc,#edbb6b);border-color:#ffdf91}
+#forge .bookNav small{color:inherit;font-weight:400;font-size:12px}
+#forge .bookBody{flex:1;min-height:0;display:grid;grid-template-columns:1.55fr 1fr}
+.bookList{display:flex;flex-direction:column;min-height:0;min-width:0}
+.bookFilter{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:11px 16px}
+#forge .bookFilter input,#forge .bookFilter select{margin:0;width:100%;height:38px;min-width:0;background:#071528;border:1px solid #566581;border-radius:4px;font:14px "Microsoft YaHei",sans-serif;color:#f0f3ff;padding:0 10px;box-sizing:border-box;touch-action:manipulation}
+.bookFilter input::placeholder{color:#abc0d5}
+.bookEntry,.bookShelf{scrollbar-width:thin;touch-action:pan-y;overflow-y:auto;overscroll-behavior:contain}
+.bookShelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));position:relative;align-content:start;flex:1;min-height:0;gap:8px;padding:1px 16px 16px}
+#forge .bookShelf button{min-height:67px;padding:9px;min-width:0;display:flex;align-items:center;text-align:left;gap:10px;font-weight:600;line-height:1.36;white-space:normal;overflow-wrap:anywhere;letter-spacing:0;border:1px solid #4d6687;background:linear-gradient(120deg,#223857,#132543);color:#fff4d9}
+#forge .bookShelf button small{display:block;font:12px "Microsoft YaHei",sans-serif;color:#8ce6d7;margin-top:3px}
+#forge .bookShelf button.missing{color:#c1cbdf;border-color:#7893bf33;background:#0a1a3077}
+#forge .bookShelf button.missing small{color:#90a2ba}
+#forge .missing i{filter:grayscale(.9);opacity:.56}
+#forge .bookShelf button.picked{box-shadow:inset 0 0 14px #fbc7581c;background:linear-gradient(135deg,#514134,#33293a);color:#ffe5a7;border-color:#e5b46d}
+#forge .bookEntry{background:radial-gradient(ellipse at 30% 0%,#3853707d,transparent 58%),#0a1427;border-left:1px solid #b5c6e528;padding:21px 19px;min-width:0}
+.bookBlank{grid-column:1/-1;color:#b1c6df;line-height:2;text-align:center;padding:23px}
+#forge .bookIdentity{display:flex;gap:17px;align-items:center;padding:5px 0 12px}
+#forge .bookIdentity h3{margin:4px 0;color:var(--shine);font:700 29px KaiTi,serif}
+#forge .bookIdentity small,#forge .bookIdentity span{color:#cfe1f6;font-size:14px}
+#forge .bookIdentity i{width:88px;height:88px;box-shadow:0 0 28px color-mix(in srgb,var(--shine) 17%,transparent),inset 0 0 8px #0007}
+#forge .bookActions,.bookSet{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#forge .bookActions button{flex:auto;white-space:nowrap;min-width:0;padding:7px 6px}
+#forge .bookSet button{font-size:13px;color:#b9c9dc;min-height:32px;padding:5px 9px}
+#forge .bookSet .known{color:#a6f1dc}
+#forge .bookEntry h4{font:bold 16px "Microsoft YaHei",sans-serif;margin:19px 0 7px;color:#ffdc98;line-height:1.45}
+#forge .bookEntry p{font-size:15px;line-height:1.8;color:#dae4f1;margin:4px 0 9px}
+#forge .bookEntry .blocked{color:#ffb6a2}
+.harbor #pursuit{position:absolute;top:123px;left:34px;background:#0b1c39ee;padding:7px 13px;border:1px solid #e8ba6eaa;color:#ffe1a0;font-size:16px;min-height:35px;letter-spacing:0}
+.harbor #pursuit[hidden]{display:none}
+@media(max-height:520px),(max-width:980px){
+ #forge .bookTop{gap:9px;padding:5px 12px}
+ #forge .bookTop strong{font-size:21px}
+ #forge .bookNav{padding:4px 10px;gap:6px}
+ #forge .bookNav button{padding:5px 7px;font-size:13px;min-height:34px}
+ #forge .bookBody{grid-template-columns:1.35fr 1fr}
+ .bookFilter{padding:5px 10px;gap:4px}
+ #forge .bookFilter input,#forge .bookFilter select{height:34px;min-height:34px;font-size:13px;padding:0 5px}
+ .bookShelf{padding:1px 10px 10px;gap:5px;grid-template-columns:repeat(auto-fill,minmax(141px,1fr))}
+ #forge .bookShelf button{min-height:53px;padding:6px 5px;gap:6px;font-size:13px}
+ #forge .bookEntry{padding:10px}
+ #forge .bookEntry h4{font-size:14px;margin:10px 0 4px}
+ #forge .bookEntry p{font-size:13px;line-height:1.55}
+ #forge .bookIdentity{gap:10px;padding:2px 0}
+ #forge .bookIdentity h3{font-size:21px;margin:1px 0}
+ #forge .bookIdentity small,#forge .bookIdentity span{font-size:12px}
+ #forge .bookIdentity i{width:55px;height:55px}
+ #forge .bookActions button{min-height:33px;padding:6px;font-size:13px}
+ #forge:has(.bookBody) footer{display:none}
+}
+@media(max-width:670px){
+ #forge .bookNav button{min-width:81px}
+ #forge .bookTop progress,#forge .bookTop span{display:none}
+ #forge header:has([data-op=book]){padding-inline:6px}
+ #forge header:has([data-op=book]) strong{font-size:17px}
+ #forge header:has([data-op=book]) b{font-size:12px}
+ #forge header button{padding:6px;min-width:0}
+}
+@media(orientation:portrait){
+ #forge .bookBody{grid-template-columns:1fr;grid-template-rows:47% 53%}
+ #forge .bookEntry{border-left:none;border-top:1px solid #ab9466}
+ #forge .bookNav button{flex:none}
+ #forge .bookNav{scrollbar-width:none}
+ #forge .bookIdentity i{width:62px;height:62px}
+ #forge .bookActions button{min-height:37px}
+}
+@media(max-width:365px){#forge header:has([data-op=book]) b{display:none}#forge header:has([data-op=book]) strong{margin-right:auto}.bookShelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#forge .dropIcon.engraved:before,.spoils .dropIcon.engraved:before{background-image:url(../media/legends.webp);width:88%;height:88%;margin:6%}
+#forge .bookIdentity i.engraved{border-color:#e4be6e;background:radial-gradient(ellipse at 50% 65%,#775743aa,#10162e 86%)}
+#forge .bookIdentity .engraved:before{filter:drop-shadow(0 1px 5px #ffd58a44)}
+#forge .bookTop{flex-shrink:0}
+#forge .bookNav{flex-shrink:0}
+@media (orientation:portrait){
+ #forge .bookNav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-block:5px}
+ #forge .bookNav button{min-width:0;padding:4px}
+ .harbor #pursuit{position:relative;inset:auto;margin:6px 14px;padding:8px;font-size:14px}
+}

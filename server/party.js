@@ -1,3 +1,4 @@
+import {archive,catalog} from '../config/codex.js'
 import {Frontier} from './frontier.js'
 import {trailhead} from '../config/wild.js'
 import {requirement,lockReason,prerequisite} from '../config/unlocks.js'
@@ -14,6 +15,7 @@ export function partyService(log,folder,auth){
  const saves=profiles(folder)
  function persist(s){
   if(s.r.training)return
+  archive(s.bag)
   try{saves.save(s.key,s.borrowed?{...s.p,route:s.original}:s.p,s.bag)}
   catch(e){log('save-error',e.message);send(s.ws,{type:'error',text:'写入存档失败，请检查磁盘'})}
  }
@@ -90,6 +92,7 @@ export function partyService(log,folder,auth){
     if(p.progress<requirement(target))return error('队伍位于未解锁区域，请'+prerequisite(target))
     p.cleared=p.progress>0
    }
+   if(!r.training)archive(bag)
    syncGear(p,bag)
    const s={r,p,key,bag,owner,token:randomUUID()}
    if(m.type==='create'){rooms.set(r.code,r);log('create',r.code)}
@@ -224,6 +227,10 @@ export function partyService(log,folder,auth){
   if((m.type==='armory'||m.type==='equip'&&p.reward)&&!r.training){
    const quick=m.type==='equip',op=quick?'wear':m.op,uid=quick?p.reward.uid:m.uid
    if(typeof op!=='string')return
+   if(op==='pin'){
+    if(m.key!==null&&(typeof m.key!=='string'||!catalog(p.job).some(x=>x.id===m.key)))return error('未知图鉴条目')
+    s.bag.target=m.key;persist(s);return inventory(s)
+   }
    try{change(s.bag,p.job,op,uid,m.index)}catch(e){return error(e.message)}
    p.ready=false
    if(p.reward?.uid===uid&&(op==='wear'||op==='salvage'))p.reward=null

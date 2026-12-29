@@ -1,3 +1,5 @@
+import {converse,endConversation} from './conversation.js'
+import {say,voiceButton,silence} from '../audio/dialogue.js'
 import {playFilm} from './cinema.js'
 import {atlas} from '/config/atlas.js'
 import {wilds,regalia} from '/config/wild.js'
@@ -13,9 +15,10 @@ pane.id='journey'
 document.body.append(pane)
 let context,tab,member=-1
 const btn=(id,label,primary=false)=>'<button id="'+id+'" class="'+(primary?'primary':'')+'">'+label+'</button>'
-export const dismiss=()=>{pane.close();tab='';member=-1}
+export const dismiss=()=>{endConversation();silence();pane.close();tab='';member=-1}
 export function showJourney(which,n=-1){
  if(pane.open&&tab!==which)pane.querySelector('section').scrollTop=0
+ if(which!==tab||member!==n){endConversation();silence()}
  tab=which;member=n
  repaint()
 }
@@ -99,7 +102,7 @@ function repaint(){
  }else{
   title=npc?residents[n][0]+' · '+residents[n][1]:'探索手记　'+j.done.length+' / '+quests.length
   if(npc){
-   html='<div class="speaker"><i style="background-position:'+(n%2?100:0)+'% '+(n>1?100:0)+'%"></i><div>'+residents[n][2]+'<p>'+
+   html='<div class="speaker"><canvas width="256" height="256"></canvas><div>'+residents[n][2]+' '+voiceButton('hi'+n)+'<p>'+
     (n===0?btn('travel','界域航线')+(area===3&&host?(lockReason(state,9)?'<small>无尽试炼 · '+lockReason(state,9)+'</small>':btn('abyss','无尽试炼',true)):''):n===1?btn('smith','装备工坊',true):'')+'</p></div></div>'
    html+=callout(j,area,n)
    if(n===2){
@@ -123,7 +126,7 @@ function repaint(){
    const target=q.map<0?'任意副本':towns[regionFor(q.map)].name+' · '+stages[q.map].name
    const action=npc?done?btn('claim'+i,'领取奖励',true):value==null?btn('take'+i,'接受任务',true):'<small>进行中</small>':btn('track'+q.npc,done?'交给'+residents[q.npc][1]:'找'+residents[q.npc][1],done)
    const note=q.map>=0&&!done&&lockReason(state,q.map)
-   return '<article><div><b>'+(i<7?'主线':'支线')+'　'+q.title+'</b><p>'+q.story+'</p><small>'+target+(note?'（'+note+'）':'')+'　'+(value??0)+' / '+q.goal+'　✦ '+q.dust+' 星砂</small></div>'+action+'</article>'
+   return '<article><div><b>'+(i<7?'主线':'支线')+'　'+q.title+'</b><p>'+q.story+' '+voiceButton('task'+i)+'</p><small>'+target+(note?'（'+note+'）':'')+'　'+(value??0)+' / '+q.goal+'　✦ '+q.dust+' 星砂</small></div>'+action+'</article>'
   }).join('')
   html+=lines||(!npc?'<p>已完成全部委托。</p>':'')
   if(!npc)html+=btn('replayFilm','重温入城')+'　'+btn('voyage','失时航线')+'　'+btn('library','纪元残页　'+(j.memories?.length||0)+' / 8')+'<h4>已完成</h4><p>'+j.done.map(i=>quests[i].title).join('　')+'</p>'
@@ -132,8 +135,11 @@ function repaint(){
  pane.innerHTML='<header><strong>'+title+'</strong>'+btn('dismiss',tab==='gate'&&host?'离开入口':'返回')+'</header><section>'+html+'</section><footer>'+help+'</footer>'
  if(!pane.open){pane.showModal();pane.querySelector('section').scrollTop=0}
  else pane.querySelector('section').scrollTop=offset
+ if(npc)converse(pane,n,'hi'+n)
  pane.oncancel=e=>{e.preventDefault();pane.querySelector('#dismiss').click()}
  pane.onclick=e=>{
+  const voice=e.target.closest('[data-voice]')?.dataset.voice
+  if(voice)return say(voice,true)
   const id=e.target.closest('button')?.id
   if(!id)return
   const i=+id.at(-1)

@@ -1,3 +1,4 @@
+import {say,silence} from './audio/dialogue.js'
 import {playFilm,stopFilm,filmOwner} from './ui/cinema.js'
 import {ask,retreat,cancelPrompt,reconnecting,connected} from './ui/prompt.js'
 import {rules} from '/config/game.js'
@@ -62,6 +63,7 @@ function connect(){
   else {connected();recovering=false}
  }
  ws.onclose=async event=>{
+  silence()
   stopFilm()
   if(event.code===4002){
    clearTimeout(retry);sessionStorage.removeItem('seat');recovering=false
@@ -144,7 +146,7 @@ function connect(){
   }else{
    held.clear();if(enter||msg.stage!=='lobby')pad.reset()
    if(solo){solo=false;send('start')}
-   else {lobby(msg,id);if(arrived)playFilm(msg.area,msg.players.find(q=>q.id===id));if(shopping){shopping=false;openBag(msg.players.find(q=>q.id===id),send)}}
+   else {lobby(msg,id);if(arrived)playFilm(msg.area,msg.players.find(q=>q.id===id));if(shopping){shopping=false;openBag(msg.players.find(q=>q.id===id),send,msg)}}
   }
  }
 }
@@ -156,18 +158,19 @@ document.addEventListener('click',async event=>{
  const btn=event.target.closest('button')?.id
  if(!btn)return
  unlock()
- if(btn==='audio'){toggle();soundIcon();return}
+ if(btn==='titleVoice'||btn==='jobVoice'){say(btn==='titleVoice'?'start':job,true);return}
+ if(btn==='audio'){toggle();if(muted)silence();soundIcon();return}
  tone('click')
  const name=$('#name')?.value??localStorage.explorer??''
  const code=$('#code')?.value.trim()||''
- if(btn==='go'||btn==='join'){join=btn==='join';select(join,job,name,'')}
- if(Object.hasOwn(jobs,btn)){job=btn;select(join,job,name,code)}
- if(btn==='back')home()
+ if(btn==='go'||btn==='join'){join=btn==='join';select(join,job,name,'');say('start')}
+ if(Object.hasOwn(jobs,btn)){job=btn;select(join,job,name,code);say(job)}
+ if(btn==='back'){silence();home()}
  if(btn.startsWith('path_')){send('route',{id:btn.slice(5)||null});return}
- if(btn==='gearBag')openBag(state.players.find(q=>q.id===id),send)
+ if(btn==='gearBag'||btn==='pursuit')openBag(state.players.find(q=>q.id===id),send,state,btn==='pursuit')
  if(['create','enter','practice','prepare'].includes(btn)){
   const target=event.target.closest('button')
-  await wardrobe
+  silence();await wardrobe
   if(!target.isConnected||state)return
   shopping=btn==='prepare'
   if(btn==='enter'&&!/^\d{6}$/.test(code))return notify('请输入六位房间号')

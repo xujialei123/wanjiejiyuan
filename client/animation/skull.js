@@ -35,7 +35,7 @@ export function skull(id,low){
     const nose=i===8?1.35:i===7?.74:i===6?.45:0
     const x=back?mid+(rear-mid)*c:mid+(fore-mid)*c**(f>.5?.77:1)+nose*c**27
     const jaw=Math.max(0,(f-.72)/.28)
-    const y=-38+33*f-jaw*(back?2.55+1.5*c:2.55*q)
+    const y=-38+33*f-jaw*(back?1.75+.48*c:1.75*q)
     const z=w*s*(id===3?1.01:.98)
     const u=back?bx+bu*(.53*s+.47*a/Math.PI*2):cx-f*.8-fu*(.62*s+.38*a/Math.PI*2)
     const v=back?bt+(bb-bt)*f:top+(bottom-top)*f
@@ -82,6 +82,6 @@ export function cervical(r){
  const pitch=Math.max(-.8,Math.min(.92,r.pitch)),gaze=r.gaze??0
  // One pivot for skull, hair roots, throat and collar. Drag rotates the
  // entire model in the renderer, with no separate camera-dependent pose.
- const x=r.neck[0]+.85+1.65*Math.sin(pitch),y=r.neck[1]-1.82+1.85*(1-Math.cos(pitch))
- return {x,y,a:Math.min(.98,Math.max(-.85,gaze*.87+pitch*.13-.042))}
+ const x=r.neck[0]+1.17+1.37*Math.sin(pitch),y=r.neck[1]-1.62+1.62*(1-Math.cos(pitch))
+ return {x,y,twist:r.twist||0,a:Math.min(.98,Math.max(-.85,gaze*.87+pitch*.13-.042))}
 }

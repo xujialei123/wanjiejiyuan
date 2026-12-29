@@ -1,3 +1,4 @@
+import {balance,settle} from './balance.js'
 import {gait} from './gait.js'
 import {locomotion,momentum} from './motion.js'
 import {skills} from '../../config/game.js'
@@ -167,6 +168,7 @@ export function pose(p,clock){
   const spring=sin(PI*p.land/9);v[1]+=11*spring;v[2]+=9*spring
  }
  const sway=gait(p,clip,phase,clock,v,feet)||[0,0,0]
+ balance(p,clip,v,feet,sway,clock)
  if(clip==='run'&&p.hp){
   const reach=mage?89:87
   for(const [i,f] of feet.entries()){
@@ -195,7 +197,10 @@ export function skeleton(p,raw){
  const {v,feet}=raw,[x,dy,lean,wx,wy,angle,ox,oy,,turn]=v
  const mage=p.job==='mage'||p.job==='soul',pitch=lean*rad
  const hip=[x,-96+dy-(mage?2:0)],neck=add(hip,(55+raw.lift)*sin(pitch),-(55+raw.lift)*cos(pitch))
- const shoulder=add(neck,-4+turn,9+raw.sway[0]),far=add(neck,5-turn*.4,8-raw.sway[0])
+ const shoulderReach=min(1,Math.hypot(wx,wy)/56),lateral=max(-1,min(1,wx/40))
+ const up=min(1,max(0,-wy/46)),otherUp=min(1,max(0,-oy/46))
+ const shoulder=add(neck,-3.15+turn*.81+lateral*shoulderReach*3.1,8.75+raw.sway[0]-up*4.25)
+ const far=add(neck,3.8-turn*.58+max(-3,min(3,ox*.061)),8.5-raw.sway[0]-otherUp*3.7)
  const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?46:44,44,-1)
  const arm=solve(shoulder,add(shoulder,wx,wy),28,28,1)
  const both=!mage&&p.route!=='twin'&&(['crush','plunge','art_heavy'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
@@ -220,7 +225,9 @@ export function animate(p,clock,cache){
   start[5]+=360*Math.round((next.v[5]-start[5])/360)
   next.v=blend(start,next.v,t*t*(3-2*t))
   next.sway=blend(src.sway,next.sway,t*t*(3-2*t))
-  next.feet=src.feet.map((f,i)=>blend(f,next.feet[i],t))
+  const settleTime=t*t*(3-2*t)
+  next.feet=src.feet.map((f,i)=>blend(f,next.feet[i],settleTime))
+  next.lift=src.lift+(next.lift-src.lift)*settleTime
   next.flow=src.flow+(next.flow-src.flow)*t
   if(t===1)cache.from=null
  }
@@ -229,6 +236,7 @@ export function animate(p,clock,cache){
  cache.wind=(cache.wind??next.flow)+(next.flow-(cache.wind??next.flow))*(1-.76**dt)
  next.flow=cache.wind
  momentum(cache,next,p,dt)
+ settle(cache,next,p,dt)
  if(p.zone!=null){
   const aim=p.az||0
   cache.depth=(cache.depth??aim)+(aim-(cache.depth??aim))*(1-.63**dt)
@@ -245,7 +253,9 @@ export function animate(p,clock,cache){
  const rest=next.clip==='idle'?1:0
  cache.stance=(cache.stance??rest)+(rest-(cache.stance??rest))*(1-.65**dt)
  rig.stance=cache.stance
- const look=next.sway[1]+rig.pitch*.26-.024+sin(clock*.064)*.022
+ const weight=1-(cache.stride||0)*.58
+ const look=next.sway[1]+rig.pitch*(p.cast?.32:.21)-.034+sin(clock*.039)*.018*weight
+ // Smooth head inertia separately from the shoulder arc but keep its root on the spine.
  cache.gaze=(cache.gaze??look)+(look-(cache.gaze??look))*(1-.63**dt)
  rig.gaze=cache.gaze
  const lean=next.v[2]
@@ -259,6 +269,11 @@ export function animate(p,clock,cache){
  const target=(resting&&!p.walk?.62:.32)+(cache.depth||0)*.86+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
  // Keep the dominant hand on the same anatomical side through reversals.
  rig.yaw=PI/2-(PI/2-target)*nextSide
+ rig.follow=(cache.follow??nextSide)
+ cache.follow=rig.follow+(nextSide-rig.follow)*(1-.74**dt)
+ rig.twist=max(-.125,min(.125,(nextSide-cache.follow)*.18-(next.v[9]||0)*.004))
+ rig.sweep=(cache.sweep??next.flow)
+ cache.sweep=rig.sweep+(next.flow-rig.sweep)*(1-.84**dt)
  rig.tool=p.citizen&&p.job===1&&!p.away&&!p.walk
  return rig
 }

@@ -17,7 +17,7 @@ export const sets=[
 export const affixes=['强攻','坚毅','迅捷','破甲','凝星']
 export const gems=['赤曜 · 攻击','苍玉 · 生命','紫晶 · 破韧']
 export const enchants=['锋锐 · 攻击','守护 · 生命','灵巧 · 冷却']
-export const weights={common:[41,29,15,8,4,2,1,0],elite:[10,23,26,20,12,6,2,1],boss:[0,7,23,25,23,14,6,2]}
+export const weights={common:[40.9,29,15,8,4,2,1,.1],elite:[10,23,26,20,12,6,2,1],boss:[0,7,23,25,23,14,6,2]}
 export function value(item){
  const level=item.level||0,k=item.roll||0
  const stats={atk:item.atk+level+(item.affix===0?k:0)+(item.gem===0?3:0)+(item.enchant===0?2:0),
@@ -55,7 +55,10 @@ export function totals(bag){
  return out
 }
 export const costs={enhance:3,enchant:3,gem:4,roll:2,reforge:5}
-export const capacity=84
+export const capacity=84,ancientReserve=8
+export const fieldChance=depth=>.14+depth*.06
+export const fieldTier=(rank,u)=>rank==='elite'?
+ (u<.005?7:u<.04?6:u<.22?5:4):(u<.001?7:u<.004?6:u<.02?5:u<.1?4:3)
 
 export const materials=[
  ['浮港铜芯','星港','atk','攻击 +5%','#ffa371'],

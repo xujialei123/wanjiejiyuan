@@ -1,3 +1,4 @@
+import {skull,cervical} from './skull.js'
 // Painted albedo for the head surface. Atlas bounds exclude the gutters.
 // Cache screen-space mip levels once, never read back the gameplay canvas.
 const cells=[
@@ -14,7 +15,7 @@ atlas.fetchPriority='high'
 masks.fetchPriority='low'
 atlas.src=new URL('client/media/faces.webp?v=080b',location.origin+location.pathname.replace(/(?:client\/)?[^/]*$/,'')).href
 masks.src=atlas.src.replace('faces.webp','crests.webp')
-export const faceReady=atlas.decode().catch(()=>null)
+export const faceReady=Promise.all([atlas.decode(),angles.decode()]).catch(()=>null)
 export const ready=Promise.all([atlas.decode(),masks.decode(),angles.decode()]).catch(()=>null)
 export function crest(m,index,x,y,size,tilt,depth=0){
  const src=index>=12?atlas:masks
@@ -33,24 +34,46 @@ export function crest(m,index,x,y,size,tilt,depth=0){
  m.face(material,x,y,size,tilt,0,depth)
  return true
 }
-export function visage(m,r,p){
+function albedo(i){
+ const key=50000+i
+ if(cache.has(key))return cache.get(key)
+ const cv=document.createElement('canvas'),n=cv.width=cv.height=192
+ const c=cv.getContext('2d',{willReadFrequently:true}),d=angles.naturalWidth/3
+ c.drawImage(angles,i%3*d,Math.floor(i/3)*d,d,d,0,0,n,n)
+ const texels=new Uint32Array(c.getImageData(0,0,n,n).data.buffer)
+ // Extend hair at transparent UV margins without sampling adjacent tiles.
+ for(let v=0;v<n;v++)for(const dir of [-1,1]){
+  let last=texels[v*n+96]
+  for(let x=96;x>=0&&x<n;x+=dir){
+   const j=v*n+x
+   if((texels[j]>>>24)>145)last=texels[j]
+   else texels[j]=last
+  }
+ }
+ const map={n,texels,skin:true}
+ cache.set(key,map)
+ return map
+}
+export function visage(m,r,p,low){
+ const job=slot[p.job]
+ if(job!=null&&angles.complete&&angles.naturalWidth){
+  const [front,back,locks]=skull(job,low),pivot=cervical(r)
+  const phase=(r.clock/60+job*.38)%4.37
+  m.surface(back,albedo(job+6),pivot,0)
+  m.surface(locks,albedo(job+6),pivot,0)
+  m.surface(front,albedo(job),pivot,phase<.139?Math.sin(phase*Math.PI/.139):0)
+  return true
+ }
  if(!atlas.complete||!atlas.naturalWidth||p.citizen&&Math.sin(r.yaw)<-.36)return false
  const i=slot[p.job]??6+p.job,cell=cells[i]
- const depth=Math.sin(r.yaw)
- const view=i<6&&angles.complete&&angles.naturalWidth?(depth>.89?1:depth<-.32?2:0):0
- const n=p.preview?160:p.citizen?48:72,id=view*10000+i*200+n
+ const n=p.preview?160:p.citizen?48:72,id=i*200+n
  let material=cache.get(id)
  if(!material){
   const cv=document.createElement('canvas');cv.width=cv.height=n
   const c=cv.getContext('2d',{willReadFrequently:true})
   c.imageSmoothingQuality='high'
-  if(view){
-   const j=i+(view-1)*6,d=angles.naturalWidth/3
-   const top=[0,5,0,348,349,365,723,728,720,1056,1058,1081][j]
-   const bot=[342,345,359,705,722,697,1053,1049,1057,1415,1444,1408][j]
-   c.drawImage(angles,j%3*d+1,top*d/362,d-2,(bot-top)*d/362,0,0,n,n)
-  }else c.drawImage(atlas,...cell.slice(0,4).map(q=>q*atlas.naturalWidth/1086),0,0,n,n)
-  material={pixels:new Uint32Array(c.getImageData(0,0,n,n).data.buffer),n,centered:!!view,eyeX:cell[4],eyeY:cell[5]}
+  c.drawImage(atlas,...cell.slice(0,4).map(q=>q*atlas.naturalWidth/1086),0,0,n,n)
+  material={pixels:new Uint32Array(c.getImageData(0,0,n,n).data.buffer),n,eyeX:cell[4],eyeY:cell[5]}
   cache.set(id,material)
  }
  const t=r.clock*.016667,phase=(t+i*.38)%4.37

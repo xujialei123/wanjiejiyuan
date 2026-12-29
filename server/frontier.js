@@ -1,7 +1,7 @@
 import {canFight} from '../config/wild.js'
 import {atlas,terrain,cell,safe,distance,same,clearRay,slide,eventTime,interact} from '../config/atlas.js'
 import {breeds} from '../config/expedition.js'
-import {capacity} from '../config/armory.js'
+import {capacity,fieldChance} from '../config/armory.js'
 import {monsterInfo} from '../config/expedition.js'
 import {monsters} from '../config/game.js'
 import {spawn,control,limit} from '../core/character.js'
@@ -194,7 +194,7 @@ export class Frontier{
    const dust=bonus*(boss?42:m.rare?18:m.elite?6:1+deep)
    b.dust+=dust;b.last.dust+=dust
    let x
-   if(boss||m.elite||this.random()<.14+deep*.06)x=wildDrop(b,p.job,this.area,boss?'world':m.elite?'elite':'mob',this.random,atlas[m.zone].slots)
+   if(boss||m.elite||this.random()<fieldChance(deep))x=wildDrop(b,p.job,this.area,boss?'world':m.elite?'elite':'mob',this.random,atlas[m.zone].slots)
    else if(this.random()<.2)x=drop(p,b,'wing',this.map,this.random)
    if(m.elite||boss){
     b.ore??=[0,0,0,0];b.ore[this.area]+=boss?3:1

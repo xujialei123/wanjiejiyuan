@@ -1,6 +1,6 @@
 import {transfer,regalia,gearNames} from '../config/wild.js'
 import {heirlooms} from '../config/realms.js'
-import {materials,temperCost,affixes,capacity,costs,sets,slots,totals,weapons,weights} from '../config/armory.js'
+import {materials,temperCost,affixes,ancientReserve,fieldTier,capacity,costs,sets,slots,totals,weapons,weights} from '../config/armory.js'
 export function generate(bag,job,source='boss',random=Math.random,template){
  let n=random()*100
  let tier=weights[source].findIndex(x=>(n-=x)<0)
@@ -36,7 +36,7 @@ export function syncGear(p,b){
  p.gear=first?{...kit,name:first.name+' 等 '+b.worn.filter(Boolean).length+' 件'}:null
 }
 function deposit(b,x){
- if(b.items.length>=capacity){b.dust+=x.tier+2;return false}
+ if(b.items.length>=capacity+(x.tier===7?ancientReserve:0)){b.dust+=x.tier+2;return false}
  b.items.push(x);b.found.push(x.uid);return true
 }
 export function harvest(b,m,map){
@@ -72,9 +72,9 @@ export function drop(p,b,kind,map,random=Math.random){
  return x
 }
 export function wildDrop(b,job,area,rank,random=Math.random,slots){
- const royal=rank==='world',elite=rank==='elite',set=regalia[area]
+ const royal=rank==='world',set=regalia[area]
  const artifact=royal&&(!(b.trophies||[]).includes(area)||random()<.23)
- const tier=royal?(random()<.08?7:random()<.3?6:5):elite?(random()<.22?5:4):random()<.1?4:3
+ const tier=royal?(random()<.08?7:random()<.3?6:5):fieldTier(rank,random())
  const slot=artifact?10+area%2:slots?slots[Math.floor(random()*slots.length)]:Math.floor(random()*10)
  const x=generate(b,job,royal?'boss':'elite',random,{slot,tier})
  x.origin=area;x.name=set.brand+'·'+(slot===0?weapons[job]:gearNames[slot])

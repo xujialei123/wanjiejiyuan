@@ -73,7 +73,7 @@ function renderer(scale){
   if(x2<x1||y2<y1)return
   const inv=1/area,dx=(c*e-b*f)*inv,dy=(a*f-c*d)*inv
   const nx=-dx*scale,ny=-dy*scale,L=(.36*nx-.79*ny+.46)/sqrt(nx*nx+ny*ny+1)
-  const shade=max(.47,min(1.16,.85+L*.30))
+  const shade=texture?.skin ? .97+.065*L : max(.47,min(1.16,.85+L*.30))
   const color=pal[min(23,max(0,10+L*14|0))]
   const ux=e*inv,uy=-d*inv,vx=-b*inv,vy=a*inv
   for(let Y=y1;Y<=y2;Y++){
@@ -130,6 +130,20 @@ function renderer(scale){
  function ball(X,Y,Z,rx,ry,rz,rgb,n=7){
   loft([[X,Y-ry,Z,0],[X,Y-ry*.68,Z,rx*.74,rz*.74],[X,Y,Z,rx,rz],[X,Y+ry*.68,Z,rx*.74,rz*.74],[X,Y+ry,Z,0]],rgb,n,true)
  }
+ // Project both halves in the same bone coordinates as the jacket.
+ function surface({points,indices},map,pivot,blink){
+  texture=map
+  const C=cos(pivot.a),S=sin(pivot.a),n=map.n-1
+  for(let i=0;i<points.length;i++){
+   const [u,v,w,s,q,fall]=points[i],h=v+fall*4
+   vertex(i,pivot.x+u*C-h*S,pivot.y+u*S+h*C,w)
+   U[i]=s*n
+   V[i]=(blink&&q>.48&&q<.66&&abs(s-.54)<.26?q+blink*(q<.56?-.048:.024):q)*n
+  }
+  const base=palette(0xf8c2a4)
+  for(let i=0;i<indices.length;i+=3)tri(indices[i],indices[i+1],indices[i+2],base)
+  texture=null
+ }
  // Orthographic portrait surface. Sample a curved depth shell so raised arms,
  // the collar and a passing sword can cross in front of the face.
  function face({pixels,n,eyeX,eyeY,centered},X,Y,height,a,blink,depthOffset=0){
@@ -173,5 +187,5 @@ function renderer(scale){
   ctx.putImageData(pixels,0,0,L-1,T-1,R-L+3,B-T+3)
   target.drawImage(canvas,L,T,R-L+1,B-T+1,L/scale-205,T/scale-302,(R-L+1)/scale,(B-T+1)/scale)
  }
- return {begin,loft,cloth,ball,face,end}
+ return {begin,loft,cloth,ball,face,surface,end}
 }

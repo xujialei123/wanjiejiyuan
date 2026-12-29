@@ -1,3 +1,4 @@
+import {gait} from './gait.js'
 import {locomotion,momentum} from './motion.js'
 import {skills} from '../../config/game.js'
 import {clips,sample,guard,focus} from './clips.js'
@@ -103,7 +104,7 @@ export function pose(p,clock){
   if(p.job==='tech'){v[3]=9+2*lift;v[4]=42+2*lift;v[5]=24+2*soft}
   else{
    v[3]=mage?39+2*soft:7+2*soft;v[4]=mage?29+1.8*lift:51+lift
-   v[5]=(mage?-65:p.job==='shade'?137:p.job==='saint'?36:148)+2*soft
+   v[5]=(mage?-44:p.job==='shade'?137:p.job==='saint'?36:148)+2*soft
    v[6]=11-3*soft;v[7]=49-1.6*lift
    if(p.job==='shade'){v[2]+=5;v[3]-=10;v[6]+=9;v[7]-=11}
    if(p.job==='saint'){v[6]+=13;v[7]-=16}
@@ -157,6 +158,7 @@ export function pose(p,clock){
  if(p.land&&!p.h&&p.hp&&clip!=='idle'){
   const spring=sin(PI*p.land/9);v[1]+=11*spring;v[2]+=9*spring
  }
+ const sway=gait(p,clip,phase,clock,v,feet)||[0,0,0]
  if(clip==='run'&&p.hp){
   const reach=mage?89:87
   for(const [i,f] of feet.entries()){
@@ -179,13 +181,13 @@ export function pose(p,clock){
   }
  }
  const lift=clip==='idle'?1.1*breathe:0
- return {v,feet,clip,time,clock,phase,lift,flow:p.dash?1.38:p.h||p.walk?1:p.cast ? .65 : .08}
+ return {v,feet,sway,clip,time,clock,phase,lift,flow:p.dash?1.38:p.h||p.walk?1:p.cast ? .65 : .08}
 }
 export function skeleton(p,raw){
  const {v,feet}=raw,[x,dy,lean,wx,wy,angle,ox,oy,,turn]=v
  const mage=p.job==='mage'||p.job==='soul',pitch=lean*rad
  const hip=[x,-96+dy-(mage?2:0)],neck=add(hip,(53+raw.lift)*sin(pitch),-(53+raw.lift)*cos(pitch))
- const shoulder=add(neck,-4+turn,9),far=add(neck,5-turn*.4,8)
+ const shoulder=add(neck,-4+turn,9+raw.sway[0]),far=add(neck,5-turn*.4,8-raw.sway[0])
  const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?46:44,44,-1)
  const arm=solve(shoulder,add(shoulder,wx,wy),28,28,1)
  const both=!mage&&p.route!=='twin'&&(['crush','plunge'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
@@ -209,6 +211,7 @@ export function animate(p,clock,cache){
   // Keep the shortest wrist arc on state changes, preserving authored turns.
   start[5]+=360*Math.round((next.v[5]-start[5])/360)
   next.v=blend(start,next.v,t*t*(3-2*t))
+  next.sway=blend(src.sway,next.sway,t*t*(3-2*t))
   next.feet=src.feet.map((f,i)=>blend(f,next.feet[i],t))
   next.flow=src.flow+(next.flow-src.flow)*t
   if(t===1)cache.from=null
@@ -234,7 +237,7 @@ export function animate(p,clock,cache){
  const rest=next.clip==='idle'?1:0
  cache.stance=(cache.stance??rest)+(rest-(cache.stance??rest))*(1-.65**dt)
  rig.stance=cache.stance
- const look=rig.pitch*.22-.05+sin(clock*.064)*.022
+ const look=next.sway[1]+rig.pitch*.22-.05+sin(clock*.064)*.022
  cache.gaze=(cache.gaze??look)+(look-(cache.gaze??look))*(1-.63**dt)
  rig.gaze=cache.gaze
  const lean=next.v[2]
@@ -246,7 +249,8 @@ export function animate(p,clock,cache){
  const nextSide=turn+(p.face-turn)*(1-(p.cast||p.dash?.24:p.citizen?.79:.71)**dt)
  cache.side=nextSide
  const target=(resting&&!p.walk?.62:.32)+(cache.depth||0)*.86+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
- rig.yaw=target+(PI/2-target)*(1-nextSide*p.face)
+ // Keep the dominant hand on the same anatomical side through reversals.
+ rig.yaw=PI/2-(PI/2-target)*nextSide
  rig.tool=p.citizen&&p.job===1&&!p.away&&!p.walk
  return rig
 }

@@ -5,7 +5,7 @@ import {art} from '../animation/actors.js'
 import {emblem} from '../animation/treasure.js'
 import {builds,effects,when,internal} from '/config/builds.js'
 import {jobs,routes,skills} from '/config/game.js'
-import {materials,temperCost,rating,slots,qualities,colors,affixes,sets,value,totals,equipped,classMods,gems,enchants,costs,capacity} from '/config/armory.js'
+import {materials,temperCost,rating,slots,qualities,colors,affixes,sets,value,totals,equipped,classMods,gems,enchants,costs,ancientReserve,capacity} from '/config/armory.js'
 let bag,job,hero,selected,dispatch,filter=-1,view='all'
 const pane=document.createElement('dialog')
 pane.id='forge'
@@ -75,12 +75,12 @@ function paint(){
  '<p class="total">攻击 +'+sum.atk+'%　生命 +'+sum.life+'　冷却 −'+sum.haste+'%</p>'+
  (sum.heir?'<p class="gold">'+heirlooms[job][0]+'　'+sum.heir+' / 2　'+(sum.heir===2?'已激活':'未激活')+'</p>':'')+
  '<p>'+sets.map((s,i)=>s.name+' '+sum.sets[i]).join('　')+'</p>'+
- '<details class="inherit"><summary>界域套装图鉴</summary>'+regalia.map((q,i)=>'<p class="gold">'+q.name+'　'+sum.heritage[i]+' / 6　·　'+wilds[i].name+'</p><p>2 件 '+q.two+'<br>4 件 '+q.four+'<br>6 件 '+q.six+'<br>◆ '+q.artifact+' · '+q.power+'</p>').join('')+'</details>'+
+ '<details class="inherit"><summary>界域套装图鉴 · 远古掉落</summary><p>凑齐不同部位，通用和界域效果可以同时激活。副本普通怪每次击杀有 0.024% 几率出远古。野外普通怪也可掉落远古，越深入机会越高。界域圣物由世界首领掉落。</p>'+regalia.map((q,i)=>'<p class="gold">'+q.name+'　'+sum.heritage[i]+' / 6　·　'+wilds[i].name+'</p><p>2 件 '+q.two+'<br>4 件 '+q.four+'<br>6 件 '+q.six+'<br>◆ '+q.artifact+' · '+q.power+'</p>').join('')+'</details>'+
  '<div class="templates">'+[0,1,2].map(i=>'<div>方案 '+(i+1)+btn('store'+i,'保存')+(bag.presets[i]?btn('load'+i,'应用'):'')+'</div>').join('')+'</div></section>'+
- '<section><h4>包裹　'+bag.items.length+' / '+capacity+'　'+(slots[filter]||'全部部位')+'</h4>'+
+ '<section><h4>包裹　'+Math.min(capacity,bag.items.length)+' / '+capacity+(bag.items.length>capacity?'　溢出 '+(bag.items.length-capacity)+' / '+ancientReserve:'')+'　'+(slots[filter]||'全部部位')+'</h4>'+
  '<div class="forgeBtns">'+[['all','全部'],['fav','收藏'],['new','本局']].map(([key,t])=>btn(key,t,view===key&&filter===-1?'picked':'')).join('')+'</div>'+
  '<div class="stock">'+(list.map(tile).join('')||'<p>暂无装备</p>')+'</div></section>'+
- '<section class="detail">'+detail+'</section></div><footer>'+(bag.last?'本局 '+bag.found.length+' 件 · 星砂 +'+bag.last.dust+(bag.last.recycled?' · 包满转化 '+bag.last.recycled+' 件':''):'试炼掉落自动入包')+'　｜　包满后新掉落自动转为星砂</footer>'
+ '<section class="detail">'+detail+'</section></div><footer>'+(bag.last?'本局 '+bag.found.length+' 件 · 星砂 +'+bag.last.dust+(bag.last.recycled?' · 包满转化 '+bag.last.recycled+' 件':''):'试炼掉落自动入包')+'　｜　包满转星砂，远古另留 '+ancientReserve+' 格</footer>'
  face()
  const swap=pane.querySelector('#choice-inherit')
  if(swap){

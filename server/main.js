@@ -20,7 +20,7 @@ const auth=accounts(folder),{permitted}=auth
 const login=()=>createReadStream('client/login.html')
 const http=createServer((req,res)=>{
  const path=req.url.split('?')[0]
- if(path==='/health')return res.end('wanjie-0.9.2')
+ if(path==='/health')return res.end('wanjie-0.9.3')
  if(auth.handle(req,res,path))return
  if(!['/client/media/cover.webp','/client/game.webmanifest','/client/media/app192.png','/client/media/app512.png'].includes(path)&&!permitted(req)){
   if(path==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return login().pipe(res)}

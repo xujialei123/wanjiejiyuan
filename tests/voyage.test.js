@@ -63,5 +63,10 @@ test('a change in facing turns through a front view and ends in profile',()=>{
  const p={job:'tech',hp:1,face:1,inTown:true},cache={}
  animate(p,0,cache);p.face=-1
  const a=animate(p,1,cache),b=animate(p,2,cache),c=animate(p,9,cache)
- assert.ok(a.yaw>Math.PI/2&&Math.abs(b.yaw-Math.PI/2)<.1&&c.yaw<1)
+ // The camera now observes a single world rotation, without a mirrored canvas.
+ assert.ok(a.yaw<Math.PI/2&&Math.abs(b.yaw-Math.PI/2)<.1&&c.yaw>Math.PI-1)
+ assert.ok(a.yaw<b.yaw&&b.yaw<c.yaw)
+ p.face=1
+ const d=animate(p,10,cache),e=animate(p,11,cache),f=animate(p,20,cache)
+ assert.ok(d.yaw>e.yaw&&e.yaw>f.yaw&&f.yaw<1)
 })

@@ -14,8 +14,9 @@ export function trail(c,p,r){
  if(!p.cast)return
  const {t,id}=p.cast,s=skills[id]
  const key=school(id,0,p.route)
+ const project=([x,y])=>[x*Math.cos(r.yaw)-(18+(r.mage?12*r.stance:0))*Math.sin(r.yaw),y]
  if(r.mage){
-  const [x,y]=r.tip,level=Math.min(1,t/s.frames[0])
+  const [x,y]=project(r.tip),level=Math.min(1,t/s.frames[0])
   if(t>s.frames.at(-1)+5)return
   c.save();c.translate(x,y);c.rotate(t*.14);c.scale(.48+level*.52,.48+level*.52)
   glow(c,0,0,63,63,key)
@@ -24,19 +25,19 @@ export function trail(c,p,r){
   c.restore();return
  }
  if(s.charge&&p.cast.charge&&t===s.hold){
-  c.save();c.translate(...r.arm[2]);c.rotate(r.clock*.11)
+  c.save();c.translate(...project(r.arm[2]));c.rotate(r.clock*.11)
   const amount=p.cast.charge/s.charge
   glow(c,0,0,48+61*amount,48+61*amount,'gold');seal(c,0,0,32+26*amount,'gold',-.12*r.clock)
   c.strokeStyle='#ffe0a2';c.lineWidth=3;c.beginPath();c.arc(0,0,24,0,Math.PI*2*amount);c.stroke()
   c.restore()
  }
- if(s.ultimate||id==='crush'||p.star===100)glow(c,...r.tip,39,39,key)
+ if(s.ultimate||id==='crush'||p.star===100)glow(c,...project(r.tip),39,39,key)
  const dt=t-s.frames.reduce((a,b)=>Math.abs(t-a)<Math.abs(t-b)?a:b)
  if(dt< -2||dt>6)return
  c.save();c.globalAlpha*=Math.min(1,(6-dt)/4)
  c.globalCompositeOperation='lighter'
  if(r.clip==='thrust'){
-  c.translate(...r.tip)
+  c.translate(...project(r.tip));c.scale(p.face,1)
   for(const z of [-1,1]){
    c.fillStyle='#98edff';c.beginPath();c.moveTo(20,0);c.lineTo(-115,z*15);c.lineTo(-47,z*3);c.fill()
   }

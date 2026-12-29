@@ -49,6 +49,25 @@ try{
   }
  })
  await p.screenshot({path:out+'/motion.png'})
+ console.log(await p.evaluate(async()=>{
+  const {drawModel}=await import('/client/animation/models.js'),{animate}=await import('/client/animation/rig.js')
+  const c=document.querySelector('canvas').getContext('2d',{willReadFrequently:true})
+  c.fillStyle='#283856';c.fillRect(0,0,1440,940)
+  const jobs=['blade','tech','mage','shade','soul','saint']
+  for(let n=0;n<54;n++){
+   c.save()
+   const x=n%9*160,y=Math.floor(n/9)*156
+   c.beginPath();c.rect(x,y,160,156);c.clip()
+   const p={job:jobs[Math.floor(n/9)],preview:true,hp:100,face:1,h:0,inTown:true}
+   const r=animate(p,40,{})
+   r.yaw=Math.PI/2-n%9*Math.PI/8
+   c.translate(x+80,y+128);c.scale(3.08,3.08);c.translate(-r.neck[0],-r.neck[1])
+   drawModel(c,r,p,false)
+   c.restore()
+  }
+  return jobs.length+' turntables'
+ }))
+ await p.screenshot({path:out+'/turn.png'})
  await p.evaluate(async()=>{
   const {beast}=await import('/client/animation/bestiary.js')
   const c=document.querySelector('canvas').getContext('2d')

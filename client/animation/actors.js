@@ -52,18 +52,17 @@ export function actor(c,p,time,clock,throttle=false){
   if(tracks.size>32)for(const [id,q] of tracks)if(time-(q.seen??q.at)>4500)tracks.delete(id)
   while(cache.ghosts.length&&clock-cache.ghosts[0].at>=8)cache.pool.push(cache.ghosts.shift().image)
   for(const q of cache.ghosts){
-   c.save();c.translate(q.x-p.x,q.y-p.z+p.h);c.scale(q.face,1)
+   c.save();c.translate(q.x-p.x,q.y-p.z+p.h)
    c.globalAlpha*=.28*(1-(clock-q.at)/8)
    c.drawImage(q.image.canvas,-205,-302);c.restore()
   }
-  c.scale(p.face,1)
   trail(c,p,rig)
   if(!p.hp)c.globalAlpha*=.65
   // Reuse the most recent costume between remote animation samples.
   // Position, facing and trails still update on every paint.
-  if(!throttle||!cache.layer||time-cache.drawn>=(p.citizen?48:41)||p.dash||cache.action!==p.cast?.id){
+  if(!throttle||!cache.layer||time-cache.drawn>=(p.citizen?48:41)||p.dash||cache.action!==p.cast?.id||Math.abs(rig.yaw-(cache.yaw??0))>.12){
    assemble(cache,p,rig,clock,throttle||p.light)
-   cache.drawn=time;cache.action=p.cast?.id
+   cache.drawn=time;cache.yaw=rig.yaw;cache.action=p.cast?.id
   }
   c.drawImage(cache.layer.canvas,-205,-302)
  }else{
@@ -78,7 +77,7 @@ export function preview(job){
  const cache={},me={job,hp:1,h:0,face:1,inTown:true,preview:true,combo:0}
  let dressed=false
  wardrobe.then(()=>{dressed=true})
- let yaw=.78,drag=null,cast=-1e4,last=0,moved=0
+ let yaw=.92,goal=yaw,drag=null,cast=-1e4,last=0,moved=0
  canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId)
   drag=e.clientX;moved=0
@@ -86,7 +85,7 @@ export function preview(job){
  canvas.onpointermove=e=>{
   if(drag==null)return
   const dx=e.clientX-drag
-  drag=e.clientX;moved+=Math.abs(dx);yaw+=dx*5/canvas.getBoundingClientRect().width
+  drag=e.clientX;moved+=Math.abs(dx);goal+=dx*5/canvas.getBoundingClientRect().width
  }
  canvas.onpointerup=()=>{
   if(drag!=null&&moved<6){cast=performance.now();me.combo=(me.combo+1)%3}
@@ -97,7 +96,9 @@ export function preview(job){
   if(!canvas.isConnected)return
   requestAnimationFrame(paint)
   if(document.hidden||now-last<(drag==null&&now-cast>700?30:14))return
+  const delta=Math.min(65,now-last)
   last=now
+  yaw+=(goal-yaw)*(1-Math.exp(-delta/43))
   if(!dressed){
    c.clearRect(0,0,580,600);c.fillStyle='#ffdfa8';c.font='20px "Microsoft YaHei"';c.textAlign='center'
    c.fillText('✦　正在装配衣甲　✦',254,310);return
@@ -107,7 +108,7 @@ export function preview(job){
   const t=(now-cast)*.046
   me.cast=t<skills[id].end?{id,t}:null
   const r=animate(me,now*.06,cache)
-  r.yaw=yaw+.09*Math.sin(now*.0018)
+  r.yaw=yaw+.048*Math.sin(now*.0018)
   c.clearRect(0,0,580,600);c.save();c.translate(254,514)
   c.fillStyle='#06102c77';c.beginPath();c.ellipse(0,5,111,18,0,0,Math.PI*2);c.fill()
   const k=2.36-(me.cast?.15*Math.sin(Math.PI*t/skills[id].end):0)

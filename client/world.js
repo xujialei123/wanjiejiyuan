@@ -1,3 +1,5 @@
+import {contents,roomNotice} from './animation/rooms.js'
+import {breeds} from '/config/expedition.js'
 import {art,actor} from './animation/actors.js'
 import {text,bar,hud} from './ui/hud.js'
 import {familiar} from './animation/familiars.js'
@@ -36,7 +38,7 @@ export function render(s,id,time){
  const target=Math.max(0,Math.min(rules.width-1280,p.x-593))
  const elapsed=time-last
  adapt(elapsed)
- camera=elapsed>250?target:camera+(target-camera)*(1-.87**(elapsed*.06));last=time
+ camera=elapsed>250||g.room&&g.tick-g.since<10?target:camera+(target-camera)*(1-.87**(elapsed*.06));last=time
  if(portrait.matches&&document.body.classList.contains('touch')){
   const center=Math.min(908,Math.max(372,p.x-camera+p.face*120))
   if(focus!==Math.round(center)){
@@ -49,7 +51,8 @@ export function render(s,id,time){
  if(g.mobs.some(m=>m.phase===2)){c.fillStyle='#ba184d45';c.fillRect(0,0,1280,720)}
  c.save();c.translate(-Math.round(camera)+tremor(time),tremor(time,true))
  const image=art[realms[g.theme>>1]]
- if(g.map>=2&&image?.naturalWidth){
+ if(g.secret&&art.sanctum.naturalWidth)c.drawImage(art.sanctum,-12,-127,rules.width+24,794)
+ else if(g.map>=2&&image?.naturalWidth){
   const half=image.naturalHeight/2
   c.drawImage(image,0,g.theme%2*half+6,image.naturalWidth,half-12,-12,-180,rules.width+24,845)
   c.fillStyle='#06102c22';c.fillRect(0,-10,rules.width,665)
@@ -65,6 +68,11 @@ export function render(s,id,time){
    c.fillStyle=i%2?'#ffb261':'#ff793d';c.fillRect(61*i+camera+Math.sin(h*.024)*19,410-h,2,4)
   }
  }else floor()
+ if(g.room&&!g.secret&&g.wave){
+  c.fillStyle=g.wave===2?'#43092844':'#06244844'
+  c.fillRect(-10,-10,rules.width+20,730)
+ }
+ contents(c,g,time,camera)
  setupFx(c,s.players,p,camera,quality>0)
  for(const a of g.hazards||[]){
   if(a.total){
@@ -117,7 +125,7 @@ export function render(s,id,time){
   placed.push({x,y})
   if(a.job)text(c,(mine?'▼ ':'')+a.name,x,y,15,mine?'#9dfff6':'white')
   else{
-   text(c,a.break?'破韧':a.ice?'冻结':a.forge?({wing:'赤焰隼',shell:'铸铁獠牙',prism:'熔火哨塔'})[a.kind]:monsters[a.kind].name,x,y,15,'#fff')
+   text(c,a.break?'破韧':a.ice?'冻结':a.breed!=null?(a.elite?'精英 · ':'')+breeds[a.breed].name:a.forge?({wing:'赤焰隼',shell:'铸铁獠牙',prism:'熔火哨塔'})[a.kind]:monsters[a.kind].name,x,y,15,'#fff')
    bar(c,x-44,y+8,88,6,a.hp/a.max,'#ff746d')
   }
  }
@@ -132,4 +140,5 @@ export function render(s,id,time){
  const off=g.mobs.find(m=>m.hp>0&&(m.x-camera>1270||m.x-camera<10))
  if(off)text(c,off.x<camera+10?'◀ 敌人':'敌人 ▶',off.x<camera+10?58:1222,335,19,'#ffdfa5')
  hud(c,s,p)
+ roomNotice(c,g,p)
 }

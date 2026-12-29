@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdirSync,existsSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {publicGame,registerQA} from './public.js'
 import assert from 'node:assert/strict'
 const out=resolve(process.env.SHOTS||'logs/showcase'),remote=process.argv.includes('--online')
 const record=process.argv.includes('--record')
@@ -11,7 +11,7 @@ mkdirSync(out,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 let server,browser,phase='start'
 try{
- let url=pathToFileURL(resolve('../万界纪元-私测入口.html')).href
+ let url=publicGame
  if(!remote){
   server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0',WANJIE_SAVES:out+'/saves'},windowsHide:true})
   url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)
@@ -42,7 +42,7 @@ try{
    return connect.call(this,node,...args)
   }
  })
- await p.goto(url);if(remote)await p.click('a')
+ await p.goto(url);if(remote)await registerQA(p)
  await p.waitForSelector('#net.online')
  const wait=async check=>{for(let i=0;i<220;i++){if(check())return;await sleep(20)}throw Error('timeout '+phase)}
  const btn=async s=>record?p.click(s):p.tap(s)

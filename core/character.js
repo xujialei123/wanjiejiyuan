@@ -6,7 +6,7 @@ export function stats(job,item){
 export function spawn(p,i){
  const s=stats(p.job,p.gear)
  Object.assign(p,s,{x:325-i*58,z:(i%2)*37,h:0,vy:0,face:1,hp:s.max,mp:60,heat:0,fusion:0,block:0,ward:0,blessing:0,star:0,riposte:0,mark:null,cd:[0,0,0,0],hits:0,comboWindow:0,best:0,combo:0,
- travel:0,land:0,down:0,buffer:null,prevKeys:[],knock:0,chain:0,cast:null,walk:false,stun:0,dash:0,dodge:0,safe:0,flash:0,stop:0,damage:0})
+ resCD:0,swift:false,travel:0,land:0,down:0,buffer:null,prevKeys:[],knock:0,chain:0,cast:null,walk:false,stun:0,dash:0,dodge:0,safe:0,flash:0,stop:0,damage:0})
 }
 export function fall(p){
  if(p.h>0||p.vy>0){p.vy-=rules.gravity;p.h=Math.max(0,p.h+p.vy);if(!p.h)p.vy=0}
@@ -15,7 +15,7 @@ export function decay(p,keys){
  for(const k of keys)if(p[k]>0)p[k]--
 }
 export function control(p,keys){
- decay(p,['safe','stun','flash','dodge','chain','land','riposte','fusion','block','blessing'])
+ decay(p,['safe','stun','flash','dodge','chain','land','resCD','riposte','fusion','block','blessing'])
  if(p.heat>0&&!p.cast)p.heat=Math.max(0,p.heat-1)
  if(p.comboWindow>0&&!--p.comboWindow)p.hits=0
  p.cd=p.cd.map(x=>Math.max(0,x-1))
@@ -55,6 +55,6 @@ export function control(p,keys){
  p.z=limit(p.z+dz*speed*.67,-rules.depth,rules.depth)
  const dist=Math.hypot(p.x-x,p.z-z)
  p.walk=dist>.01
- if(!p.h&&!p.cast)p.travel+=dist
+ if(!p.h)p.travel+=dist
  return true
 }

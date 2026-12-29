@@ -4,7 +4,7 @@ export const towns=[
  {name:'青叶庭',gates:[4,5],region:'灵树之森',tint:'#8dffbd'},
  {name:'夜航堡',gates:[6,7],region:'虚蚀前线',tint:'#e4a0ff'}
 ]
-export const gates=[137,1143]
+export const gates=[155,3685]
 export const trial=8,endless=9
 export const residents=[
  ['领航员','澜音','航路不会自己亮起来。替我找回界门的信标，我带你穿过风暴。'],
@@ -12,7 +12,7 @@ export const residents=[
  ['转职导师','朔白','我会暂借你一条道路的力量。用它完成考验，再击败守关人。'],
  ['采药师','苔露','树根下的泉水变黑了。帮我摘下被虚蚀侵染的种子，好吗？']
 ]
-export const npcX=[393,555,725,897]
+export const npcX=[1510,1760,2070,2330]
 export const quests=[
  ['归港信号',0,0,'夺回折光守护的旧航标。',14],
  ['旷野来信',0,2,'找回失联的驿站信使，击退猎团首领。',22],

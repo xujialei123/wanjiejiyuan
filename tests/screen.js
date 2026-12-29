@@ -3,14 +3,14 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {publicGame,registerQA} from './public.js'
 import assert from 'node:assert/strict'
 const out=resolve(process.env.SHOTS||'logs/harbor'),online=process.argv.includes('--online')
 mkdirSync(out,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 let server,browser,phase='init',state,bag,loot=0,issues=[]
 try{
- let url=pathToFileURL(resolve('../万界纪元-私测入口.html')).href
+ let url=publicGame
  if(!online){
   server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0',WANJIE_SAVES:out+'/saves'},windowsHide:true})
   url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)
@@ -26,7 +26,7 @@ try{
   if(m.type==='bag')bag=m.bag
   if(m.type==='drop')loot++
  }))
- await p.goto(url);if(online)await p.click('a')
+ await p.goto(url);if(online)await registerQA(p)
  await p.waitForSelector('#net.online')
  const shot=n=>p.screenshot({path:out+'/'+n+'.png'})
  const tap=s=>p.locator(s).first().tap()

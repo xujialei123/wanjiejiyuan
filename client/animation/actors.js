@@ -1,3 +1,4 @@
+import {monsterSprite} from './rooms.js'
 import {animate} from './rig.js'
 import {drawRig} from './costume.js'
 import {trail} from './trails.js'
@@ -16,7 +17,7 @@ function assemble(cache,p,rig,clock){
  const q=slot.context
  q.clearRect(-205,-302,430,328)
  drawRig(q,rig,p,art[p.job]||art.heroes)
- if((p.dash||p.cast&&['dance','eclipse','reprisal','nova','ambush','ambit','ult_nightblade','ult_twin','night'].includes(p.cast.id)&&p.cast.t<33)&&(!cache.ghosts.length||clock-cache.ghosts.at(-1).at>2)){
+ if((p.dash||p.cast&&['dance','eclipse','execute','claw','ambush','reprisal','nova','ambush','ambit','ult_nightblade','ult_twin','night'].includes(p.cast.id)&&p.cast.t<33)&&(!cache.ghosts.length||clock-cache.ghosts.at(-1).at>2)){
   const image=cache.pool.pop()||surface()
   image.context.clearRect(-205,-302,430,328)
   image.context.drawImage(slot.canvas,-205,-302)
@@ -30,7 +31,7 @@ export function loadArt(id){
  if(!art[id].src)art[id].src='client/media/'+id+'.webp?v=040'
  return art[id]
 }
-for(const id of ['vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents']){
+for(const id of ['vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents','nightmares','wanderers','wharf','market','shrine','citadel','sanctum']){
  const img=new Image()
  img.decoding='async'
  img.fetchPriority=id==='heroes'||id==='harbor'||id==='bridge'||id==='enemies'?'low':'auto'
@@ -78,7 +79,7 @@ export function actor(c,p,time,clock,throttle=false){
   c.scale(-p.face,1)
   const hot=p.forge&&art.inferno.naturalWidth
   const rect=(hot?foundry:creatures)[p.kind]
-  if(p.kind!=='shell')c.translate(0,-18+wave*7)
+  if(p.breed==null&&p.kind!=='shell')c.translate(0,-18+wave*7)
   if(p.break)c.rotate(-.25)
   if(p.flash>0){
    const f=p.flash/7,force=-(p.impact||1)*p.face*(p.kind==='gate'?.42:1)
@@ -90,6 +91,7 @@ export function actor(c,p,time,clock,throttle=false){
    c.rotate(.23*Math.sin(f*3.14)-.17*f**8)
   }else if(p.recoil){c.translate(-p.recoil*2.7,0);c.rotate(-p.recoil*.015)}
   if(p.ice)c.filter='brightness(1.35) hue-rotate(155deg)'
+  if(p.breed!=null&&monsterSprite(c,art,p,time)){c.restore();return}
   if(p.kind==='gate'&&p.skin!=null&&art.wardens.naturalWidth){
    const sheet=art.wardens,i=p.skin,w=sheet.naturalWidth/3,h=sheet.naturalHeight
    const top=i<3?0:h*.465,fh=i<3?h*.464:h*.532

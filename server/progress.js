@@ -6,15 +6,16 @@ export function profiles(folder){
  const memory=new Map()
  if(folder)mkdirSync(folder,{recursive:true})
  return {
-  open(key,job){
+  open(key,job,owned=false){
    if(typeof key==='string'&&/^[a-f0-9-]{36}$/.test(key)){
     const path=folder&&join(folder,key+'.json')
     try{
      const data=folder?(existsSync(path)?JSON.parse(readFileSync(path,'utf8')):null):memory.get(key)
      if(data?.job===job)return {key,data}
-    }catch(e){console.warn('Save unavailable:',e.message)}
+     if(owned&&data)throw Error('存档职业不匹配')
+    }catch(e){if(owned)throw e;console.warn('Save unavailable:',e.message)}
    }
-   return {key:randomUUID(),data:{job,cleared:false,route:null,gear:null,pity:0}}
+   return {key:owned?key:randomUUID(),data:{job,cleared:false,route:null,gear:null,pity:0}}
   },
   save(key,p,bag){
    const {job,cleared,route,gear,pity}=p,data={job,cleared,route,gear,pity,...(bag?{bag}:{})}

@@ -1,6 +1,7 @@
 import {heirlooms,relics} from '/config/realms.js'
 import {art} from '../animation/actors.js'
-import {jobs,routes} from '/config/game.js'
+import {builds,effects,when,internal} from '/config/builds.js'
+import {jobs,routes,skills} from '/config/game.js'
 import {rating,slots,qualities,colors,affixes,sets,value,totals,equipped,classMods,gems,enchants,costs,capacity} from '/config/armory.js'
 let bag,job,hero,selected,dispatch,filter=-1,view='all'
 const pane=document.createElement('dialog')
@@ -45,6 +46,10 @@ function paint(){
  const attr=(name,k,suffix='')=>'<div>'+name+' <b>'+stats[k]+suffix+'</b>'+(worn?'':' <em class="'+(stats[k]<(other?.[k]||0)?'minus':'')+'">'+signed(stats[k]-(other?.[k]||0))+suffix+'</em>')+'</div>'
  const input=(key,label,options)=>'<div class="craft">'+select(key,options)+btn(key,label+' · '+costs[key])+'</div>'
  const power=rating(job,sum)
+ const styles=builds[hero.route||job].map(([name,key,mode],i)=>{
+  const active=sum.focus===i,label=active?'◆ 激活':bag.focus===i?'补齐':sum.sets[i]>=2?'切换':'穿两件'
+  return btn('build'+i,'<b>'+sets[i].name+' · '+name+'　'+label+'</b><br>'+(when[key]||skills[key].name+'命中')+' · '+effects[mode],active?'style picked':'style')
+ }).join('')
  const compare=()=>{const outfit=bag.worn.slice();outfit[x.slot]=worn?0:x.uid;return rating(job,totals({...bag,worn:outfit}))-power}
  const actions=x?'<div class="forgeBtns">'+btn(worn?'remove':'wear',worn?'卸下':'穿戴','primary')+btn('lock',x.lock?'取消收藏':'收藏')+btn('salvage','分解')+'</div>':''
  const detail=!x?'<p>暂无符合条件的装备</p>':'<h3 style="color:'+colors[x.tier]+'">'+title(x)+'</h3><span>'+qualities[x.tier]+' · '+slots[x.slot]+'　'+(worn?'已穿戴':'对比 '+(current?title(current):'空槽'))+'</span>'+
@@ -57,7 +62,7 @@ function paint(){
  '<div class="forgeBtns">'+btn('enhance','强化 · 3')+btn('roll','洗练 · 2')+'</div>'+
  input('gem','镶嵌',gems)+input('enchant','附魔',enchants)+input('reforge','重铸',sets.map(q=>q.name+'套装'))
  pane.innerHTML='<header><strong>战力 '+power+'</strong><span>'+jobs[job].name+'</span><b>✧ 星砂 '+bag.dust+'</b>'+btn('close','返回')+'</header>'+
- '<div class="parts"><section><div class="profile"><canvas width="140" height="140"></canvas><div><strong>'+hero.name+'</strong><br>'+(routes[hero.route]?.name||jobs[job].name)+' · 生命 '+(jobs[job].hp+sum.life)+'<br><small>破韧 +'+sum.poise+'%　星能 +'+sum.star+'</small></div></div><h4>已装备 '+gear.filter(Boolean).length+' / 12</h4><div class="gearSlots">'+slots.map((s,i)=>'<button data-slot="'+i+'" class="'+(i===filter?'picked':'')+'"><small>'+s+'</small><span style="color:'+(gear[i]?colors[gear[i].tier]:'#7185a6')+'">'+(gear[i]?title(gear[i]):'空')+'</span></button>').join('')+'</div>'+
+ '<div class="parts"><section><div class="profile"><canvas width="140" height="140"></canvas><div><strong>'+hero.name+'</strong><br>'+(routes[hero.route]?.name||jobs[job].name)+' · 生命 '+(jobs[job].hp+sum.life)+'<br><small>破韧 +'+sum.poise+'%　星能 +'+sum.star+'</small></div></div><h4>流派 · 选一　间隔 '+internal/60+' 秒</h4>'+styles+'<h4>已装备 '+gear.filter(Boolean).length+' / 12</h4><div class="gearSlots">'+slots.map((s,i)=>'<button data-slot="'+i+'" class="'+(i===filter?'picked':'')+'"><small>'+s+'</small><span style="color:'+(gear[i]?colors[gear[i].tier]:'#7185a6')+'">'+(gear[i]?title(gear[i]):'空')+'</span></button>').join('')+'</div>'+
  '<p class="total">攻击 +'+sum.atk+'%　生命 +'+sum.life+'　冷却 −'+sum.haste+'%</p>'+
  (sum.heir?'<p class="gold">'+heirlooms[job][0]+'　'+sum.heir+' / 2　'+(sum.heir===2?'已激活':'未激活')+'</p>':'')+
  '<p>'+sets.map((s,i)=>s.name+' '+sum.sets[i]).join('　')+'</p>'+
@@ -80,7 +85,7 @@ pane.onclick=e=>{
  if(uid){selected=+uid;paint();if(innerWidth<740)pane.querySelector('.detail').scrollIntoView({block:'start'});return}
  if(['all','fav','new'].includes(op)){view=op;filter=-1;paint();return}
  if(op==='salvage'&&!confirm('确定分解这件装备换取星砂？分解后无法复原。'))return
- if(op.startsWith('store')||op.startsWith('load')){
+ if(op.startsWith('build')||op.startsWith('store')||op.startsWith('load')){
   const index=Number(op.at(-1))
   if(op.startsWith('store')&&bag.presets[index]&&!confirm('覆盖这个配装方案？'))return
   dispatch('armory',{op:op.slice(0,-1),index});return

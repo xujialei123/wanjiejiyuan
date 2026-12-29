@@ -1,3 +1,5 @@
+import {resonate} from './build.js'
+import {crack} from './rooms.js'
 import {oath} from './realm.js'
 import {deploy} from './companions.js'
 import {jobs,finisher,barSkills,skills,rules} from '../config/game.js'
@@ -9,6 +11,7 @@ export function inBox(p,m,s){
 export function strike(g,p,m,s,scale=1){
  if(m.hp<=0)return
  const kit=p.gear,sets=kit?.sets||[0,0,0],extra=kit?.classMod
+ if((m.breed===13||m.breed===16)&&!m.break&&m.face!==p.face&&!m.warn)scale*=.72
  const marks=m.seals?.[p.id]||0
  if(s.mark){m.seals??={};m.seals[p.id]=Math.min(5,marks+1)}
  const pop=s.detonate&&marks>0
@@ -71,6 +74,7 @@ export function strike(g,p,m,s,scale=1){
  m.impact=p.face*weight
  g.emit(react?'融爆':'hit',m,dmg,p.id,{weight,dir:p.face,element:s.burn?'fire':s.freeze?'ice':jobs[p.job].element||({tech:'gold',shade:'blood',soul:'jade',saint:'gold'}[p.job]||p.job),fin:!!fin})
  if(!m.hp)g.emit('death',m)
+ resonate(g,p,m,s,react,pop,strike)
  if(s.assist)return
  const echo=sets[0]>=4||extra&&((p.job==='blade'&&s===skills.slash)||(p.job==='tech'&&s.vent))
  if(echo&&m.hp){
@@ -104,7 +108,7 @@ export function playSkill(g,p,keys){
   const speed=!i&&p.route==='twin'?1.5:1
   if(ultimate){p.star=0;p.safe=Math.max(p.safe,s.end);g.emit('awaken',p,0,p.id,{skill:id})}
   else if(counter){p.face=Math.sign(p.mark-p.x)||p.face;p.riposte=0;p.safe=Math.max(15,p.safe)}
-  else p.cd[i]=Math.ceil(s.cd/speed*(1-(p.gear?.haste||0)/100))
+  else p.cd[i]=Math.ceil(s.cd/speed*(p.swift?.75:1)*(1-(p.gear?.haste||0)/100))
   p.buffer=null;p.mp-=price(s)
   if(s.heat)p.heat=Math.min(100,p.heat+s.heat+(p.gear?.heir===2?8:0))
   if(s.vent){p.vent=p.heat;p.heat=0}
@@ -133,6 +137,7 @@ export function playSkill(g,p,keys){
   const segment=s===skills.storm&&index===1||s.elements&&index===0?{...s,freeze:65,burn:false}:s
   const boost=s.vent?1+(p.vent||0)*(p.route==='cannon'?.009:.006):1
   const factor=s.ultimate?(index===s.frames.length-1?s.finish:1):s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1
+  if(g.crystal)crack(g,p,s)
   if(s.bolt)g.bolts.push({x:p.x,z:p.z,h:p.h,face:p.face,left:s.reach,owner:p.id})
   else for(const m of g.mobs){
    if(!inBox(p,m,p.gear?.classMod&&p.job==='blade'?{...s,depth:s.depth+35}:s))continue

@@ -4,7 +4,7 @@ export function initScreen(){
  document.body.append(fight)
  const panel=document.createElement('dialog')
  panel.id='install'
- panel.innerHTML='<h3>全屏游玩</h3><p>当前浏览器没有进入全屏。请在系统浏览器中打开游戏，横屏游玩。</p><p>iPhone 或 iPad　用 Safari 打开，点共享 → 添加到主屏幕 → 作为网页 App 打开，再从桌面启动。</p><p>安卓　用 Chrome 打开，点菜单 → 添加到主屏幕或安装应用。</p><small>请保留邀请码。桌面模式可能使用独立存储，首次打开请确认角色存档。游戏需要联网。</small><p><button>知道了</button></p>'
+ panel.innerHTML='<h3>全屏游玩</h3><p>当前浏览器没有进入全屏。请在系统浏览器中打开游戏，横屏游玩。</p><p>iPhone 或 iPad　用 Safari 打开，点共享 → 添加到主屏幕 → 作为网页 App 打开，再从桌面启动。</p><p>安卓　用 Chrome 打开，点菜单 → 添加到主屏幕或安装应用。</p><small>公网版请用同一账号登录。旧玩家先在原浏览器注册并绑定角色，再从桌面启动。局域网版按浏览器保存。</small><p><button>知道了</button></p>'
  panel.querySelector('button').onclick=()=>panel.close()
  document.body.append(panel)
  const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches

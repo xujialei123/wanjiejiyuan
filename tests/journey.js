@@ -1,16 +1,17 @@
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdirSync,existsSync} from 'node:fs'
+import {mkdirSync,existsSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {randomBytes} from 'node:crypto'
 import assert from 'node:assert/strict'
 const out=resolve(process.env.SHOTS||'logs/harbor'),online=process.argv.includes('--online')
 mkdirSync(out,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 let server,browser,phase='init',state,bag,loot=0,issues=[]
 try{
- let url=pathToFileURL(resolve('../万界纪元-私测入口.html')).href
+ const hidden=process.argv.includes('--hidden')
+ let url='https://124.70.65.237:8443/epoch/'
  if(!online){
   server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0',WANJIE_SAVES:out+'/saves'},windowsHide:true})
   url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)
@@ -26,7 +27,10 @@ try{
   if(m.type==='bag')bag=m.bag
   if(m.type==='drop')loot++
  }))
- await p.goto(url);if(online)await p.click('a')
+ await p.goto(url);if(online){
+  await p.tap('#register');await p.fill('#name','qa'+randomBytes(8).toString('hex'))
+  await p.fill('#password',randomBytes(24).toString('hex'));await p.tap('#submit')
+ }
  await p.waitForSelector('#net.online')
  const shot=n=>p.screenshot({path:out+'/'+n+'.png'})
  const tap=s=>p.locator(s).first().tap()
@@ -41,6 +45,27 @@ try{
  else{await tap('#install button');console.log('fallback OK')}
  await tap('#go');await tap('#tech');await tap('#create');await p.waitForSelector('#port');await sleep(900)
  await snap('port')
+ if(hidden){
+  phase='street'
+  await tap('#gearBag');await op('build0');await wait(()=>bag.focus===0);await snap('builds');await op('close')
+  if(!online){
+   await p.evaluate(()=>{
+    const rec=window.rec=new MediaRecorder(document.querySelector('#port').captureStream(30),{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:6500000})
+    window.chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.start(500)
+   })
+   await sleep(2300)
+   await p.keyboard.down('d');await sleep(3140);await p.keyboard.up('d')
+   await sleep(2200);await shot('wharf')
+   const n=await p.evaluate(()=>new Promise(r=>{rec.onstop=()=>r(chunks.length);rec.stop()}))
+   for(let i=0;i<n;i++){
+    const data=await p.evaluate(i=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',').at(-1));f.readAsDataURL(chunks[i])}),i)
+    writeFileSync(out+'/street.webm',Buffer.from(data,'base64'),{flag:i?'a':'w'})
+   }
+  }
+  await tap('#east');await wait(()=>bag.journal.memories?.includes(1),10000);await snap('page');await tap('#dismiss')
+  await tap('#tasks');await tap('#library');await snap('library');await tap('#dismiss')
+  await tap('#middle');await sleep(2760)
+ }
  phase='tasks'
  await tap('#npc0');await p.waitForSelector('#take0');await snap('navigator');await tap('#take0');await wait(()=>bag.journal.active[0]===0)
  await tap('#dismiss');await tap('#tasks');await snap('book');await tap('#dismiss')
@@ -48,11 +73,27 @@ try{
   phase='battle '+n
   await tap('#start');await wait(()=>state.stage==='fight');await sleep(370);await shot(n)
   const keys=new Set()
-  let boss=false,warning=false,drop=false
+  let secret=false,boss=false,warning=false,drop=false
+  let last='',lastAt=0
   const t0=Date.now()
-  while(state.stage==='fight'&&Date.now()-t0<55000){
+  while(state.stage==='fight'&&Date.now()-t0<88000){
    const me=state.players[0],g=state.game,m=g.mobs.filter(x=>x.hp>0).sort((a,b)=>Math.abs(a.x-me.x)-Math.abs(b.x-me.x))[0]
-   const next=new Set()
+   const next=new Set(g.open?['d']:[])
+   if(last!==g.room+'-'+g.open||Date.now()-lastAt>6500){
+    last=g.room+'-'+g.open;lastAt=Date.now()
+    console.log(n,g.tick,last,Math.round(me.x),Math.round(me.z),m?.hp,me.hp,me.cast?.id)
+   }
+   if(hidden&&g.open&&g.crystal){
+    const c=g.crystal,dx=c.x-me.x
+    next.clear()
+    if(me.z>c.z+12)next.add('w')
+    if(c.hp){
+     if(dx>202||me.face<0&&dx>120)next.add('d')
+     else if(dx<98||me.face<0)next.add('a')
+     else next.add('j')
+    }else if(dx>53)next.add('d');else if(dx< -53)next.add('a')
+   }
+   if(!secret&&g.secret){secret=true;await sleep(350);await shot('secret')}
    if(m){
     const dx=m.x-me.x,dz=m.z-me.z
     if(dx*me.face<0||Math.abs(dx)>240)next.add(dx>0?'d':'a')
@@ -70,10 +111,13 @@ try{
   for(const k of keys)await p.keyboard.up(k)
   console.log(n,state.stage,boss,warning,issues)
   assert.equal(state.stage,'won')
+  if(hidden){assert.ok(secret);assert.ok(bag.items.some(q=>q.name.startsWith('星藏')))}
   await tap('#town');await p.waitForSelector('#port')
  }
  await tap('#gate0');await p.waitForSelector('#start');await snap('gate')
  await battle('old')
+ if(hidden){assert.deepEqual(issues,[]);console.log('PASS animated street, lore, builds and optional treasure vault');await tap('#leave')}
+ else{
  phase='claim'
  await tap('#npc0');await tap('#claim0');await wait(()=>bag.journal.done.includes(0));await tap('#take1');await wait(()=>bag.journal.active[1]===0);await tap('#dismiss')
  phase='trial'
@@ -95,5 +139,6 @@ try{
  await p.reload();await p.waitForSelector('#net.online');await tap('#go');await tap('#create');await p.waitForSelector('#port')
  assert.ok(bag.journal.proof.includes('cannon'));assert.equal(bag.journal.active[1],1);assert.equal(state.players[0].gear.relic,'cannon')
  await tap('#leave');assert.deepEqual(issues,[]);console.log('PASS quests trial relic reload')
+}
 }catch(e){console.error('failure',phase,online?e.name:e);process.exitCode=1}
 finally{await browser?.close();server?.kill()}

@@ -88,3 +88,22 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
   .touch [data-scene=fight] #field{object-fit:cover;object-position:center 63%}
  .touch #pad .touchHelp{font-size:10px;max-width:34%;bottom:4px}
 }
+
+#logout{display:none;position:absolute;top:24px;left:28px;max-width:39%;overflow:hidden;white-space:nowrap;font-size:16px;letter-spacing:0;border-radius:20px;padding:10px 18px}
+[data-scene=home] #logout{display:block}
+@media (orientation:portrait){.touch #logout{top:var(--top);left:var(--left);max-width:54%;font-size:13px}}
+
+.street{overflow:hidden}
+.harbor button.door{height:13%;top:24%;z-index:1}
+.harbor button.spring{width:16%;top:32%}
+.harbor button.resident{top:40%}
+.harbor .walkTip{background:none;display:flex;gap:6px;bottom:22px;left:22px;padding:0}
+.walkTip button{font-size:17px;letter-spacing:0;padding:13px 10px}
+@media (orientation:portrait){
+.touch .harbor .walkTip{position:relative;inset:auto;display:flex;padding:12px}
+.touch .walkTip button{font-size:13px;flex:auto;padding:13px 2px}
+.touch .harbor button.door{top:23%;height:14%}
+.touch .harbor button.resident{top:39%;width:17%}
+.touch .harbor button.spring{top:31%;width:18%}
+.touch .harbor .door span{font-size:11px}
+}

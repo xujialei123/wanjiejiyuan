@@ -117,3 +117,5 @@
  .touch [data-scene=select] .actions button{min-width:0}
  .touch [data-scene=select] .actions button:last-child{grid-column:1/-1}
 }
+
+#forge .style{display:block;width:100%;margin:4px 0;padding:6px 9px;white-space:normal;text-align:left;color:#cddced;font-size:12px;line-height:1.55}#forge .style b{color:#f5d490;font-size:14px}#forge .style.picked{background:#154c50;border-color:#76ebcd;color:#dafff7}#forge .style.picked b{color:#7dffe7}

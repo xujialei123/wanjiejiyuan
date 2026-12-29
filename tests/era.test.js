@@ -26,10 +26,10 @@ test('twelve distinct finishers, both specializations and all active frames',()=
  assert.equal(ids.size,12)
 })
 for(const job of Object.keys(jobs))for(const map of [0,1,2,3,4,5,6,7])test(job+' solo map '+map,()=>{
- const p=player(job),g=new Dungeon([p],false,map)
+ const p=player(job),g=new Dungeon([p],false,map,()=>.23)
  while(!g.result&&g.tick<6000){
   const m=g.mobs.filter(m=>m.hp).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]
-  const keys=[]
+  const keys=m?[]:['d']
   if(m){
    const dx=m.x-p.x,dz=m.z-p.z,close=['shade','blade','saint'].includes(job)
    if(Math.abs(dx)>(close?94:253)||dx*p.face<0)keys.push(dx>0?'d':'a')
@@ -93,6 +93,6 @@ test('inventory remains private, forged stats ignored, only host selects map',()
  assert.equal(a.bag.bag.worn[0],1);assert.ok(a.state.players[0].gear.atk<100)
  assert.ok(!JSON.stringify(b.state).includes('presets'))
  app.message(a,{type:'gate',map:1});assert.equal(b.state.map,0)
- app.message(a,{type:'walk',x:1143,y:535})
+ app.message(a,{type:'walk',x:3685,y:535})
  app.message(a,{type:'gate',map:1});assert.equal(b.state.map,1)
 })

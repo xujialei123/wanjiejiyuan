@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {existsSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {publicGame,registerQA} from './public.js'
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 let server,browser
 const remote=process.argv.includes('--online')
@@ -11,7 +11,7 @@ const lag=process.argv.includes('--delay')
 let phase='init'
 try{
  let url
- if(remote)url=pathToFileURL(resolve('../万界纪元-私测入口.html')).href
+ if(remote)url=publicGame
  else{
   server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0'},windowsHide:true})
   server.stderr.pipe(process.stderr)
@@ -65,7 +65,7 @@ try{
  phase='page'
  await p.goto(url)
  const t0=Date.now()
- if(remote)await p.click('a')
+ if(remote)await registerQA(p)
  phase='connect'
  await p.waitForSelector('#net.online')
  console.log('connected ms',Date.now()-t0)

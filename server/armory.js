@@ -39,6 +39,12 @@ function deposit(b,x){
  b.items.push(x);b.found.push(x.uid);return true
 }
 export function drop(p,b,kind,map,random=Math.random){
+ if(kind==='cache'){
+  const gift=generate(b,p.job,'elite',random,{slot:11,set:Math.floor(random()*3),tier:random()<.2?5:4})
+  gift.name='星藏·'+sets[gift.set].name+'印'
+  if(deposit(b,gift))return gift
+  b.last.recycled++;return
+ }
  const boss=kind==='gate',elite=kind==='prism'
  const dust=(boss?5:elite?2:1)+(map===1?1:0)
  b.last.dust+=dust;b.dust+=dust
@@ -57,10 +63,22 @@ export function drop(p,b,kind,map,random=Math.random){
 }
 export function change(b,job,op,uid,index){
  const fail=msg=>{throw Error(msg)}
+ if(op==='build'){
+  if(!Number.isInteger(index)||!sets[index])fail('流派不存在')
+  const worn=b.worn.slice(),slots=new Set()
+  const rank=q=>(worn[q.slot]===q.uid?1e4:!worn[q.slot]?1e3:0)+q.tier*11+q.level
+  for(const x of b.items.filter(q=>q.set===index).sort((a,b)=>rank(b)-rank(a))){
+   if(slots.has(x.slot))continue
+   slots.add(x.slot);worn[x.slot]=x.uid
+   if(slots.size===2){b.worn=worn;b.focus=index;return}
+  }
+  fail('需持有同套装两个不同部位，可用重铸更换套装')
+ }
  if(op==='store'||op==='load'){
   if(!Number.isInteger(index)||index<0||index>=3)fail('方案编号无效')
-  if(op==='store')b.presets[index]=b.worn.slice()
-  else if(b.presets[index])b.worn=b.presets[index].slice()
+  b.styles??=[null,null,null]
+  if(op==='store'){b.presets[index]=b.worn.slice();b.styles[index]=b.focus??null}
+  else if(b.presets[index]){b.worn=b.presets[index].slice();b.focus=b.styles[index]}
   else fail('请先保存方案')
   return
  }

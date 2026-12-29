@@ -37,6 +37,7 @@ export function totals(bag){
   if(x.lineage)out.heir=(out.heir||0)+1
   if(x.slot===0){out.classMod=true;out.quality=x.tier}
  }
+ if(Number.isInteger(bag.focus)&&out.sets[bag.focus]>=2)out.focus=bag.focus
  if(out.sets[1]>=2)out.haste+=12
  if(out.sets[1]>=6)out.classMod=true
  if(out.sets[2]>=2)out.life+=55

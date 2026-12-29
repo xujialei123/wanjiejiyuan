@@ -55,7 +55,7 @@ export function follow(g,strike){
   }
   const multiple=trap||field||k==='rock'||p.route==='flock'&&k==='deer'
   u.cd=Math.round(delay*(p.route==='flock'?.74:1))
-  const s={power,poise:7,assist:true,cost:0,freeze:k==='deer'||trap?39:0,mark:trap,burn:k==='fox'}
+  const s={power,poise:7,pet:true,assist:true,cost:0,freeze:k==='deer'||trap?39:0,mark:trap,burn:k==='fox'}
   for(const q of multiple?g.mobs:[m]){
    if(!q.hp||Math.abs(q.x-u.x)>reach||Math.abs(q.z-u.z)>91)continue
    g.emit('link',u,0,p.id,{tx:q.x,ty:q.z-q.h,kind:k})

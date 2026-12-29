@@ -1,4 +1,5 @@
 import {realmWave,erupt,resolveHazard} from './realm.js'
+import {layout,enterRoom,finishRoom} from './rooms.js'
 import {follow} from './companions.js'
 import {practice,targets} from './practice.js'
 import {stages} from '../config/game.js'
@@ -7,17 +8,20 @@ import {playSkill,fly,strike} from './skill.js'
 import {enemy,think} from './monster.js'
 import {loot} from './loot.js'
 export class Dungeon {
- constructor(players,training=false,map=0){
+ constructor(players,training=false,map=0,random=Math.random){
   this.map=map;this.pattern=stages[map].waves;this.hazards=[];this.drops=[]
   this.training=training
+  this.explore=!training&&map<8
+  if(this.explore)layout(this,random)
   this.players=players
   players.forEach((p,i)=>{spawn(p,i);p.reward=null})
   this.units=[];this.defeated=[];this.tick=0;this.events=[];this.serial=0;this.next(0)
   if(training){this.mobs=targets();for(const p of players)p.star=100}
  }
- next(n){
+ next(n,secret=false){
   this.wave=n;this.bolts=[];this.hazards=[]
-  this.mobs=this.pattern[n%this.pattern.length].map((e,i)=>enemy(e,i,this.players.length))
+  if(this.explore)enterRoom(this,n,secret)
+  else this.mobs=this.pattern[n%this.pattern.length].map((e,i)=>enemy(e,i,this.players.length))
   if(this.map>=2)realmWave(this)
   if(this.map===1)for(const m of this.mobs){
    m.forge=true
@@ -52,6 +56,7 @@ export class Dungeon {
   }
   if(this.players.every(p=>p.hp<=0))this.result='lost'
   else if(this.mobs.every(m=>m.hp<=0)){
+   if(this.explore&&this.wave<2){finishRoom(this,live);return}
    if(!this.wait)this.wait=66
    if(!--this.wait){
     if(this.map===9){
@@ -67,6 +72,6 @@ export class Dungeon {
   }
  }
  snapshot(){
-  return {proved:this.proved,theme:this.theme,map:this.map,hazards:this.hazards,training:this.training,tick:this.tick,wave:this.wave,units:this.units,mobs:this.mobs,bolts:this.bolts,events:this.events.splice(0)}
+  return {room:this.room,since:this.since,event:this.event,secret:this.secret,exit:this.exit,crystal:this.crystal,open:this.open,proved:this.proved,theme:this.theme,map:this.map,hazards:this.hazards,training:this.training,tick:this.tick,wave:this.wave,units:this.units,mobs:this.mobs,bolts:this.bolts,events:this.events.splice(0)}
  }
 }

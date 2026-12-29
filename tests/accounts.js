@@ -1,0 +1,62 @@
+import {chromium} from 'playwright-core'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {mkdirSync,existsSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {randomBytes} from 'node:crypto'
+import {profiles} from '../server/progress.js'
+import {createBag} from '../server/armory.js'
+import assert from 'node:assert/strict'
+const out=resolve(process.env.SHOTS||'logs/account'),online=process.argv.includes('--online')
+mkdirSync(out,{recursive:true})
+const name='qa'+randomBytes(8).toString('hex'),password=randomBytes(24).toString('hex')
+let server,browser,phase='init',key
+try{
+ let url='https://124.70.65.237:8443/epoch/'
+ if(!online){
+  const dir=out+'/saves',db=profiles(dir)
+  key=db.open(null,'mage').key
+  const b=createBag('mage');b.dust=731
+  db.save(key,{job:'mage',cleared:true,route:'ruin'},b)
+  server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,EPOCH_ACCOUNTS:'1',PORT:'0',WANJIE_SAVES:dir},windowsHide:true})
+  server.stderr.pipe(process.stderr)
+  url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)+'/'
+ }
+ const executablePath=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
+ browser=await chromium.launch({executablePath,headless:true})
+ const open=async(first)=>{
+  const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
+  p.setDefaultTimeout(online?20000:10500)
+  p.on('websocket',w=>w.on('framereceived',({payload})=>{const m=JSON.parse(payload);if(m.type==='bag')p.bag=m.bag;if(m.type==='identity')assert.ok(!m.save)}))
+  if(first&&!online)await p.addInitScript(k=>localStorage.setItem('save_mage',k),key)
+  await p.goto(url);await p.waitForSelector('#register')
+  return p
+ }
+ const a=await open(true)
+ const login=async(p,user,pass)=>{await p.fill('#name',user);await p.fill('#password',pass);await p.tap('#submit')}
+ const hero=async p=>{await p.waitForSelector('#net.online');await p.tap('#go');await p.tap('#mage');await p.tap('#create');await p.waitForSelector('#port')}
+ phase='register'
+ assert.equal((await a.request.get(url+'client/main.js')).status(),401)
+ await a.tap('#register');await a.screenshot({path:out+'/registration.png'})
+ if(!online)await a.check('#legacy')
+ await login(a,name,password);await hero(a)
+ if(!online)assert.equal(a.bag.dust,731)
+ await a.tap('#gearBag');await a.locator('[data-op=wear]').tap();await a.waitForSelector('[data-op=remove]')
+ await a.locator('[data-op=close]').tap();await a.tap('#leave');await a.tap('#logout');await a.waitForSelector('#register')
+ assert.equal((await a.request.get(url+'session')).status(),401)
+ phase='device login'
+ const b=await open(false)
+ await login(b,name,password+'wrong');await b.waitForSelector('#hint:text("不正确")')
+ await login(b,name,password);await hero(b);assert.equal(b.bag.worn[0],1)
+ if(!online)assert.equal(b.bag.dust,731)
+ await b.tap('#leave');await b.tap('#logout');await b.waitForSelector('#register')
+ if(!online){
+  phase='migration ownership'
+  const other=await open(true)
+  await other.tap('#register');await other.check('#legacy')
+  await login(other,name+'b',password);await hero(other)
+  assert.equal(other.bag.dust,24)
+ }
+ console.log('PASS account registration, authenticated assets, login on second device, logout and inventory isolation')
+}catch(e){console.error(phase,online?e.name:e);process.exitCode=1}
+finally{await browser?.close();server?.kill()}

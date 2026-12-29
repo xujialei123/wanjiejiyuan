@@ -40,12 +40,12 @@ const costume={
 }
 const heads={soul:[267,0,124,138,328,124,.386],tech:[893,0,118,101,949,94,.47],shade:[370,584,144,118,443,688,.424],saint:[892,560,190,144,1024,691,.372]}
 function cloak(c,r){
- const {flow,clock,mage,neck,hip}=r,t=clock*.092
+ const {flow,clock,mage,neck,hip}=r,t=clock*.092+(r.drag||0)*.05
  const suit=costume[r.job]
  if(suit){
   const [base,cloth,hair]=suit
   const tank=r.job==='tech',hunter=r.job==='shade'
-  ribbon(c,hip,65+44*flow,34,64-52*flow,t,base,dark,gold,flow)
+  ribbon(c,hip,65+44*flow+(r.drag||0),34,64-52*flow,t,base,dark,gold,flow)
   ribbon(c,hip,46+45*flow,24,57-32*flow,t+1,cloth,base,gold,flow)
   if(tank){
    c.save();c.translate(...neck);c.rotate(r.pitch)
@@ -59,7 +59,7 @@ function cloak(c,r){
   }
   return
  }
- const length=53+56*flow
+ const length=53+56*flow+(r.drag||0)
  ribbon(c,hip,length+16,27,64-49*flow,t-.7,mage?'#562f85':steel,dark,gold,flow)
  ribbon(c,hip,length,36,51-50*flow,t,mage?'#743ca3':white,mage?'#3e275d':silk,light,flow)
  ribbon(c,hip,length*.87,15,55-35*flow,t+1,mage?'#412060':'#282746',dark,gold,flow)
@@ -95,7 +95,7 @@ function leg(c,r,b,f,far){
 }
 function body(c,r,p){
  const {mage,hip,pitch}=r
- c.save();c.translate(...hip);c.rotate(pitch)
+ c.save();c.translate(...hip);c.rotate(pitch);c.scale(1-Math.abs(r.v[9])*.009,1)
  paint(c,'M-9 -47 Q-19 -41 -13 -24 L-10 -8 -16 7 -5 15 14 10 10 -15 Q20 -26 15 -37 L9 -46Z',mage?'#36204e':dark)
  paint(c,'M-9 -43 L-6 -26 -8 -13 -4 -6 -11 -7 -12 -24Z',mage?'#744694':steel,null)
  paint(c,'M-9 -42 L4 -35 10 -43 Q24 -28 12 -22 L10 -6 1 -5 -1 -26Z',white,gold,1.3)

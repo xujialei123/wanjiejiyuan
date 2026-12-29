@@ -3,14 +3,14 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {publicGame,registerQA} from './public.js'
 import assert from 'node:assert/strict'
 const out=resolve(process.env.SHOTS||'logs/harbor'),online=process.argv.includes('--online')
 mkdirSync(out,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 let server,browser,phase='init',state,bag,loot=0,issues=[]
 try{
- let url=pathToFileURL(resolve('../万界纪元-私测入口.html')).href
+ let url=publicGame
  if(!online){
   server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0',WANJIE_SAVES:out+'/saves'},windowsHide:true})
   url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)
@@ -26,12 +26,12 @@ try{
   if(m.type==='bag')bag=m.bag
   if(m.type==='drop')loot++
  }))
- await p.goto(url);if(online)await p.click('a')
+ await p.goto(url);if(online)await registerQA(p)
  await p.waitForSelector('#net.online')
  const shot=n=>p.screenshot({path:out+'/'+n+'.png'})
  const tap=s=>p.locator(s).first().tap()
  const op=k=>tap('[data-op="'+k+'"]')
- const wait=async(f,ms=4700)=>{const end=Date.now()+ms;while(!f()){if(Date.now()>end)throw Error(String(f));await sleep(20)}}
+ const wait=async(f,ms=9000)=>{const end=Date.now()+ms;while(!f()){if(Date.now()>end)throw Error(String(f));await sleep(20)}}
  phase='lobby'
  await tap('#go');await tap('#tech');await tap('#create');await p.waitForSelector('#port');await sleep(700)
  await p.locator('#port').tap({position:{x:200,y:301}});await sleep(400);await shot('town')
@@ -57,7 +57,7 @@ try{
  const t0=Date.now()
  while(state.stage==='fight'&&Date.now()-t0<55000){
   const me=state.players[0],g=state.game,m=g.mobs.filter(x=>x.hp>0).sort((a,b)=>Math.abs(a.x-me.x)-Math.abs(b.x-me.x))[0]
-  const next=new Set()
+  const next=new Set(g.open?['d']:[])
   if(m){
    const dx=m.x-me.x,dz=m.z-me.z
    if(dx*me.face<0||Math.abs(dx)>240)next.add(dx>0?'d':'a')

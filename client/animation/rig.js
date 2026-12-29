@@ -1,3 +1,4 @@
+import {locomotion,momentum} from './motion.js'
 import {skills} from '../../config/game.js'
 import {clips,sample,guard,focus} from './clips.js'
 const {cos,sin,PI,hypot,atan2,min,max,sqrt}=Math
@@ -14,7 +15,13 @@ function stride(phase){
  const t=phase%1
  if(t<.38)return [28-148*t,-10,0]
  const u=(t-.38)/.62
- return [-28+56*u*u*(3-2*u)-21*sin(u*PI*2),-10-44*sin(PI*u)**1.4,55*sin(u*PI*1.35)]
+ return [-28.24+56.24*u*u*(3-2*u)-14.6*sin(u*PI*2),-10-38*sin(PI*u)**1.65,46*sin(u*PI*1.45)*sin(PI*u)**.6]
+}
+function stroll(phase){
+ const t=phase%1
+ if(t<.56)return [25.2-90*t,-10,0]
+ const u=(t-.56)/.44
+ return [-25.2+50.4*u*u*(3-2*u),-10-15*sin(PI*u)**1.5,23*sin(PI*u*1.6)*sin(PI*u)]
 }
 export function clipName(p){
  if(!p.hp)return 'fall'
@@ -22,6 +29,13 @@ export function clipName(p){
  if(p.dash||p.dodge>34&&!p.cast)return ['blade','shade','tech','saint'].includes(p.job)?'dash':'blink'
  if(p.cast){
   const id=p.cast.id
+  if(id==='laser')return 'beam'
+  if(id==='ambush')return 'pursue'
+  if(id==='quarrel')return 'draw'
+  if(id==='claw')return 'talons'
+  if(p.cast.ultimate&&p.job==='saint')return 'ascent'
+  if(p.cast.ultimate&&p.job==='soul')return 'rite'
+  if(p.cast.ultimate&&skills[id]?.frames.length===7)return 'cascade'
   if(p.cast.ultimate&&p.job==='tech')return 'volley'
   if(id==='judgment')return 'verdict'
   if(id==='eagle')return 'weave'
@@ -40,11 +54,22 @@ export function clipName(p){
 export function pose(p,clock){
  const mage=p.job==='mage'||p.job==='soul',idle=p.job==='tech'?[0,6,9,25,24,7,48,20,9,3]:
   p.job==='shade'?[0,12,23,-25,40,141,42,19,13,-4]:p.job==='saint'?[0,5,4,8,41,-48,42,16,6,-3]:mage?focus:guard
- const phase=(p.travel||0)/148,cycle=phase*PI*2,run=sin(cycle),breathe=sin(clock*.052)
+ const phase=(p.travel||0)/(p.stroll?90:148),cycle=phase*PI*2,run=sin(cycle),breathe=sin(clock*.052)
  let v=[...idle],clip=clipName(p),time=0
  if(clips[clip]){
   time=clip==='fall'?p.down||0:clip==='hurt'?13-p.stun:clip==='blink'||clip==='dash'?52-p.dodge:p.cast.t
-  v=sample(clips[clip],time)
+  const track=clips[clip],duration=track.at(-1)[0],spec=skills[p.cast?.id]
+  if(spec&&duration!==spec.end&&clip!=='fall'&&clip!=='hurt'&&clip!=='dash'&&clip!=='blink'){
+   const f=spec.frames[0],anchor=({invoke:14,sweep:8,smite:10,dance:6,deploy:10,ambush:5,rise:10})[clip]??f
+   time=time<f?time*anchor/f:anchor+(time-f)*(duration-anchor)/(spec.end-f)
+  }
+  v=sample(track,time)
+  if(spec&&p.hp&&!p.stun&&time>duration-6){
+   const amount=min(1,(time-duration+6)/6)
+   const finish=idle.slice()
+   finish[5]+=360*Math.round((v[5]-finish[5])/360)
+   v=blend(v,finish,amount*amount)
+  }
   if(p.cast&&skills[p.cast.id]?.charge&&p.cast.t===skills[p.cast.id].hold){
    const u=(p.cast.charge||0)/skills[p.cast.id].charge
    v[0]-=5*u;v[1]+=6*u+sin(clock*.35);v[2]-=5*u;v[5]+=sin(clock*.72)*u*3
@@ -70,8 +95,14 @@ export function pose(p,clock){
  if(p.block&&!p.cast){v[1]+=9;v[2]+=12;v[6]=52;v[7]=4}
  if(p.job==='shade'&&clip==='run')v[2]+=15
  if(p.job==='saint'&&clip==='run')v[5]=155+14*run
+ locomotion(p,v,cycle,breathe,clip,clock)
  let feet=[[-21-v[8],-10,0],[22+v[8],-10,0]]
- if(clip==='run')feet=[stride(phase),stride(phase+.5)]
+ if(clip==='run'){
+  if(p.stroll){
+   feet=[stroll(phase),stroll(phase+.5)]
+   v=[1+2*run,4+2*sin(2*cycle),5+3*cos(cycle),-8+25*run,45+5*cos(cycle),114-25*run,10-29*run,42+3*run,0,6*run]
+  }else feet=[stride(phase),stride(phase+.5)]
+ }
  if(p.cast&&!p.h&&p.hp){
   // Plant the leading foot on contact. Lift the trailing heel as the hips
   // pass it, then draw the rear leg in during recovery.
@@ -80,10 +111,23 @@ export function pose(p,clock){
   feet[1]=[22+v[8]+8*drive,-10-9*load,-17*load]
  }
  if(p.walk&&p.cast&&!p.h&&!p.stun){
-  const u=min(.85,max(.12,1-Math.abs(v[0])/19))
+  const u=min(.97,max(.4,1-Math.abs(v[0])/24))
   feet=feet.map((f,i)=>blend(f,stride(phase+.5*i),u))
  }
- if(clip==='dash'){feet=[[-50,-24,48],[43,-12,-12]]}
+ if(clip==='dash'){
+  const a=sin(PI*min(1,time/18))
+  feet=[[-33-22*a,-11-18*a,13+39*a],[30+16*a,-10-5*a,-10*a]]
+ }
+ if(p.land&&!p.h&&p.hp&&clip!=='idle'){
+  const spring=sin(PI*p.land/9);v[1]+=11*spring;v[2]+=9*spring
+ }
+ if(clip==='run'&&p.hp){
+  const reach=mage?81:79
+  for(const [i,f] of feet.entries()){
+   const dx=f[0]-v[0]+(i? -6:6)
+   v[1]=max(v[1],f[1]+86+(mage?3:0)-sqrt(max(1,reach**2-dx**2)))
+  }
+ }
  if(p.h>0&&p.hp){
   const u=min(1,p.h/40),t=max(-1,min(1,p.vy/13))
   feet=[blend(feet[0],[-35,-40-16*t,44],u),blend(feet[1],[31,-44-12*t,5],u)]
@@ -101,7 +145,8 @@ export function skeleton(p,raw){
  const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?42:40,40,-1)
  const arm=solve(shoulder,add(shoulder,wx,wy),27,29,1)
  const both=!mage&&p.route!=='twin'&&(['crush','plunge'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
- const other=solve(far,both?add(arm[2],-12*cos(angle*rad),-12*sin(angle*rad)):add(far,ox,oy),26,28,1)
+ const brace=(p.job==='tech'||p.route==='trapper')&&!['deploy','fall','hurt','dash'].includes(raw.clip)
+ const other=solve(far,brace?add(arm[2],28*cos(angle*rad),28*sin(angle*rad)+7):both?add(arm[2],-12*cos(angle*rad),-12*sin(angle*rad)):add(far,ox,oy),26,28,1)
  const a=angle*rad,length=p.job==='tech'?108:p.job==='shade'?57:p.job==='saint'?79:mage?61:p.route==='heavy'?112.52:p.route==='twin'?71.78:97
  const tip=add(arm[2],cos(a)*length,sin(a)*length)
  return {...raw,job:p.job,hip,neck,arm,other,front:leg(feet[0],-1),back:leg(feet[1],1),a,tip,pitch,mage}
@@ -128,10 +173,15 @@ export function animate(p,clock,cache){
  cache.time=clock
  cache.wind=(cache.wind??next.flow)+(next.flow-(cache.wind??next.flow))*(1-.76**dt)
  next.flow=cache.wind
+ momentum(cache,next,p,dt)
  cache.last=next
  const rig=skeleton(p,next)
  const look=rig.pitch*.22-.05+sin(clock*.064)*.022
  cache.gaze=(cache.gaze??look)+(look-(cache.gaze??look))*(1-.63**dt)
  rig.gaze=cache.gaze
+ const lean=next.v[2]
+ cache.drag=(cache.drag??lean)+(lean-(cache.drag??lean))*(1-.79**dt)
+ rig.drag=min(15,max(-15,(lean-cache.drag)*.43))
+ rig.gaze-=rig.drag*.006
  return rig
 }

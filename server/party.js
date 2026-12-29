@@ -5,7 +5,7 @@ import {towns,gateX,regionFor,npcX,quests,trial,endless} from '../config/realms.
 import {profiles} from './progress.js'
 import {routes,jobs,rules} from '../config/game.js'
 import {Dungeon} from '../core/dungeon.js'
-export function partyService(log,folder){
+export function partyService(log,folder,auth){
  const saves=profiles(folder)
  function persist(s){
   if(s.r.training)return
@@ -33,7 +33,7 @@ export function partyService(log,folder){
  function bind(s,ws){
   if(s.ws&&s.ws!==ws){s.ws.seat=null;s.ws.close()}
   s.ws=ws;ws.seat=s;s.p.online=true;s.taps=new Set();s.seq=0;s.p.ack=0;s.p.ackTick=0;s.r.inputs.set(s.p.id,[])
-  send(ws,{type:'identity',id:s.p.id,token:s.token,job:s.p.job,save:s.r.training?null:s.key})
+  send(ws,{type:'identity',id:s.p.id,token:s.token,job:s.p.job,save:s.r.training||s.owner?null:s.key})
   inventory(s);broadcast(s.r)
  }
  function resetInput(r,p){
@@ -47,7 +47,7 @@ export function partyService(log,folder){
   if(!ws.seat){
    if(m.type==='resume'){
     const s=sessions.get(m.token)
-    if(!s||s.p.online)return send(ws,{type:'reset'})
+    if(!s||s.p.online||s.owner!==ws.account?.id)return send(ws,{type:'reset'})
     return bind(s,ws)
    }
    if(!['create','join'].includes(m.type)||typeof m.job!=='string'||!Object.hasOwn(jobs,m.job))return error('请重新选择职业')
@@ -56,7 +56,7 @@ export function partyService(log,folder){
     let code
     do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
     r={code,map:0,area:0,gate:false,training:m.training===true,stage:'lobby',seats:new Map(),players:[],inputs:new Map()}
-    rooms.set(code,r);log('create',code)
+
    }else{
     r=rooms.get(m.code)
     if(!r)return error('房间号无效，请确认连接的是同一台主机')
@@ -64,15 +64,19 @@ export function partyService(log,folder){
    }
    const name=typeof m.name==='string'?m.name.replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,10):''
    const p={id:randomUUID().slice(0,8),name:name||'旅者'+(r.players.length+1),job:m.job,ready:false,pity:0}
-   const {key,data}=saves.open(m.save,m.job)
+   const owner=ws.account?.id
+   if(auth?.enabled&&!owner)return error('请重新登录')
+   const stored=owner?auth.fileFor(owner,m.job):m.save
+   const {key,data}=saves.open(stored,m.job,!!owner)
    const {bag=createBag(p.job,data.gear),...profile}=data
    if(!r.training){
-    if([...sessions.values()].some(q=>q.key===key))return error('这个角色已在房间中，请先退出原房间或等待重连席位释放')
+    if([...sessions.values()].some(q=>!q.r.training&&q.key===key))return error('这个角色已在房间中，请先退出原房间或等待重连席位释放')
     Object.assign(p,profile)
    }
    migrate(bag,p)
    syncGear(p,bag)
-   const s={r,p,key,bag,token:randomUUID()}
+   const s={r,p,key,bag,owner,token:randomUUID()}
+   if(m.type==='create'){rooms.set(r.code,r);log('create',r.code)}
    if(!r.training&&!data.bag)persist(s)
    r.host??=p.id;r.players.push(p);r.seats.set(p.id,s);sessions.set(s.token,s)
    bind(s,ws);return
@@ -104,7 +108,7 @@ export function partyService(log,folder){
   if(m.type==='walk'&&r.stage==='lobby'){
    if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!m.arrive&&Date.now()-s.walk<65)return
    s.walk=Date.now()
-   const pos={type:'walk',id:p.id,x:Math.max(68,Math.min(1210,m.x)),y:Math.max(505,Math.min(649,m.y)),face:m.face<0?-1:1}
+   const pos={type:'walk',id:p.id,x:Math.max(68,Math.min(3772,m.x)),y:Math.max(505,Math.min(649,m.y)),face:m.face<0?-1:1}
    s.x=pos.x
    for(const q of r.seats.values())if(q!==s)send(q.ws,pos)
    return
@@ -133,6 +137,18 @@ export function partyService(log,folder){
   if(m.type==='town'&&host&&r.stage!=='fight'){
    resetGate();r.stage='lobby';r.game=null
    return broadcast(r)
+  }
+  if(lobby&&m.type==='discover'){
+   const j=s.bag.journal
+   const spot=nearby(853)?0:nearby(2980)?1:-1
+   if(spot<0)return error('请靠近街区的记忆泉')
+   const code=r.area*2+spot
+   j.memories??=[]
+   if(!j.memories.includes(code)){
+    j.memories.push(code);s.bag.dust+=12
+    persist(s);inventory(s)
+   }
+   return
   }
   if(lobby&&(m.type==='quest'||m.type==='redeem')){
    const npc=m.type==='redeem'?2:Number.isInteger(m.id)?quests[m.id]?.npc:null
@@ -187,11 +203,18 @@ export function partyService(log,folder){
    for(const s of r.seats.values())if(s.seq!==s.p.ack){
     s.p.ack=s.seq;s.p.ackTick=r.game.tick+1
    }
+   r.game.leader=r.host
    r.game.step(frame)
+   if(r.game.award){
+    for(const s of r.seats.values()){
+     s.bag.dust+=r.game.award;s.bag.last.dust+=r.game.award;persist(s)
+    }
+    r.game.award=0
+   }
    if(r.game.drops.length){
     for(const s of r.seats.values()){
      for(const m of r.game.drops){
-      count(s.bag,-1)
+      if(m.kind!=='cache')count(s.bag,-1)
       const x=drop(s.p,s.bag,m.kind,r.map)
       if(m.kind==='gate')s.prize=x
       if(x)send(s.ws,{type:'drop',x:m.x,z:m.z,name:x.name,tier:x.tier})

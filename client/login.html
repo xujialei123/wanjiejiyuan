@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09122a"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="client/game.webmanifest" crossorigin="use-credentials"><link rel="apple-touch-icon" href="client/media/app192.png">
+<title>万界纪元 · 旅者登录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08152e;color:#fff4dc;font:16px "Microsoft YaHei",sans-serif}body:before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#02112ced,#08143469 53%,#06143100),url(client/media/cover.webp?v=021) center/cover}
+main{width:min(410px,90vw);min-height:100dvh;margin-left:10vw;display:flex;flex-direction:column;justify-content:center;padding:32px 0}
+h1{font:700 clamp(42px,5vw,71px) KaiTi,serif;letter-spacing:7px;margin:12px 0 0;text-shadow:0 6px 25px #0f1734}
+small{font:13px Georgia,serif;letter-spacing:5px;color:#ffe1a0}
+form{margin-top:24px;padding:22px 26px;background:linear-gradient(140deg,#0b2041ee,#09132de8);border:1px solid #deb67488;box-shadow:0 20px 55px #03142b80}
+button,input{color:inherit;font:inherit;touch-action:manipulation}
+button{border:0;cursor:pointer;background:none}
+nav{display:flex;margin-bottom:16px}
+nav button{flex:1;color:#a9bdd7;border-bottom:1px solid #6d819e66;padding:6px 0 13px;font-size:19px}
+button[aria-pressed=true]{color:#ffda8b;border-color:#ffcf80}
+label{display:block;color:#ccdef4;font-size:14px;margin:11px 0}
+input:not([type=checkbox]){background:#040e22b3;border:1px solid #6983aa88;color:#fff;width:100%;padding:12px 14px;margin-top:6px;font-size:16px;outline-color:#ffdb95}
+#submit{background:linear-gradient(100deg,#e1b870,#ffe8b1 56%,#efc985);color:#142239;width:100%;padding:13px;font-weight:bold;letter-spacing:3px}
+#submit:disabled{opacity:.68}
+p{min-height:20px;margin:10px 0;font-size:13px;line-height:1.55;color:#ffd691}
+footer{font-size:12px;color:#bfd0e9;text-shadow:0 1px 5px #112;line-height:1.7;margin-top:13px}
+@media(max-width:600px){main{margin:auto;padding:20px 0}form{padding:18px}body:before{background-position:66% center}}
+@media(max-height:500px){main{margin-left:5vw;padding:12px 0;width:90vw;display:grid;grid-template-columns:32% 64%;align-items:center;gap:4%}h1{font-size:34px;letter-spacing:1px}small{font-size:10px;letter-spacing:2px}form{padding:12px 18px;margin:0}nav,label,p{margin:4px 0}nav button{padding:4px}input:not([type=checkbox]){padding:8px}#submit{padding:9px}footer{display:none}}
+</style></head>
+<body><main><div><h1>万界纪元</h1><small>EPOCH OF REALMS</small></div>
+<form><nav><button type="button" id="login" aria-pressed="true">登录</button><button type="button" id="register" aria-pressed="false">注册</button></nav>
+<label>旅者账号<input id="name" name="username" autocomplete="username" required maxlength="24" placeholder="3–24 位文字或数字"></label>
+<label>密码<input id="password" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="至少 10 位"></label>
+<div id="bind" hidden><label><input id="legacy" type="checkbox"> 绑定此浏览器的旧角色和装备</label></div>
+<p role="status" id="hint"></p><button id="submit">登录游戏</button>
+</form><footer>账号下的角色按职业保存，可跨设备登录。请妥善保管密码。</footer></main>
+<script>
+if(location.hash)history.replaceState(null,'','./')
+const $=id=>document.getElementById(id)
+const legacy={}
+for(const id of ['soul','tech','blade','mage','shade','saint']){
+ const key=localStorage['save_'+id]
+ if(key)legacy[id]=key
+}
+let create=false
+function switchTo(next){
+ create=next
+ $('login').setAttribute('aria-pressed',!create)
+ $('register').setAttribute('aria-pressed',create)
+ $('password').autocomplete=create?'new-password':'current-password'
+ $('submit').textContent=create?'注册并进入':'登录游戏'
+ $('bind').hidden=!create||!Object.keys(legacy).length
+ $('hint').textContent=create?'请记好密码，当前未开放自助找回。':''
+}
+$('login').onclick=()=>switchTo(false)
+$('register').onclick=()=>switchTo(true)
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ $('submit').disabled=true
+ const attach=create&&$('legacy').checked
+ try{
+  const res=await fetch(create?'register':'login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('name').value,password:$('password').value,legacy:attach?legacy:null})})
+  const result=await res.json()
+  if(!res.ok){$('hint').textContent=result.message;return}
+  for(const k of result.claimed)localStorage.removeItem('save_'+k)
+  if(attach)sessionStorage.setItem('claimCount',result.claimed.length)
+  sessionStorage.removeItem('seat');location.replace('./')
+ }catch{$('hint').textContent='连接失败或请求过于频繁，请稍后再试'}
+ finally{$('submit').disabled=false}
+}
+</script></body></html>

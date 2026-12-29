@@ -19,14 +19,14 @@ test('inactive player can lose, with no reward',()=>{
  assert.equal(g.result,'lost')
  assert.equal(g.players[0].reward,null)
 })
-for(const n of [1,2,3,4])test(n+' players complete both waves via inputs',()=>{
+for(const n of [1,2,3,4])test(n+' players complete three rooms via inputs',()=>{
  const g=new Dungeon(party(n)),keys=new Map()
  let phase=false
  const start=performance.now()
  while(!g.result&&g.tick<6500){
   for(const p of g.players){
    const m=g.mobs.filter(m=>m.hp).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]
-   if(!m)continue
+   if(!m){keys.set(p.id,['d']);continue}
    phase||=m.phase===2
    const x=m.x-p.x,z=m.z-p.z,move=[]
    if(Math.abs(x)>(p.job==='blade'?97:260)||x*p.face<0)move.push(x>0?'d':'a')

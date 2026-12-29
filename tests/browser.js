@@ -48,7 +48,7 @@ try{
  async function drive(p){
   if(p.s.stage!=='fight')return
   const q=me(p),m=p.s.game.mobs.filter(x=>x.hp).sort((a,b)=>Math.abs(a.x-q.x)-Math.abs(b.x-q.x))[0]
-  const keys=new Set()
+  const keys=new Set(p.s.game.open?['d']:[])
   if(m&&q.hp){
    const dx=m.x-q.x,dz=m.z-q.z
    if(Math.abs(dx)>(q.job==='blade'?97:260)||dx*q.face<0)keys.add(dx>0?'d':'a')
@@ -80,7 +80,7 @@ try{
   let boss=false
   while(a.s.stage==='fight'&&Date.now()-start<55000){
    await Promise.all(pages.map(drive))
-   if(!boss&&a.s.game.wave===1&&a.s.game.mobs[0].hp<a.s.game.mobs[0].max*.93){
+   if(!boss&&a.s.game.wave===2&&a.s.game.mobs[0].hp<a.s.game.mobs[0].max*.93){
     boss=true;await shot(a,'boss'+pages.length)
    }
    await sleep(75)

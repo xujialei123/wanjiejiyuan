@@ -18,7 +18,7 @@ export function receive(s,now){
 }
 export function frameState(now){
  const s=current
- if(!before||before.game.wave!==s.game.wave)return s
+ if(!before||before.game.room!==s.game.room||before.game.wave!==s.game.wave)return s
  const a=before.game,b=s.game,delta=b.tick-a.tick
  if(delta<=0||delta>6)return s
  const t=Math.max(0,Math.min(1,(now-arrived)*.06/delta))

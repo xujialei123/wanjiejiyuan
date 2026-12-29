@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 base=/opt/epoch-rpg
 conf=/etc/epoch-rpg
-name=alpha05-$(date -u +%Y%m%d%H%M%S)
+name=alpha06-$(date -u +%Y%m%d%H%M%S)
 test -s server.cjs
 test -s client/main.js
 if [ ! -f "$conf/private.env" ]; then
@@ -13,7 +13,7 @@ if [ ! -f "$conf/private.env" ]; then
   test ! -e /etc/systemd/system/epoch-rpg.service
   test -z "$(ss -H -ltn 'sport = :18627')"
   install -d -m 755 "$conf"
-  (umask 077; printf 'EPOCH_ORIGIN=https://124.70.65.237:8443\nEPOCH_INVITE=%s\n' "$(openssl rand -hex 20)" > "$conf/private.env")
+  (umask 077; printf 'EPOCH_ORIGIN=https://124.70.65.237:8443\n' > "$conf/private.env")
 fi
 if [ ! -f /etc/systemd/system/epoch-rpg.service ]; then
   install -m 0644 deploy/locations.inc "$conf/locations.inc"
@@ -34,7 +34,7 @@ systemctl enable epoch-rpg.service
 systemctl restart epoch-rpg.service
 ready=no
 for i in {1..15}; do
- if curl -sf http://127.0.0.1:18627/health | grep -Fxq wanjie-0.5.0; then ready=yes;break;fi
+ if curl -sf http://127.0.0.1:18627/health | grep -Fxq wanjie-0.6.0; then ready=yes;break;fi
  sleep 0.4
 done
 if [ "$ready" != yes ]; then

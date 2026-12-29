@@ -1,5 +1,6 @@
 import {dismiss,journeyError,journalUpdate} from './ui/journey.js'
 import {initScreen} from './ui/screen.js'
+import {districts,locals} from '/config/expedition.js'
 import {realms} from '/config/realms.js'
 import {receiveWalker,setEmitter} from './ui/harbor.js'
 import {acceptBag,openBag,closeBag,bagError} from './ui/armory.js'
@@ -50,13 +51,25 @@ function connect(){
  }
  ws.onclose=async()=>{
   held.clear();pad.reset();$('#net').className='';$('#net').textContent='正在重连…'
-  if(location.protocol==='https:'){
+  if(location.protocol==='https:'||$('#logout')){
    try{if((await fetch('session',{cache:'no-store'})).status===401){location.reload();return}}catch{}
   }
   setTimeout(connect,1400)
  }
  ws.onmessage=e=>{
   const msg=JSON.parse(e.data)
+  if(msg.type==='account'){
+   let btn=$('#logout')
+   if(!btn){btn=document.createElement('button');btn.id='logout';$('#stage').append(btn)}
+   btn.textContent=msg.name+'　·　退出登录'
+   btn.onclick=async()=>{
+    try{
+     if(!(await fetch('logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).ok)throw Error()
+     sessionStorage.removeItem('seat');localStorage.removeItem('explorer');location.replace('./')
+    }catch{notify('退出失败，请重新尝试')}
+   }
+   if(sessionStorage.claimCount!=null){notify('已绑定 '+sessionStorage.claimCount+' 个旧角色');sessionStorage.removeItem('claimCount')}
+  }
   if(msg.type==='identity'){local=prediction();id=msg.id;sessionStorage.seat=msg.token;if(msg.save)localStorage['save_'+msg.job]=msg.save}
   if(msg.type==='walk')receiveWalker(msg)
   if(msg.type==='drop')events([{...msg,type:'loot',by:id,face:1,h:0}],id)
@@ -66,8 +79,14 @@ function connect(){
   if(msg.type!=='state')return
   if(msg.stage==='lobby'||msg.map===1)loadArt('harbor')
   if(msg.stage==='lobby'){
-   loadArt('residents')
+   loadArt('heroes');loadArt('residents')
+   loadArt(districts[msg.area])
    if(msg.area)loadArt(realms[msg.area-1])
+  }
+  if(msg.gate&&msg.map<8){
+   if(locals[msg.map].some(k=>k<9)||msg.game?.event===2)loadArt('wanderers')
+   if(locals[msg.map].some(k=>k>=9)||msg.game?.crystal||msg.game?.secret)loadArt('nightmares')
+   if(msg.game?.crystal||msg.game?.secret)loadArt('sanctum')
   }
   if(msg.map===1)loadArt('inferno')
   if(msg.map>=2&&(msg.gate||msg.stage==='fight')){
@@ -77,11 +96,13 @@ function connect(){
   if(msg.players.some(p=>!['blade','mage'].includes(p.job)))loadArt('heroes')
   const enter=state?.stage!==msg.stage
   const restart=!enter&&msg.stage==='fight'&&msg.game.tick<state.game.tick
+  const newRoom=msg.stage==='fight'&&msg.game.room!==state?.game?.room
   state=msg
   if(msg.stage==='fight'){
-   if(enter||restart){
-    dismiss();closeBag();scene('fight');clearFx();resetPlayback();resetActors();held.clear();pad.reset();lastPad=0
+   if(enter||restart||newRoom){
+    dismiss();closeBag();scene('fight');clearFx();resetPlayback();resetActors();if(enter||restart){held.clear();pad.reset();lastPad=0}
     local=prediction()
+    if(newRoom)sync()
    }
    const now=performance.now()
    local.receive(msg.players.find(q=>q.id===id),msg.game.tick,now)

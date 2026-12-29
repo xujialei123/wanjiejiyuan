@@ -12,6 +12,7 @@ test('authority, capacity, ready, disconnect, resume, host change',()=>{
  assert.ok(e.error);assert.equal(a.state.players.length,4)
  assert.ok(!JSON.stringify(a.state).includes(b.identity.token))
  act(a,'start');assert.equal(a.state.stage,'lobby')
+ act(a,'walk',{x:137,y:550});act(a,'gate',{map:0})
  for(const w of [b,c,d])act(w,'ready')
  act(b,'start');assert.equal(b.state.stage,'lobby')
  act(a,'start');act(a,'keys',{keys:['d'],damage:1e6,hp:1})

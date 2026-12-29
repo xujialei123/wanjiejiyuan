@@ -1,0 +1,99 @@
+import {chromium} from 'playwright-core'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {mkdirSync,existsSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+const out=resolve(process.env.SHOTS||'logs/harbor'),online=process.argv.includes('--online')
+mkdirSync(out,{recursive:true})
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+let server,browser,phase='init',state,bag,loot=0,issues=[]
+try{
+ let url=pathToFileURL(resolve('../万界纪元-私测入口.html')).href
+ if(!online){
+  server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0',WANJIE_SAVES:out+'/saves'},windowsHide:true})
+  url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)
+ }
+ const executablePath=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
+ browser=await chromium.launch({executablePath,headless:true})
+ const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
+ p.setDefaultTimeout(online?20000:8000)
+ p.on('pageerror',e=>{issues.push(e.name);if(!online)console.log(e.message)})
+ p.on('websocket',w=>w.on('framereceived',({payload})=>{
+  const m=JSON.parse(payload)
+  if(m.type==='state')state=m
+  if(m.type==='bag')bag=m.bag
+  if(m.type==='drop')loot++
+ }))
+ await p.goto(url);if(online)await p.click('a')
+ await p.waitForSelector('#net.online')
+ const shot=n=>p.screenshot({path:out+'/'+n+'.png'})
+ const tap=s=>p.locator(s).first().tap()
+ const op=k=>tap('[data-op="'+k+'"]')
+ const wait=async(f,ms=4700)=>{const end=Date.now()+ms;while(!f()){if(Date.now()>end)throw Error(String(f));await sleep(20)}}
+
+ const snap=async n=>{await sleep(330);await shot(n)}
+ phase='fullscreen'
+ await tap('#full');await sleep(280)
+ const full=()=>p.evaluate(()=>!!document.fullscreenElement)
+ if(await full()){await tap('#full');await sleep(300);assert.equal(await full(),false);console.log('native fullscreen toggle OK')}
+ else{await tap('#install button');console.log('fallback OK')}
+ await tap('#go');await tap('#tech');await tap('#create');await p.waitForSelector('#port');await sleep(900)
+ await snap('port')
+ phase='tasks'
+ await tap('#npc0');await p.waitForSelector('#take0');await snap('navigator');await tap('#take0');await wait(()=>bag.journal.active[0]===0)
+ await tap('#dismiss');await tap('#tasks');await snap('book');await tap('#dismiss')
+ async function battle(n,trial=false){
+  phase='battle '+n
+  await tap('#start');await wait(()=>state.stage==='fight');await sleep(370);await shot(n)
+  const keys=new Set()
+  let boss=false,warning=false,drop=false
+  const t0=Date.now()
+  while(state.stage==='fight'&&Date.now()-t0<55000){
+   const me=state.players[0],g=state.game,m=g.mobs.filter(x=>x.hp>0).sort((a,b)=>Math.abs(a.x-me.x)-Math.abs(b.x-me.x))[0]
+   const next=new Set()
+   if(m){
+    const dx=m.x-me.x,dz=m.z-me.z
+    if(dx*me.face<0||Math.abs(dx)>240)next.add(dx>0?'d':'a')
+    if(Math.abs(dz)>14)next.add(dz>0?'s':'w')
+    if(trial&&!g.proved)next.add('x')
+    else if(Math.abs(dx)<420&&Math.abs(dz)<42)for(const k of ['v','l','k','j'])next.add(k)
+    if(g.hazards.some(q=>q.ttl<=19&&q.ttl>12)||m.warn?.t<=16&&m.warn.t>10)next.add('Space')
+    if(!boss&&m.kind==='gate'){boss=true;await shot(n+'-boss')}
+    if(!warning&&g.hazards.length){warning=true;await shot(n+'-warn')}
+   }
+   for(const k of [...keys])if(!next.has(k)){keys.delete(k);await p.keyboard.up(k)}
+   for(const k of next)if(!keys.has(k)){keys.add(k);await p.keyboard.down(k)}
+   await sleep(47)
+  }
+  for(const k of keys)await p.keyboard.up(k)
+  console.log(n,state.stage,boss,warning,issues)
+  assert.equal(state.stage,'won')
+  await tap('#town');await p.waitForSelector('#port')
+ }
+ await tap('#gate0');await p.waitForSelector('#start');await snap('gate')
+ await battle('old')
+ phase='claim'
+ await tap('#npc0');await tap('#claim0');await wait(()=>bag.journal.done.includes(0));await tap('#take1');await wait(()=>bag.journal.active[1]===0);await tap('#dismiss')
+ phase='trial'
+ await tap('#npc2');await p.waitForSelector('#exam_cannon');await snap('mentor');await tap('#exam_cannon');await p.waitForSelector('#start');await snap('oath')
+ await battle('exam',true)
+ assert.ok(bag.journal.proof.includes('cannon'))
+ await tap('#npc2');await tap('#prize_cannon');await wait(()=>bag.items.at(-1)?.relic==='cannon');await tap('#dismiss')
+ await tap('#gearBag');await op('wear');await wait(()=>bag.worn[0]===bag.items.at(-1).uid);await snap('relic');await op('close')
+ phase='areas'
+ await tap('#regions');await snap('regions');await tap('#area1');await p.waitForSelector('#gate2');await snap('camp');await tap('#gate2');await p.waitForSelector('#start')
+ await battle('campfight')
+ assert.equal(bag.journal.active[1],1)
+ assert.ok(bag.items.some(x=>x.lineage==='tech'&&x.slot===7))
+ if(!online)for(let k=3;k<=7;k++){
+  if(k%2===0){await tap('#regions');await tap('#area'+(k/2));await p.waitForSelector('#gate'+k);await snap('area'+k)}
+  await tap('#gate'+k);await p.waitForSelector('#start');await battle('map'+k)
+ }
+ await tap('#leave');await p.waitForSelector('#go');bag=null
+ await p.reload();await p.waitForSelector('#net.online');await tap('#go');await tap('#create');await p.waitForSelector('#port')
+ assert.ok(bag.journal.proof.includes('cannon'));assert.equal(bag.journal.active[1],1);assert.equal(state.players[0].gear.relic,'cannon')
+ await tap('#leave');assert.deepEqual(issues,[]);console.log('PASS quests trial relic reload')
+}catch(e){console.error('failure',phase,online?e.name:e);process.exitCode=1}
+finally{await browser?.close();server?.kill()}

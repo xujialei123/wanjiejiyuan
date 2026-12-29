@@ -14,12 +14,12 @@ function log(...args){
  console.log(line);appendFileSync('logs/game.log',line+'\n')
 }
 process.on('uncaughtExceptionMonitor',e=>appendFileSync('logs/error.log',String(e.stack)+'\n'))
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'}
+const types={'.webmanifest':'application/manifest+json','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'}
 const http=createServer((req,res)=>{
  const path=req.url.split('?')[0]
- if(path==='/health')return res.end('wanjie-0.4.0')
+ if(path==='/health')return res.end('wanjie-0.5.0')
  if(origin&&path==='/admit')return admit(req,res)
- if(!permitted(req)){
+ if(!['/client/game.webmanifest','/client/media/app192.png','/client/media/app512.png'].includes(path)&&!permitted(req)){
   if(path==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(login)}
   res.writeHead(401);return res.end()
  }

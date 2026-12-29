@@ -1,3 +1,4 @@
+import {heirlooms} from '../config/realms.js'
 import {affixes,capacity,costs,sets,slots,totals,weapons,weights} from '../config/armory.js'
 export function generate(bag,job,source='boss',random=Math.random,template){
  let n=random()*100
@@ -42,7 +43,15 @@ export function drop(p,b,kind,map,random=Math.random){
  const dust=(boss?5:elite?2:1)+(map===1?1:0)
  b.last.dust+=dust;b.dust+=dust
  if(!boss&&random()>=(elite?.72:.24))return
+ // Regional bosses can roll one of the job's two heirlooms.
+ const special=boss&&map>=2&&map<=7
+ const slot=map%2?8:7
+ const unique=special&&(!b.items.some(x=>x.lineage&&x.slot===slot)||random()<.28)
  const x=generate(b,p.job,boss?'boss':elite?'elite':'common',random)
+ if(unique){
+  const tier=Math.max(4,x.tier),name=heirlooms[p.job][0]
+  Object.assign(x,{lineage:p.job,name:name+(slot===7?'·项链':'·戒指'),slot,tier,atk:3+Math.floor(tier/2),life:13+tier,lock:true})
+ }
  if(!deposit(b,x)){b.last.recycled++;return}
  return x
 }
@@ -78,7 +87,7 @@ export function change(b,job,op,uid,index){
   const prop=op==='reforge'?'set':op
   if(x[prop]===index)fail('已具备该属性')
   x[prop]=index
-  if(prop==='set')x.name=sets[index].name+'·'+(x.slot===0?weapons[job]:slots[x.slot])
+  if(prop==='set'&&!x.relic&&!x.lineage)x.name=sets[index].name+'·'+(x.slot===0?weapons[job]:slots[x.slot])
  }
  b.dust-=costs[op]
 }

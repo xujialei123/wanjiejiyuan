@@ -2,7 +2,7 @@ import {jobs} from './game.js'
 export function rating(job,g){
  const hp=jobs[job].hp+(g?.life||0)
  if(!g)return 700+hp
- return Math.round(700+hp+g.atk*13+(g.haste||0)*9+(g.poise||0)*4+(g.star||0)*5+(g.classMod?90:0)+(g.sets||[]).reduce((s,n)=>s+Math.min(3,Math.floor(n/2))*55,0))
+ return Math.round((g.heir===2?130:0)+700+hp+g.atk*13+(g.haste||0)*9+(g.poise||0)*4+(g.star||0)*5+(g.classMod?90:0)+(g.sets||[]).reduce((s,n)=>s+Math.min(3,Math.floor(n/2))*55,0))
 }
 export const slots=['武器','头盔','上衣','下装','肩甲','手套','鞋子','项链','戒指Ⅰ','戒指Ⅱ','特殊Ⅰ','特殊Ⅱ']
 export const qualities=['普通','优秀','稀有','精良','史诗','传说','神话','远古']
@@ -33,6 +33,8 @@ export function totals(bag){
   if(!x)continue
   for(const [key,n] of Object.entries(value(x)))out[key]+=n
   if(x.set>=0)out.sets[x.set]++
+  if(x.relic)out.relic=x.relic
+  if(x.lineage)out.heir=(out.heir||0)+1
   if(x.slot===0){out.classMod=true;out.quality=x.tier}
  }
  if(out.sets[1]>=2)out.haste+=12

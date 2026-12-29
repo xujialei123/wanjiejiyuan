@@ -4,7 +4,7 @@ const port=process.env.PORT||18627
 const url='http://127.0.0.1:'+port
 const lan=process.argv.includes('--lan')
 async function ready(){
- try{return await (await fetch(url+'/health',{signal:AbortSignal.timeout(600)})).text()==='wanjie-0.4.0'}catch{return false}
+ try{return await (await fetch(url+'/health',{signal:AbortSignal.timeout(600)})).text()==='wanjie-0.5.0'}catch{return false}
 }
 async function run(){
  if(!await ready()){

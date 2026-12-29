@@ -1,3 +1,4 @@
+import {realmWave,erupt,resolveHazard} from './realm.js'
 import {follow} from './companions.js'
 import {practice,targets} from './practice.js'
 import {stages} from '../config/game.js'
@@ -15,8 +16,9 @@ export class Dungeon {
   if(training){this.mobs=targets();for(const p of players)p.star=100}
  }
  next(n){
-  this.wave=n;this.bolts=[]
-  this.mobs=this.pattern[n].map((e,i)=>enemy(e,i,this.players.length))
+  this.wave=n;this.bolts=[];this.hazards=[]
+  this.mobs=this.pattern[n%this.pattern.length].map((e,i)=>enemy(e,i,this.players.length))
+  if(this.map>=2)realmWave(this)
   if(this.map===1)for(const m of this.mobs){
    m.forge=true
    if(m.kind==='gate'){m.hp=m.max=Math.round(m.max*1.29);m.blast=71}
@@ -41,21 +43,9 @@ export class Dungeon {
   }
   if(this.training)return practice(this)
   const king=this.mobs.find(m=>m.blast&&m.hp)
-  if(king&&live.length&&--king.blast<=0){
-   const z=live[this.tick%live.length].z
-   this.hazards.push({z,ttl:57})
-   if(king.phase===2)this.hazards.push({z:z<0?73:-73,ttl:78})
-   king.blast=king.phase===2?123:175
-  }
-  this.hazards=this.hazards.filter(a=>{
-   if(--a.ttl>0)return true
-   this.emit('lava',{x:0,z:a.z,face:1},0)
-   for(const p of live)if(p.h<73&&!p.safe&&!p.block&&Math.abs(p.z-a.z)<38){
-    const n=Math.max(0,32-p.ward);p.ward=Math.max(0,p.ward-32)
-    if(n){p.hp=Math.max(0,p.hp-n);p.flash=10;this.emit('hurt',p,n,p.id)}
-   }
-   return false
-  })
+  if(!king)this.hazards.length=0
+  if(king&&live.length&&--king.blast<=0)erupt(this,king,live)
+  this.hazards=this.hazards.filter(a=>resolveHazard(this,a,live))
   for(const m of this.mobs){
    if(!m.hp&&!m.counted){m.counted=true;this.defeated.push(m.kind);this.drops.push(m)}
    think(this,m,live.filter(p=>p.hp>0))
@@ -64,7 +54,11 @@ export class Dungeon {
   else if(this.mobs.every(m=>m.hp<=0)){
    if(!this.wait)this.wait=66
    if(!--this.wait){
-    if(this.wave+1<this.pattern.length)this.next(this.wave+1)
+    if(this.map===9){
+     if(this.wave%3===2)for(const p of live)p.hp=Math.min(p.max,p.hp+Math.round(.25*p.max))
+     this.next(this.wave+1)
+    }else if(this.map===8&&!this.proved)this.result='lost'
+    else if(this.wave+1<this.pattern.length)this.next(this.wave+1)
     else {
      this.result='won'
      for(const p of this.players)p.reward=loot(p)
@@ -73,6 +67,6 @@ export class Dungeon {
   }
  }
  snapshot(){
-  return {map:this.map,hazards:this.hazards,training:this.training,tick:this.tick,wave:this.wave,units:this.units,mobs:this.mobs,bolts:this.bolts,events:this.events.splice(0)}
+  return {proved:this.proved,theme:this.theme,map:this.map,hazards:this.hazards,training:this.training,tick:this.tick,wave:this.wave,units:this.units,mobs:this.mobs,bolts:this.bolts,events:this.events.splice(0)}
  }
 }

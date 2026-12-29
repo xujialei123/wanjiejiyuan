@@ -7,12 +7,13 @@ const companions={
 export function aid(g,p,heal,shield,field){
  for(const ally of g.players||[p]){
   if(ally.hp<=0||Math.abs(ally.x-(field||p).x)>340||Math.abs(ally.z-(field||p).z)>155)continue
-  const n=Math.round(heal*(p.route==='priest'?1.4:1))
+  const relic=p.route==='priest'&&p.gear?.relic==='priest'
+  const n=Math.round(heal*(p.route==='priest'?1.4:1)*(relic?1.4:1))
   const gain=Math.min(ally.max-ally.hp,n)
   ally.hp+=gain
-  const ward=shield+(p.gear?.classMod&&p.job==='saint'?n-gain:0)
+  const ward=shield+(heal&&p.job==='saint'&&p.gear?.heir===2?12:0)+(p.gear?.classMod&&p.job==='saint'?n-gain:0)
   ally.ward=Math.min(160,(ally.ward||0)+ward)
-  if(field){ally.stun=0;ally.knock=0;ally.blessing=86}
+  if(field){ally.stun=0;ally.knock=0;ally.blessing=relic?142:86}
   if(gain||ward)g.emit('aid',ally,gain||ward,ally.id,{shield:!gain})
  }
 }

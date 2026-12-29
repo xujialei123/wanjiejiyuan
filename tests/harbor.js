@@ -34,7 +34,7 @@ try{
  const wait=async(f,ms=4700)=>{const end=Date.now()+ms;while(!f()){if(Date.now()>end)throw Error(String(f));await sleep(20)}}
  phase='lobby'
  await tap('#go');await tap('#tech');await tap('#create');await p.waitForSelector('#port');await sleep(700)
- await tap('#port');await sleep(400);await shot('town')
+ await p.locator('#port').tap({position:{x:200,y:301}});await sleep(400);await shot('town')
  phase='bag'
  await tap('#gearBag');await p.waitForSelector('#forge[open]');await shot('bag')
  assert.equal(await p.locator('.gearSlots button').count(),12)
@@ -49,7 +49,7 @@ try{
  await op('close')
  await p.setViewportSize({width:844,height:390})
  phase='forge'
- await tap('#map1');await wait(()=>state.map===1)
+ await tap('#gate1');await wait(()=>state.map===1)
  await tap('#start');await p.waitForSelector('#stick');await sleep(420)
  await shot('forge')
  const keys=new Set()

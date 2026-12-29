@@ -70,7 +70,7 @@ try{
   console.log(route,me().damage)
  }
  await sleep(480);await tap('#leavePad')
- await desktop.click('#go');await desktop.click('#create');await desktop.waitForSelector('#start')
+ await desktop.click('#go');await desktop.click('#create');await desktop.click('#gate0');await desktop.waitForSelector('#start')
  await phone.setViewportSize({width:375,height:667})
  await tap('#join');await phone.fill('#code',desktop.s.code);await shot('join')
  await tap('#enter');await tap('#ready');await shot('team')

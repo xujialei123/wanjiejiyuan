@@ -1,3 +1,4 @@
+import {instruction} from '../../core/realm.js'
 import {stages,branches,finisher,jobs,skills,monsters,routes,barSkills} from '/config/game.js'
 export function text(c,s,x,y,n=16,color='#fff',align='center',family='Microsoft YaHei'){
  c.save();c.fillStyle=color;c.textAlign=align;c.font='bold '+n+'px '+family
@@ -38,7 +39,7 @@ export function hud(c,s,p){
   text(c,(routes[p.route]?.passive||'按数字键试用转职')+'　　 总伤害 '+p.damage+'　　 最高连击 '+p.best,640,100,14,'#9bfbf2')
  }else{
   text(c,stages[g.map||0].name+'　/　0'+(g.wave+1)+'　',1254,46,21,gold,'right','KaiTi')
-  text(c,boss?g.map?'避开熔岩喷发':'击败星门守卫':'消灭守军   '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length,1234,75,16,'white','right')
+  text(c,g.map===8?instruction(g,p):boss?stages[g.map].tip:'消灭守军   '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length,1234,75,16,'white','right')
  }
  if(p.hits>1){
   text(c,p.hits+'  HIT',1234,153,34,gold,'right','Georgia')

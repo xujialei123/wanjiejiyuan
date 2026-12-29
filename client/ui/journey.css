@@ -1,0 +1,90 @@
+body.touch{height:100dvh}
+@media (orientation:landscape) and (min-aspect-ratio: 18/9){
+ .touch:has([data-scene=lobby]){background:linear-gradient(90deg,#081730ac,#050d1e,#081730ac),url(../media/vista.webp?v=021) center/cover}
+ .touch:has([data-scene=home]){background:linear-gradient(90deg,#081730ba,#050d1e,#081730ba),url(../media/cover.webp?v=021) center/cover}
+ .touch main:not([data-scene=fight]){box-shadow:0 0 42px #050d1e}
+}
+@media (orientation:landscape) and (max-width:870px){
+ .touch #pad .switches{top:calc(var(--top) + 42px)}
+}
+#tools #full{width:auto;border-radius:26px;padding:0 16px;font:bold 17px sans-serif}
+#battleScreen{display:none}
+[data-scene=fight]~#battleScreen{display:block;position:fixed;right:var(--right,18px);top:var(--top,10px);font-size:13px;border-radius:6px;min-height:34px;padding:0 8px;touch-action:manipulation}
+body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.72}
+.touch #pad #leavePad{right:calc(var(--right) + 56px);width:45px}
+.touch #pad .objective{right:calc(var(--right) + 106px)}
+#install,#journey{padding:0;background:linear-gradient(125deg,#152f4c,#09172d 77%);color:#e8f3ff;border:1px solid #e6c286b0;box-shadow:0 15px 52px #000b;width:min(680px,92vw);max-height:90dvh;touch-action:pan-y}
+#install{width:min(450px,90vw);padding:14px 22px;line-height:1.55}
+#install::backdrop,#journey::backdrop{background:#010a1abd}
+#journey[open]{display:flex;flex-direction:column}
+#journey header,#journey footer{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:#061329ab;color:#ffdd96;gap:8px}
+#journey header strong{font:700 23px KaiTi,serif}
+#journey footer{font:13px sans-serif;color:#c5dafa}
+#journey button,#install button{border-radius:3px;letter-spacing:0;font:600 15px sans-serif;min-height:38px;white-space:nowrap;margin:2px 0;padding:7px 14px;touch-action:manipulation}
+#journey section{overflow-y:auto;padding:14px 20px;line-height:1.55;touch-action:pan-y;overscroll-behavior:contain}
+#journey article{padding:10px 0;border-top:1px solid #b5c8de42;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#journey article>div+div{display:grid}
+#journey p,#journey h4{margin:6px 0}
+#journey small,#journey b,#journey h3{color:#ffdc95}
+#journey .speaker{display:flex;align-items:center;background:linear-gradient(90deg,#284565,transparent);padding-right:10px;margin-bottom:12px}
+.speaker i{display:block;flex:0 0 128px;height:128px;background:url(../media/residents.webp?v=040) 0 0 /200% auto}
+.islands{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#journey .islands button{color:white;text-shadow:0 2px 3px #000;text-align:left;background-size:cover;background-position:center 15%;padding:16px 14px;border:1px solid var(--hue);font-size:13px}
+.islands strong{display:block;font:bold 26px KaiTi,serif;margin:7px 0;color:var(--hue)}
+.gateView{text-align:center}
+.gateView h3{font:bold 28px KaiTi;margin:9px 0}
+#journey .gateView button{min-width:184px;margin-top:8px}
+.street{position:absolute;inset:0}
+.harbor button.place{position:absolute;transform:translateX(-50%);top:37%;height:31%;width:12%;border:none;background:none;box-shadow:none;padding:0;display:flex;align-items:start;justify-content:center;letter-spacing:0}
+.harbor button.door{width:17%;top:26%;height:44%}
+.harbor .place span{padding:6px 11px;background:linear-gradient(90deg,#081a2cae,#091832ed,#081a2cae);border-block:1px solid #ecd49f9e;white-space:nowrap;color:#fff4d0;font:bold 20px KaiTi,serif;text-shadow:0 1px 3px #000}
+.harbor .door span{font-size:25px;padding:9px 20px;color:#ffdc8d;border:1px solid #ffd47c;box-shadow:0 3px 14px #0e152888}
+.harbor .place:hover span{background:#3e341e;color:#ffe9ad}
+.harbor .portActions{bottom:22px;right:25px}
+.harbor .walkTip{bottom:23px}
+.harbor .crewList{width:293px;padding:8px 14px}
+.harbor .location{padding:9px 16px}
+.harbor .location h2{font-size:25px}
+@media (orientation:landscape){
+ .touch #tools #full{font-size:23px;padding:0 18px}
+ .touch .portActions button{font-size:22px;padding:17px}
+ .touch .harbor .place span{font-size:23px}
+ .touch .harbor .door span{font-size:26px}
+ .touch .harbor .walkTip{font-size:16px}
+ .touch .harbor .location{font-size:19px}
+ .touch .harbor .crew{font-size:18px}
+}
+@media(max-height:500px){
+ #journey header,#journey footer{padding:5px 13px}
+ #journey section{padding:9px 15px;font-size:14px}
+ #journey header strong{font-size:20px}
+ #journey .islands button{padding:7px 12px}
+ .islands strong{font-size:21px;margin:2px 0}
+ .speaker i{height:94px;flex-basis:94px}
+ .gateView h3{font-size:22px;margin:3px}
+ #journey footer{font-size:12px}
+}
+@media(orientation:portrait){
+ .touch .street{position:relative;inset:auto;margin-top:calc(68px + var(--top));width:100%;aspect-ratio:16/9}
+ .touch .street #port{margin:0}
+ .touch .harbor .place span{font:bold 11px sans-serif;padding:4px 1px}
+ .touch .harbor button.place{width:13%;top:30%;height:39%}
+ .touch .harbor button.door{width:20%;top:22%;height:49%}
+ .touch .harbor .door span{font-size:13px;padding:5px}
+ .touch .harbor .portActions{grid-template-columns:repeat(2,1fr)}
+ .touch .harbor .portActions button:last-child{grid-column:auto}
+ .touch .harbor .location{top:var(--top)}
+ .touch #tools #full{font-size:14px;padding:0 9px}
+ #journey section{font-size:14px;padding:9px 13px}
+ #journey header strong{font-size:19px}
+ #journey .islands button{padding:10px}
+ .islands{grid-template-columns:1fr}
+ .speaker i{flex-basis:85px;height:85px}
+ .touch #pad .objective{max-width:23%;padding:2px}
+ .touch #pad .readout{width:40%}
+ .touch #pad .switches button{padding:0 6px}
+}
+@media(max-height:345px) and (orientation:landscape){
+  .touch [data-scene=fight] #field{object-fit:cover;object-position:center 63%}
+ .touch #pad .touchHelp{font-size:10px;max-width:34%;bottom:4px}
+}

@@ -1,0 +1,108 @@
+import {branches,routes,skills,stages} from '/config/game.js'
+import {heirlooms,towns,quests,residents,relics,regionFor,npcX,gateX} from '/config/realms.js'
+import {inventory} from './armory.js'
+const pane=document.createElement('dialog')
+pane.id='journey'
+document.body.append(pane)
+let context,tab,member=-1
+const btn=(id,label,primary=false)=>'<button id="'+id+'" class="'+(primary?'primary':'')+'">'+label+'</button>'
+export const dismiss=()=>{pane.close();tab='';member=-1}
+export function showJourney(which,n=-1){
+ tab=which;member=n
+ repaint()
+}
+export function visit(state,id,send,walk,refresh){
+ const me=state.players.find(p=>p.id===id)
+ context={state,me,send,walk,refresh,host:state.host===id}
+ if(state.gate)showJourney('gate')
+ else if(tab==='gate')dismiss()
+ else if(pane.open)repaint()
+}
+export function journeyError(text){
+ if(!pane.open)return false
+ pane.querySelector('footer').textContent=text;return true
+}
+export function journalUpdate(){
+ if(document.querySelector('#port'))context?.refresh()
+ if(pane.open)repaint()
+}
+export function marker(j,n){
+ if(!j)return ''
+ if(n===2&&j.claims.length)return '◆ '
+ const related=quests.flatMap((q,i)=>q.npc===n&&visible(j,q,i)?[i]:[])
+ return related.some(i=>j.active[i]>=quests[i].goal)?'◆ ':related.some(i=>j.active[i]==null)?'！':''
+}
+const visible=(j,q,i)=>!j.done.includes(i)&&(q.prev<0||j.done.includes(q.prev))
+function repaint(){
+ const {state,me,send,walk,host}=context
+ const j=inventory()?.journal
+ if(!j)return
+ let title='',html='',help='点击返回继续探索',n=member
+ const npc=tab==='npc',area=state.area,offset=pane.querySelector('section')?.scrollTop||0
+ if(tab==='gate'){
+  const stage=stages[state.map],exam=state.exam
+  title=stage.name
+  const ready=state.players.filter(q=>q.online&&(q.id===state.host||q.ready)).length
+  html='<div class="gateView"><small>'+towns[area].region+'　/　副本入口</small><h3>'+stage.boss+'</h3><p>'+stage.tip+'</p>'+
+   (exam?'<p>'+routes[exam].name+'　·　第一波内'+relics[exam][2]+'<br>试用技能　'+skills[routes[exam].skill].name+'　/　'+routes[exam].tip+'</p>':'')+
+   '<p>'+(state.map===9?'无尽试炼 · 最高 '+j.best+' 波':'共 '+stage.waves.length+' 波　·　首领必掉装备')+'</p>'+
+   (state.map>=2&&state.map<=7?'<small>专属掉落　'+heirlooms[me.job][0]+'·'+(state.map%2?'戒指':'项链')+'</small>':'')+
+   '<p>就绪 '+ready+' / '+state.players.length+'　'+state.players.map(q=>q.name+(!q.online?' 离线':q.ready||q.id===state.host?' ✓':' …')).join('　')+'</p>'+
+   (host?btn('start','进入副本',true):btn('ready',me.ready?'取消准备':'准备就绪',true))+'</div>'
+  help=host?'队员就绪后可带领队伍进入':'等待队长带领队伍进入'
+ }else if(tab==='areas'){
+  title='界域航线'
+  html='<div class="islands">'+towns.map((t,i)=>'<button id="area'+i+'" '+(host?'':'disabled')+' style="--hue:'+t.tint+';background-image:linear-gradient(90deg,#06162aec,#06162a51),url(client/media/'+['harbor','frontier','grove','rift'][i]+'.webp?v=040)"><small>'+t.region+(i===area?'　·　当前':'')+'</small><strong>'+t.name+'</strong>'+t.gates.map(k=>stages[k].name).join('　')+'</button>').join('')+'</div>'
+  help=host?'选择城镇前往，到当地左右两侧寻找副本入口':'由队长选择城镇，队伍一起移动'
+ }else{
+  title=npc?residents[n][0]+' · '+residents[n][1]:'探索手记　'+j.done.length+' / '+quests.length
+  if(npc){
+   html='<div class="speaker"><i style="background-position:'+(n%2?100:0)+'% '+(n>1?100:0)+'%"></i><div>'+residents[n][2]+'<p>'+
+    (n===0?btn('travel','界域航线')+(area===3&&host?btn('abyss','无尽试炼',true):''):n===1?btn('smith','装备工坊',true):'')+'</p></div></div>'
+   if(n===2){
+    html+='<h4>转职试炼　·　单人</h4>'
+    if(!me.cleared)html+='<p>首次通关任意普通副本后，回星港找我。</p>'
+    else if(area!==0)html+='<p>转职试炼入口在星港，请先返回星港。</p>'
+    else if(!host||state.players.length>1)html+='<p>试炼需要独自完成，请单独创建房间。</p>'
+    for(const k of branches(me.job)){
+     const [item,perk,goal]=relics[k],known=j.routes.includes(k)
+     html+='<article><div><b>'+routes[k].name+(j.proof.includes(k)?'　✓ 已通过':'')+'</b><p>'+goal+'<br>专武 · '+item+'　'+perk+'</p></div><div>'+
+      (j.claims.includes(k)?btn('prize_'+k,'领取专武',true):'')+
+      (me.cleared&&area===0&&host&&state.players.length===1?btn('exam_'+k,'发起试炼',!known):'')+
+      (known?btn('path_'+k,me.route===k?'已转职':'切换路线'):'')+'</div></article>'
+    }
+    if(me.route)html+=btn('path_','恢复基础职业')
+   }
+  }
+  const lines=quests.map((q,i)=>{
+   if(npc&&q.npc!==n||!visible(j,q,i))return ''
+   const value=j.active[i],done=value>=q.goal
+   const target=q.map<0?'任意副本':towns[regionFor(q.map)].name+' · '+stages[q.map].name
+   const action=npc?done?btn('claim'+i,'领取奖励',true):value==null?btn('take'+i,'接受任务',true):'<small>进行中</small>':btn('track'+q.npc,done?'交给'+residents[q.npc][1]:'找'+residents[q.npc][1],done)
+   return '<article><div><b>'+(i<7?'主线':'支线')+'　'+q.title+'</b><p>'+q.story+'</p><small>'+target+'　'+(value??0)+' / '+q.goal+'　✦ '+q.dust+' 星砂</small></div>'+action+'</article>'
+  }).join('')
+  html+=lines||(!npc?'<p>已完成全部委托。</p>':'')
+  if(!npc)html+='<h4>已完成</h4><p>'+j.done.map(i=>quests[i].title).join('　')+'</p>'
+  help='◆ 可领奖　　！可接取　　无尽试炼在夜航堡找澜音'
+ }
+ pane.innerHTML='<header><strong>'+title+'</strong>'+btn('dismiss',tab==='gate'&&host?'离开入口':'返回')+'</header><section>'+html+'</section><footer>'+help+'</footer>'
+ if(!pane.open){pane.showModal();pane.querySelector('section').scrollTop=0}
+ else pane.querySelector('section').scrollTop=offset
+ pane.oncancel=e=>{e.preventDefault();pane.querySelector('#dismiss').click()}
+ pane.onclick=e=>{
+  const id=e.target.closest('button')?.id
+  if(!id)return
+  const i=+id.at(-1)
+  if(id==='dismiss'){
+   if(tab==='gate'&&host)send('cancelGate')
+   dismiss()
+  }else if(id==='travel')showJourney('areas')
+  else if(id==='smith'){dismiss();document.querySelector('#gearBag').click()}
+  else if(id.startsWith('area')){dismiss();send('area',{area:i})}
+  else if(id.startsWith('track')){dismiss();walk(npcX[i],()=>showJourney('npc',i))}
+  else if(id.startsWith('take')||id.startsWith('claim'))send('quest',{id:i,op:id.slice(0,-1)})
+  else if(id.startsWith('prize_'))send('redeem',{id:id.slice(6)})
+  else if(id.startsWith('exam_'))send('gate',{map:8,id:id.slice(5)})
+  else if(id==='abyss')send('gate',{map:9})
+ }
+}

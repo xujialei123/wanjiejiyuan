@@ -1,3 +1,6 @@
+import {dismiss,journeyError,journalUpdate} from './ui/journey.js'
+import {initScreen} from './ui/screen.js'
+import {realms} from '/config/realms.js'
 import {receiveWalker,setEmitter} from './ui/harbor.js'
 import {acceptBag,openBag,closeBag,bagError} from './ui/armory.js'
 import {guardGestures} from './ui/gestures.js'
@@ -28,7 +31,7 @@ function leaveFight(){
  if(state?.game?.training||confirm('退出当前试炼？本局进度将重置。'))send('leave')
 }
 const pad=controller(()=>{if(state?.stage==='fight'&&ws.readyState===1)sync()},(type,data)=>type==='exit'?leaveFight():send(type,data))
-if(!document.fullscreenEnabled)$('#full').hidden=true
+initScreen()
 document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
 addEventListener('orientationchange',release)
 function notify(s){clearTimeout(timer);$('#notice').textContent=s;timer=setTimeout(()=>$('#notice').textContent='',2600)}
@@ -57,19 +60,27 @@ function connect(){
   if(msg.type==='identity'){local=prediction();id=msg.id;sessionStorage.seat=msg.token;if(msg.save)localStorage['save_'+msg.job]=msg.save}
   if(msg.type==='walk')receiveWalker(msg)
   if(msg.type==='drop')events([{...msg,type:'loot',by:id,face:1,h:0}],id)
-  if(msg.type==='bag')acceptBag(msg.bag)
-  if(msg.type==='error'){solo=shopping=false;if(!bagError(msg.text))notify(msg.text)}
-  if(msg.type==='reset'){closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
+  if(msg.type==='bag'){acceptBag(msg.bag);journalUpdate()}
+  if(msg.type==='error'){solo=shopping=false;if(!bagError(msg.text)&&!journeyError(msg.text))notify(msg.text)}
+  if(msg.type==='reset'){dismiss();closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
   if(msg.type!=='state')return
   if(msg.stage==='lobby'||msg.map===1)loadArt('harbor')
+  if(msg.stage==='lobby'){
+   loadArt('residents')
+   if(msg.area)loadArt(realms[msg.area-1])
+  }
   if(msg.map===1)loadArt('inferno')
+  if(msg.map>=2&&(msg.gate||msg.stage==='fight')){
+   loadArt('wardens')
+   loadArt(realms[msg.map>=8?(msg.game?.theme||0)>>1:(msg.map-2)>>1])
+  }
   if(msg.players.some(p=>!['blade','mage'].includes(p.job)))loadArt('heroes')
   const enter=state?.stage!==msg.stage
   const restart=!enter&&msg.stage==='fight'&&msg.game.tick<state.game.tick
   state=msg
   if(msg.stage==='fight'){
    if(enter||restart){
-    closeBag();scene('fight');clearFx();resetPlayback();resetActors();held.clear();pad.reset();lastPad=0
+    dismiss();closeBag();scene('fight');clearFx();resetPlayback();resetActors();held.clear();pad.reset();lastPad=0
     local=prediction()
    }
    const now=performance.now()
@@ -95,18 +106,16 @@ document.addEventListener('click',event=>{
  tone('click')
  const name=$('#name')?.value??localStorage.explorer??''
  const code=$('#code')?.value.trim()||''
- if(btn==='full'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>notify('请用浏览器的全屏功能'));return}
  if(btn==='go'||btn==='join'){join=btn==='join';select(join,job,name,'')}
  if(Object.hasOwn(jobs,btn)){job=btn;select(join,job,name,code)}
  if(btn==='back')home()
  if(btn.startsWith('path_')){send('route',{id:btn.slice(5)||null});return}
- if(btn==='map0'||btn==='map1')send('map',{map:+btn.at(-1)})
  if(btn==='gearBag')openBag(state.players.find(q=>q.id===id),send)
- if(['create','enter','solo','practice','prepare'].includes(btn)){
+ if(['create','enter','practice','prepare'].includes(btn)){
   shopping=btn==='prepare'
   if(btn==='enter'&&!/^\d{6}$/.test(code))return notify('请输入六位房间号')
   localStorage.job=job;localStorage.explorer=name
-  solo=btn==='solo'||btn==='practice';send(btn==='enter'?'join':'create',{job,name,code,save:localStorage['save_'+job],training:btn==='practice'})
+  solo=btn==='practice';send(btn==='enter'?'join':'create',{job,name,code,save:localStorage['save_'+job],training:btn==='practice'})
  }
  if(['ready','start','leave','equip','town'].includes(btn))send(btn)
 })

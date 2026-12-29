@@ -108,9 +108,10 @@ export const monsters={
  gate:{name:'折光 · 星门守卫',hp:760,speed:2.1,reach:176,depth:65,wind:48,damage:38,poise:195}
 }
 export const waves=[[['wing',755,0],['shell',985,32],['prism',1170,-35]],[['gate',1320,0]]]
+import {places} from './realms.js'
 export const stages=[
  {name:'星门试炼',boss:monsters.gate.name,waves,tip:'击破守卫韧性，跳过震地。'},
- {name:'熔心铸场',boss:'烬王 · 熔心督铸者',waves:[[['shell',653,-28],['wing',787,48],['wing',928,-43]],[['prism',1060,-49],['shell',1220,33],['prism',1400,48]],[['gate',1450,0]]],tip:'熔岩封锁整条横道，及时换线或跳起。'}
+ {name:'熔心铸场',boss:'烬王 · 熔心督铸者',waves:[[['shell',653,-28],['wing',787,48],['wing',928,-43]],[['prism',1060,-49],['shell',1220,33],['prism',1400,48]],[['gate',1450,0]]],tip:'熔岩封锁整条横道，及时换线或跳起。'},...places
 ]
 export const drops=[
  {id:'edge',name:'晨星残片',atk:4,life:18,weight:62},

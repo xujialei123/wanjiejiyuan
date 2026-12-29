@@ -1,4 +1,5 @@
-import {finisher,jobs,routes,branches,barSkills,skills,monsters} from '/config/game.js'
+import {instruction} from '../../core/realm.js'
+import {stages,finisher,jobs,routes,branches,barSkills,skills,monsters} from '/config/game.js'
 const $=s=>document.querySelector(s)
 const icons={
  v:'M16 1 20 11 30 16 20 20 16 31 12 20 2 16 12 11Z M16 9 19 16 16 23 13 16Z M4 4 9 9 M23 23 28 28 M4 28 9 23 M23 9 28 4',
@@ -91,8 +92,8 @@ export function controller(sync,command){
   bars[0].style.width=100*p.hp/p.max+'%';bars[1].style.width=p.mp+'%'
   set($('.readout small'),[(p.hits>1?p.hits+' 连击':''),p.ward?'盾 '+p.ward:'',p.job==='tech'?'热 '+p.heat:'',p.fusion?'灵合':''].filter(Boolean).join('　'))
   set($('.team'),s.players.filter(q=>q.id!==id).map(q=>q.name+'　'+(q.online?Math.ceil(q.hp/q.max*100)+'%':'断开')).join('\n'))
-  set($('.objective'),g.training?'总伤害 '+p.damage:boss?(g.map?'烬王 ':'折光 ')+Math.ceil(100*boss.hp/boss.max)+'%  ·  '+(boss.break?'已破韧':'韧性 '+Math.ceil(boss.poise*100/monsters.gate.poise)+'%'):'守军 '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length)
-  set($('.touchHelp'),!p.hp?'已倒下，等待队友':p.riposte?'极限闪避 · 按普攻反击':g.training&&spec?spec.tip.replaceAll('X',skills[spec.skill].name):p.star===100?'星能已满 · 点亮起的 '+skills[finisher(p)].name:g.training?job.tip||(p.job==='blade'?'挑星 → 跳跃 → 空中普攻 → 坠星斩':'冰环冻结后，灼界引爆'):'避开红色区域，击破守卫韧性')
+  set($('.objective'),g.training?'总伤害 '+p.damage:boss?stages[g.map].boss.split(' ')[0]+' '+Math.ceil(100*boss.hp/boss.max)+'%  ·  '+(boss.break?'已破韧':'韧性 '+Math.ceil(boss.poise*100/monsters.gate.poise)+'%'):(g.map===9?'第 '+(g.wave+1)+' 波 ':stages[g.map].name+' ')+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length)
+  set($('.touchHelp'),!p.hp?'已倒下，等待队友':g.map===8?instruction(g,p):p.riposte?'极限闪避 · 按普攻反击':g.training&&spec?spec.tip.replaceAll('X',skills[spec.skill].name):p.star===100?'星能已满 · 点亮起的 '+skills[finisher(p)].name:g.training?job.tip||(p.job==='blade'?'挑星 → 跳跃 → 空中普攻 → 坠星斩':'冰环冻结后，灼界引爆'):stages[g.map].tip)
   actions.forEach((btn,i)=>{
    const s=skills[slots[i]]
    if(i===3&&btn.hidden!==!s)btn.hidden=!s

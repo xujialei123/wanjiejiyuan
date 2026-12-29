@@ -21,6 +21,16 @@ export function clipName(p){
  if(p.stun)return 'hurt'
  if(p.dash||p.dodge>34&&!p.cast)return ['blade','shade','tech','saint'].includes(p.job)?'dash':'blink'
  if(p.cast){
+  const id=p.cast.id
+  if(p.cast.ultimate&&p.job==='tech')return 'volley'
+  if(id==='judgment')return 'verdict'
+  if(id==='eagle')return 'weave'
+  if(id==='fox'||id==='pack')return 'invoke'
+  if(id==='execute')return 'detonate'
+  if(id==='shot'&&p.combo===2)return 'brace'
+  if(id==='hammer'&&p.combo===1)return 'scythe'
+  if(id==='fang'&&p.combo===1)return 'rend'
+  if((id==='sigil'||id==='spark')&&p.combo===1)return 'sweep'
   if(p.cast.id==='stab')return 'thrust'
   if(p.cast.id==='slash')return p.cast.air?'aerial':['cut','reverse','thrust'][p.combo]
   return skills[p.cast.id]?.clip||p.cast.id
@@ -35,6 +45,16 @@ export function pose(p,clock){
  if(clips[clip]){
   time=clip==='fall'?p.down||0:clip==='hurt'?13-p.stun:clip==='blink'||clip==='dash'?52-p.dodge:p.cast.t
   v=sample(clips[clip],time)
+  if(p.cast&&skills[p.cast.id]?.charge&&p.cast.t===skills[p.cast.id].hold){
+   const u=(p.cast.charge||0)/skills[p.cast.id].charge
+   v[0]-=5*u;v[1]+=6*u+sin(clock*.35);v[2]-=5*u;v[5]+=sin(clock*.72)*u*3
+  }
+  if(p.cast&&skills[p.cast.id]&&p.hp&&!p.stun){
+   const spec=skills[p.cast.id],t=p.cast.t
+   const impact=spec.frames.reduce((n,f)=>max(n,t>f&&t<f+8?sin(PI*(t-f)/8):0),0)
+   v[1]+=impact*3;v[2]+=impact*(p.job==='tech'?-6:4)
+   v[7]+=sin(t*.38)*3;v[9]+=sin(t*.27)*2
+  }
  }else if(clip==='run'){
   const swing=sin(cycle-.45)
   v=[2*run,7+4*sin(2*cycle),mage?16+3*run:29+4*run,-30+18*swing,28+9*run,
@@ -58,6 +78,10 @@ export function pose(p,clock){
   const load=Math.min(1,Math.max(0,-v[0]/12)),drive=Math.min(1,Math.max(0,v[0]/15))
   feet[0]=[-21-v[8]+14*drive,-10-5*drive,drive*27]
   feet[1]=[22+v[8]+8*drive,-10-9*load,-17*load]
+ }
+ if(p.walk&&p.cast&&!p.h&&!p.stun){
+  const u=min(.85,max(.12,1-Math.abs(v[0])/19))
+  feet=feet.map((f,i)=>blend(f,stride(phase+.5*i),u))
  }
  if(clip==='dash'){feet=[[-50,-24,48],[43,-12,-12]]}
  if(p.h>0&&p.hp){
@@ -85,9 +109,9 @@ export function skeleton(p,raw){
 // Blend only transitions. Active frames stay on the simulation clock.
 export function animate(p,clock,cache){
  const next=pose(p,clock)
- if(cache.last&&cache.last.clip!==next.clip){
+ if(cache.last&&(cache.last.clip!==next.clip||p.cast&&next.time<cache.last.time)){
   cache.from=cache.last;cache.at=clock
-  cache.duration=p.cast?2:p.stun?1:p.dash?2:4.5
+  cache.duration=p.cast?min(4,(skills[p.cast.id]?.frames[0]??6)*.57):p.stun?1:p.dash?2:6
  }
  if(cache.from){
   const t=min(1,max(0,(clock-cache.at+1)/cache.duration))
@@ -105,5 +129,9 @@ export function animate(p,clock,cache){
  cache.wind=(cache.wind??next.flow)+(next.flow-(cache.wind??next.flow))*(1-.76**dt)
  next.flow=cache.wind
  cache.last=next
- return skeleton(p,next)
+ const rig=skeleton(p,next)
+ const look=rig.pitch*.22-.05+sin(clock*.064)*.022
+ cache.gaze=(cache.gaze??look)+(look-(cache.gaze??look))*(1-.63**dt)
+ rig.gaze=cache.gaze
+ return rig
 }

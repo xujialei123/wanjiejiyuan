@@ -126,7 +126,7 @@ function body(c,r,p){
 }
 function head(c,r,img){
  const mage=r.mage
- c.save();c.translate(...r.neck);c.rotate(r.pitch*.24-.045+(r.clip==='hurt'?-.23:0))
+ c.save();c.translate(...r.neck);c.rotate((r.gaze??r.pitch*.24-.045)+(r.clip==='hurt'?-.23:0))
  // Original profile art is a rigid head attachment, in source-atlas coordinates.
  if(img.naturalWidth){
   if(heads[r.job]){

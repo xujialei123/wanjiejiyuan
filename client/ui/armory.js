@@ -1,3 +1,4 @@
+import {heirlooms,relics} from '/config/realms.js'
 import {art} from '../animation/actors.js'
 import {jobs,routes} from '/config/game.js'
 import {rating,slots,qualities,colors,affixes,sets,value,totals,equipped,classMods,gems,enchants,costs,capacity} from '/config/armory.js'
@@ -5,6 +6,7 @@ let bag,job,hero,selected,dispatch,filter=-1,view='all'
 const pane=document.createElement('dialog')
 pane.id='forge'
 document.body.append(pane)
+export const inventory=()=>bag
 export function closeBag(){pane.close()}
 export function acceptBag(data){
  bag=data
@@ -48,6 +50,8 @@ function paint(){
  const detail=!x?'<p>暂无符合条件的装备</p>':'<h3 style="color:'+colors[x.tier]+'">'+title(x)+'</h3><span>'+qualities[x.tier]+' · '+slots[x.slot]+'　'+(worn?'已穿戴':'对比 '+(current?title(current):'空槽'))+'</span>'+
  '<p class="gold">'+(worn?'卸下':'穿戴')+'后战力 '+signed(compare())+'</p>'+actions+'<div class="attributes">'+attr('攻击','atk','%')+attr('生命','life')+attr('冷却','haste','%')+attr('破韧','poise','%')+attr('星能','star')+'</div>'+
  '<p>固有　攻击 +'+x.atk+'% · 生命 +'+x.life+'<br>词条　'+(affixes[x.affix]?affixes[x.affix]+' '+x.roll:'旧版界器')+'<br>'+[gems[x.gem]||'未镶嵌',enchants[x.enchant]||'未附魔'].join('　')+'</p>'+
+ (x.lineage?'<p class="gold">'+jobs[job].name+'专属　'+(sum.heir||0)+' / 2<br>'+heirlooms[job][1]+'</p>':'')+
+ (x.relic?'<p class="gold">'+routes[x.relic].name+'专武 · '+(x.relic===hero.route?'已激活':'切至对应转职激活')+'<br>'+relics[x.relic][1]+'</p>':'')+
  (x.slot===0?'<p class="gold">'+classMods[job]+'</p>':'')+
  (x.set>=0?'<p class="bonuses">'+[2,4,6].map((n,i)=>'<span class="'+(sum.sets[x.set]>=n?'on':'')+'">'+n+' 件　'+sets[x.set][['two','four','six'][i]]+'</span>').join('')+'</p>':'')+
  '<div class="forgeBtns">'+btn('enhance','强化 · 3')+btn('roll','洗练 · 2')+'</div>'+
@@ -55,6 +59,7 @@ function paint(){
  pane.innerHTML='<header><strong>战力 '+power+'</strong><span>'+jobs[job].name+'</span><b>✧ 星砂 '+bag.dust+'</b>'+btn('close','返回')+'</header>'+
  '<div class="parts"><section><div class="profile"><canvas width="140" height="140"></canvas><div><strong>'+hero.name+'</strong><br>'+(routes[hero.route]?.name||jobs[job].name)+' · 生命 '+(jobs[job].hp+sum.life)+'<br><small>破韧 +'+sum.poise+'%　星能 +'+sum.star+'</small></div></div><h4>已装备 '+gear.filter(Boolean).length+' / 12</h4><div class="gearSlots">'+slots.map((s,i)=>'<button data-slot="'+i+'" class="'+(i===filter?'picked':'')+'"><small>'+s+'</small><span style="color:'+(gear[i]?colors[gear[i].tier]:'#7185a6')+'">'+(gear[i]?title(gear[i]):'空')+'</span></button>').join('')+'</div>'+
  '<p class="total">攻击 +'+sum.atk+'%　生命 +'+sum.life+'　冷却 −'+sum.haste+'%</p>'+
+ (sum.heir?'<p class="gold">'+heirlooms[job][0]+'　'+sum.heir+' / 2　'+(sum.heir===2?'已激活':'未激活')+'</p>':'')+
  '<p>'+sets.map((s,i)=>s.name+' '+sum.sets[i]).join('　')+'</p>'+
  '<div class="templates">'+[0,1,2].map(i=>'<div>方案 '+(i+1)+btn('store'+i,'保存')+(bag.presets[i]?btn('load'+i,'应用'):'')+'</div>').join('')+'</div></section>'+
  '<section><h4>包裹　'+bag.items.length+' / '+capacity+'　'+(slots[filter]||'全部部位')+'</h4>'+

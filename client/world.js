@@ -3,7 +3,8 @@ import {text,bar,hud} from './ui/hud.js'
 import {familiar} from './animation/familiars.js'
 import {glow,star} from './animation/astral.js'
 import {paintFx,tremor,setupFx} from './vfx.js'
-import {rules,monsters} from '/config/game.js'
+import {realms} from '/config/realms.js'
+import {rules,monsters,stages} from '/config/game.js'
 const c=document.querySelector('#field').getContext('2d',{alpha:false})
 const portrait=matchMedia('(orientation:portrait)')
 let camera=0,last=0,focus=null,quality=0,sample=0,slow=0,fast=0
@@ -47,7 +48,17 @@ export function render(s,id,time){
  if(art.vista.naturalWidth)c.drawImage(art.vista,-camera*.14,-90,1360,765)
  if(g.mobs.some(m=>m.phase===2)){c.fillStyle='#ba184d45';c.fillRect(0,0,1280,720)}
  c.save();c.translate(-Math.round(camera)+tremor(time),tremor(time,true))
- if(g.map===1&&art.harbor.naturalWidth){
+ const image=art[realms[g.theme>>1]]
+ if(g.map>=2&&image?.naturalWidth){
+  const half=image.naturalHeight/2
+  c.drawImage(image,0,g.theme%2*half+6,image.naturalWidth,half-12,-12,-180,rules.width+24,845)
+  c.fillStyle='#06102c22';c.fillRect(0,-10,rules.width,665)
+  if(g.map===8){c.fillStyle='#19234460';c.fillRect(0,-10,rules.width,665)}
+  if(!quality)for(let i=0;i<14;i++){
+   const h=(time*.035+i*132)%374
+   c.fillStyle=stages[g.map].color;c.fillRect(i*101+camera+Math.sin(h*.025)*32,455-h,4,3)
+  }
+ }else if(g.map===1&&art.harbor.naturalWidth){
   c.drawImage(art.harbor,0,630,1254,624,-12,-90,rules.width+24,785)
   for(let i=0;i<22;i++){
    const h=(time*.058+i*159)%347
@@ -56,6 +67,14 @@ export function render(s,id,time){
  }else floor()
  setupFx(c,s.players,p,camera,quality>0)
  for(const a of g.hazards||[]){
+  if(a.total){
+   const stage=stages[g.map],k=1-a.ttl/a.total,x=a.x-a.rx,y=a.z+480-a.rz
+   c.fillStyle='#53032d93';c.fillRect(x,y,2*a.rx,2*a.rz)
+   c.strokeStyle=stage.color;c.lineWidth=3;c.strokeRect(x,y,2*a.rx,2*a.rz)
+   c.fillStyle=stage.color+'88';c.fillRect(x,y+2*a.rz*(1-k),2*a.rx,2*a.rz*k)
+   text(c,stage.hazard+' '+(a.ttl/60).toFixed(1),Math.max(camera+100,Math.min(camera+1180,a.x)),y+a.rz,20,'#fff')
+   continue
+  }
   c.fillStyle='#fe271079';c.fillRect(0,442+a.z,rules.width,76)
   c.fillStyle='#ffc45d';c.fillRect(0,442+a.z,rules.width,3);c.fillRect(0,516+a.z,rules.width,3)
   text(c,'熔岩喷发  ·  换线或跳起    '+(a.ttl/60).toFixed(1),camera+640,486+a.z,24,'#fff6bb')

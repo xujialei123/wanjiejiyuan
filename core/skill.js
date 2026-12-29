@@ -1,3 +1,4 @@
+import {oath} from './realm.js'
 import {deploy} from './companions.js'
 import {jobs,finisher,barSkills,skills,rules} from '../config/game.js'
 import {limit} from './character.js'
@@ -11,7 +12,7 @@ export function strike(g,p,m,s,scale=1){
  const marks=m.seals?.[p.id]||0
  if(s.mark){m.seals??={};m.seals[p.id]=Math.min(5,marks+1)}
  const pop=s.detonate&&marks>0
- if(pop){delete m.seals[p.id];scale*=1+marks*.24;g.emit('破印',m,0,p.id)}
+ if(pop){delete m.seals[p.id];scale*=1+marks*(kit?.heir===2?.36:.24);g.emit('破印',m,0,p.id)}
  if(p.route==='nightblade'&&p.face===m.face)scale*=1.4
  if(p.blessing)scale*=1.15
  if(sets[0]>=2&&s.cost)scale*=1.1
@@ -23,7 +24,22 @@ export function strike(g,p,m,s,scale=1){
   if(p.route==='ruin')p.mp=Math.min(100,p.mp+18)
  }
  if(p.route==='orbit'&&s.bolt)p.cd[3]=Math.max(0,p.cd[3]-32)
+ if(kit?.heir===2){
+  if(p.job==='blade'&&(p.h>0||p.combo===2&&!s.cost&&!s.ultimate)||p.job==='soul'&&s.assist)scale*=1.25
+  if(p.job==='mage'&&(s.freeze||s.burn))scale*=1.2
+ }
+ const relic=kit?.relic
+ if(relic&&relic===p.route){
+  if(relic==='twin'&&p.hits>=3||relic==='guard'&&p.ward)scale*=1.3
+  if(relic==='heavy'&&s.charge||relic==='trapper'&&marks&&s===skills.quarrel)scale*=1.4
+  if(relic==='ruin'&&react)scale*=1.5
+  if(relic==='orbit'&&s.bolt)p.cd[3]=Math.max(0,p.cd[3]-38)
+  if(relic==='flock'&&s.assist||relic==='cannon'&&s.vent&&p.vent>=30)scale*=1.45
+  if(relic==='union'&&p.fusion||relic==='nightblade'&&p.face===m.face)scale*=1.35
+  if(relic==='legion'&&s.assist)p.ward=Math.min(160,p.ward+6)
+ }
  p.hits=(p.hits||0)+1;p.comboWindow=80;p.best=Math.max(p.best||0,p.hits)
+ oath(g,p,s,true,react,pop)
  const dmg=Math.round(s.power*scale*p.atk*(react?1.85:1)*(m.break?1.45:1)*(s===skills.slash?1+.13*p.combo:1))
  p.damage+=Math.min(m.hp,dmg)
  m.hp=Math.max(0,m.hp-dmg)
@@ -90,7 +106,7 @@ export function playSkill(g,p,keys){
   else if(counter){p.face=Math.sign(p.mark-p.x)||p.face;p.riposte=0;p.safe=Math.max(15,p.safe)}
   else p.cd[i]=Math.ceil(s.cd/speed*(1-(p.gear?.haste||0)/100))
   p.buffer=null;p.mp-=price(s)
-  if(s.heat)p.heat=Math.min(100,p.heat+s.heat)
+  if(s.heat)p.heat=Math.min(100,p.heat+s.heat+(p.gear?.heir===2?8:0))
   if(s.vent){p.vent=p.heat;p.heat=0}
   p.cast={id,t:0,hit:false,air,speed,charge:0,ultimate:!!s.ultimate}
  }
@@ -113,7 +129,7 @@ export function playSkill(g,p,keys){
  const index=s.frames.findIndex(frame=>prev<frame&&frame<=a.t)
  if(index>=0){
   g.emit(a.id,p,index,p.id,{combo:p.combo,route:p.route,charge:a.charge})
-  if(index===0)deploy(g,p,s)
+  if(index===0){deploy(g,p,s);oath(g,p,s)}
   const segment=s===skills.storm&&index===1||s.elements&&index===0?{...s,freeze:65,burn:false}:s
   const boost=s.vent?1+(p.vent||0)*(p.route==='cannon'?.009:.006):1
   const factor=s.ultimate?(index===s.frames.length-1?s.finish:1):s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1

@@ -30,11 +30,11 @@ export function loadArt(id){
  if(!art[id].src)art[id].src='client/media/'+id+'.webp?v=040'
  return art[id]
 }
-for(const id of ['vista','blade','mage','enemies','bridge','heroes','harbor','inferno']){
+for(const id of ['vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents']){
  const img=new Image()
  img.decoding='async'
  img.fetchPriority=id==='heroes'||id==='harbor'||id==='bridge'||id==='enemies'?'low':'auto'
- if(!['heroes','harbor','inferno'].includes(id))img.src='client/media/'+id+'.webp?v=021'
+ if(['blade','mage','enemies','bridge','vista'].includes(id))img.src='client/media/'+id+'.webp?v=021'
  art[id]=img
 }
 // Source rect, pivot x from sheet origin, foot baseline.
@@ -90,7 +90,11 @@ export function actor(c,p,time,clock,throttle=false){
    c.rotate(.23*Math.sin(f*3.14)-.17*f**8)
   }else if(p.recoil){c.translate(-p.recoil*2.7,0);c.rotate(-p.recoil*.015)}
   if(p.ice)c.filter='brightness(1.35) hue-rotate(155deg)'
-  sprite(c,hot?art.inferno:art.enemies,rect,rect[6])
+  if(p.kind==='gate'&&p.skin!=null&&art.wardens.naturalWidth){
+   const sheet=art.wardens,i=p.skin,w=sheet.naturalWidth/3,h=sheet.naturalHeight
+   const top=i<3?0:h*.465,fh=i<3?h*.464:h*.532
+   c.drawImage(sheet,(i%3)*w+1,top,w-2,fh,-150,-(i<3?267:295),300,i<3?273:303)
+  }else sprite(c,hot?art.inferno:art.enemies,rect,rect[6])
  }
  c.restore()
 }

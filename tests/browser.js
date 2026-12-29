@@ -36,7 +36,7 @@ try{
  const a=await open()
  await sleep(740);await shot(a,'menu')
  await a.click('#go');await a.fill('#name','望舒');await sleep(650);await shot(a,'select')
- await a.click('#solo');await wait(()=>a.s?.stage==='fight')
+ await a.click('#create');await a.click('#gate0');await a.click('#start');await wait(()=>a.s?.stage==='fight')
  await a.keyboard.down('d');await sleep(290);await a.keyboard.up('d')
  assert.ok(me(a).x>325)
  await a.keyboard.down('Space');await sleep(175);assert.ok(me(a).h>0);await a.keyboard.up('Space')
@@ -112,14 +112,14 @@ try{
  }
  await sleep(550);await shot(a,'won')
  await a.click('#equip');await wait(()=>!!me(a).gear)
- await a.click('#path_twin');await wait(()=>me(a).route==='twin')
+ assert.ok(me(a).cleared)
  await a.click('#leave');await a.click('#go');await a.click('#create')
- await wait(()=>a.s.stage==='lobby'&&me(a).route==='twin')
- assert.ok(me(a).gear);console.log('saved advancement + gear OK')
- await a.click('#start');await wait(()=>a.s.stage==='fight');assert.ok(me(a).max>360)
+ await wait(()=>a.s.stage==='lobby'&&me(a).cleared)
+ assert.ok(me(a).gear);console.log('saved qualification + gear OK')
+ await a.click('#gate0');await a.click('#start');await wait(()=>a.s.stage==='fight');assert.ok(me(a).max>360)
  a.once('dialog',d=>d.accept());await a.keyboard.press('Escape');await a.waitForSelector('#go')
  if(!process.argv.includes('--solo')){
-  await a.click('#go');await a.click('#mage');await a.click('#create');await a.waitForSelector('#start')
+  await a.click('#go');await a.click('#mage');await a.click('#create');await a.click('#gate0');await a.waitForSelector('#start')
   const pages=[a,...await Promise.all([open(),open(),open()])]
   for(const [i,p] of pages.slice(1).entries()){
    await p.click('#join');await p.fill('#name',['星羽','长风','遥夜'][i]);await p.click(i===1?'#mage':'#blade')

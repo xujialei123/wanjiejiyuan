@@ -1,3 +1,4 @@
+import {approach,crossed,behind} from './approach.js'
 import {resonate} from './build.js'
 import {crack} from './rooms.js'
 import {oath} from './realm.js'
@@ -48,7 +49,14 @@ export function strike(g,p,m,s,scale=1){
  if(s.mark){m.seals??={};m.seals[p.id]=Math.min(5,marks+1)}
  const pop=s.detonate&&marks>0
  if(pop){delete m.seals[p.id];scale*=1+marks*(kit?.heir===2?.36:.24);g.emit('破印',m,0,p.id)}
- if(p.route==='nightblade'&&p.face===m.face)scale*=1.4
+ const back=p.route==='nightblade'&&behind(p,m)
+ if(back){
+  scale*=1.4
+  if(!s.assist&&p.cast&&!p.cast.back){
+   p.cast.back=true;p.backHits=(p.backHits||0)+1
+   g.emit('背袭',m,0,p.id)
+  }
+ }
  if(p.blessing)scale*=1.15
  if(sets[0]>=2&&s.cost)scale*=1.1
  if(sets[0]>=6&&m.break)scale*=1.3
@@ -70,14 +78,17 @@ export function strike(g,p,m,s,scale=1){
   if(relic==='ruin'&&react)scale*=1.5
   if(relic==='orbit'&&s.bolt)p.cd[3]=Math.max(0,p.cd[3]-38)
   if(relic==='flock'&&s.assist||relic==='cannon'&&s.vent&&p.vent>=30)scale*=1.45
-  if(relic==='union'&&p.fusion||relic==='nightblade'&&p.face===m.face)scale*=1.35
+  if(relic==='union'&&p.fusion||relic==='nightblade'&&back)scale*=1.35
   if(relic==='legion'&&s.assist)p.ward=Math.min(160,p.ward+6)
  }
  p.hits=(p.hits||0)+1;p.comboWindow=80;p.best=Math.max(p.best||0,p.hits)
  oath(g,p,s,true,react,pop)
  const dmg=Math.round(s.power*scale*p.atk*(react?1.85:1)*(m.break?1.45:1)*(s===skills.slash?1+.13*p.combo:1))
- if(g.wild)g.record(p,m,Math.min(m.hp,dmg))
- p.damage+=Math.min(m.hp,dmg)
+ const dealt=Math.min(m.hp,dmg)
+ if(g.wild)g.record(p,m,dealt)
+ p.damage+=dealt
+ if(s.pet)p.petDamage=(p.petDamage||0)+dealt
+ else if(s.assist)p.procDamage=(p.procDamage||0)+dealt
  m.hp=Math.max(0,m.hp-dmg)
  const boss=m.kind==='gate'
  if(!m.break){
@@ -165,6 +176,8 @@ export function playSkill(g,p,keys){
   const reversal=!!(counter&&p.reversal)
   if(counter)p.reversal=0
   p.cast={id,t:0,hit:false,air,speed,charge:0,ultimate:!!s.ultimate,reversal}
+  if(s===skills.dance||s===skills.crush||s===skills.ambit)p.cast.advance=approach(g,p,s)
+  if(s===skills.vortex)p.cast.paid=price(s)
   if(reversal)g.emit('回击',p,0,p.id)
  }
  const a=p.cast,s=skills[a.id]
@@ -177,7 +190,11 @@ export function playSkill(g,p,keys){
   const n=s.frames[0]
   const progress=t=>t*t*(3-2*t)
   const delta=progress(Math.min(1,a.t/n))-progress(prev/n)
-  if(p.zone!=null)slide(p,p.ax*s.advance*delta,p.az*s.advance*delta);else p.x=limit(p.x+p.face*s.advance*delta,p.edge||45,(p.extent||rules.width)-45)
+  const distance=(a.advance??s.advance)*delta
+  if(distance){
+   if(p.zone!=null)slide(p,p.ax*distance,p.az*distance)
+   else p.x=limit(p.x+p.face*distance,p.edge||45,(p.extent||rules.width)-45)
+  }
  }
  if(a.id==='plunge'&&a.t<=9){
   p.vy=0;p.h*=Math.max(0,1-1/(10-a.t))
@@ -185,7 +202,7 @@ export function playSkill(g,p,keys){
  }
  const index=s.frames.findIndex(frame=>prev<frame&&frame<=a.t)
  if(index>=0){
-  if(s.turnBack&&index===1){
+  if(s.turnBack&&index===1||index===0&&p.route==='nightblade'&&s===skills.ambush&&crossed(g,p,s)){
    p.face*=-1
    if(p.zone!=null){p.ax*=-1;p.az*=-1}
   }

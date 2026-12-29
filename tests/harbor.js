@@ -79,7 +79,7 @@ try{
  await tap('#town');await p.waitForSelector('#port');await sleep(550);await shot('back')
  await tap('#leave');await p.waitForSelector('#go')
  bag=null;await p.reload();await p.waitForSelector('#net.online')
- await tap('#go');await tap('#create');await p.waitForSelector('#port')
+ await p.waitForSelector('#slot0');await tap('#create');await p.waitForSelector('#port')
  assert.equal(bag.items[0].level,1);assert.equal(bag.worn[0],1);assert.ok(bag.items.length>=7)
  await tap('#gearBag');await op('new');await shot('new');await op('close');await tap('#leave')
  assert.deepEqual(issues,[])

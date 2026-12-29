@@ -1,4 +1,5 @@
 import {jobs} from './game.js'
+import {hunts} from './hunt.js'
 export function rating(job,g){
  const hp=jobs[job].hp+(g?.life||0)
  if(!g)return 700+hp
@@ -23,6 +24,8 @@ export function value(item){
  const stats={atk:item.atk+level+(item.affix===0?k:0)+(item.gem===0?3:0)+(item.enchant===0?2:0),
  life:item.life+level*3+(item.affix===1?k*6:0)+(item.gem===1?20:0)+(item.enchant===1?14:0),
  haste:(item.affix===2?k:0)+(item.enchant===2?3:0),poise:(item.affix===3?k*2:0)+(item.gem===2?8:0),star:item.affix===4?k:0}
+ const seal=hunts[item.hunt]
+ if(seal)stats[seal.stat]+=seal.amount
  if(materials[item.core])stats[materials[item.core][2]]+=[5,9,36,3][item.core]
  return stats
 }

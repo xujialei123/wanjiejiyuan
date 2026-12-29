@@ -9,6 +9,8 @@ import {createBag,change,syncGear,drop,harvest} from './armory.js'
 import {migrate,quest,count,certify,redeem} from './journal.js'
 import {towns,gateX,regionFor,quests,trial,endless} from '../config/realms.js'
 import {profiles,nickname} from './progress.js'
+import {safeLook,signet,maxRoles} from '../config/identity.js'
+import {rating} from '../config/armory.js'
 import {routes,jobs,rules} from '../config/game.js'
 import {Dungeon} from '../core/dungeon.js'
 export function partyService(log,folder,auth){
@@ -23,22 +25,32 @@ export function partyService(log,folder,auth){
    return true
   }catch(e){log('save-error',e.message);send(s.ws,{type:'error',text:'写入存档失败，请检查磁盘'});return false}
  }
- // Only this authenticated connection sees the roster. Loading it must never
- // allocate empty characters or disclose IDs, inventory or save keys.
+ // A public role handle identifies a slot in this account only. Party
+ // snapshots never contain the private file key or a role handle.
+ function summary(role,job,data){
+  const progress=Math.max(0,Math.min(trial,data.bag?.journal?.progress??data.progress??(data.cleared?1:0)))
+  return {role,job,name:nickname(data.name),route:routes[data.route]?.job===job?data.route:null,
+   progress,power:rating(job,data.gear),look:safeLook(data.look),signet:data.bag?signet(data.bag):data.signet||0}
+ }
  function roster(owner){
   if(!owner||!auth?.heroFiles)return []
   const result=[]
-  for(const {job,file} of auth.heroFiles(owner)){
+  for(const {job,file,role,request} of auth.heroFiles(owner)){
    if(!Object.hasOwn(jobs,job))continue
    try{
     const {data}=saves.open(file,job,true)
-    if(data.bag||data.name||data.gear||data.cleared)
-     result.push({job,name:nickname(data.name),time:data.playedAt||0})
+    if(data.bag||data.name||data.gear||data.cleared){
+     const card=role?summary(role,job,data):{job,name:nickname(data.name)}
+     // The owner's tab can retire a saved draft even if the acknowledgement was lost.
+     if(request)card.receipt=request
+     result.push({card,time:data.playedAt||0})
+    }
    }catch(e){log('profile-read-error',e.name)}
   }
-  return result.sort((a,b)=>b.time-a.time).map(({job,name})=>({job,name}))
+  return result.sort((a,b)=>b.time-a.time).map(q=>q.card)
  }
  const rooms=new Map(),sessions=new Map()
+ const occupied=key=>[...sessions.values()].some(q=>!q.r.training&&q.key===key)
  const send=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data))}
  const wilds=new Map()
  function inventory(s){
@@ -63,7 +75,8 @@ export function partyService(log,folder,auth){
  function bind(s,ws){
   if(s.ws&&s.ws!==ws){s.ws.seat=null;s.ws.close(4001)}
   s.ws=ws;ws.seat=s;s.p.online=true;s.taps=new Set();s.seq=0;s.p.ack=0;s.p.ackTick=0;s.r.inputs.set(s.p.id,[])
-  send(ws,{type:'identity',id:s.p.id,token:s.token,job:s.p.job,name:s.name,training:s.r.training,save:s.r.training||s.owner?null:s.key})
+  send(ws,{type:'identity',id:s.p.id,token:s.token,job:s.p.job,name:s.name,training:s.r.training,save:s.r.training||s.owner?null:s.key,
+   hero:summary(s.role,s.p.job,{...s.p,name:s.name})})
   inventory(s);broadcast(s.r)
  }
  function resetInput(r,p){
@@ -82,6 +95,22 @@ export function partyService(log,folder,auth){
     sessions.delete(s.token);s.token=randomUUID();sessions.set(s.token,s)
     return bind(s,ws)
    }
+   if(m.type==='dress'){
+    const owner=ws.account?.id,job=m.job
+    if(typeof job!=='string'||!Object.hasOwn(jobs,job))return error('请重新选择职业')
+    const row=owner?auth.roleFor?.(owner,m.role):null
+    if((auth?.enabled||owner)&&row?.job!==job)return error('请重新选择自己的角色')
+    const key=owner?row.file:m.save
+    if(!key||occupied(key))return error('角色正在游戏中，请先离开房间')
+    if(m.name&&(!nickname(m.name)||nickname(m.name)!==m.name))return error('请输入 1 至 10 个文字、数字、下划线或短横线')
+    try{
+     const {data}=saves.open(key,job,true,true)
+     data.name=nickname(m.name)||nickname(data.name)||(!owner?nickname(m.oldName):'')
+     if(m.look!=null)data.look=safeLook(m.look)
+     saves.save(key,data,data.bag)
+     return send(ws,{type:'outfit',hero:summary(row?.role,job,data)})
+    }catch(e){log('outfit-error',e.name);return error('外观保存失败，请稍后重试')}
+   }
    if(!['create','join'].includes(m.type)||typeof m.job!=='string'||!Object.hasOwn(jobs,m.job))return error('请重新选择职业')
    let r
    if(m.type==='create'){
@@ -97,19 +126,43 @@ export function partyService(log,folder,auth){
    if(typeof m.name==='string'&&m.name.trim()&&!nickname(m.name))return error('请用文字、数字、下划线或短横线取名')
    const owner=ws.account?.id
    if(auth?.enabled&&!owner)return error('请重新登录')
-   const stored=owner?auth.fileFor(owner,m.job,!r.training):m.save
+   const fresh=m.fresh===true
+   if(fresh&&m.role!=null)return error('新建角色时不能选择旧存档')
+   let row,stored,request=null
+   if(owner&&auth.roleFor){
+    if(fresh){
+     if(m.request!=null){
+      if(typeof m.request!=='string'||!/^[-a-zA-Z0-9_]{12,48}$/.test(m.request))return error('请重新打开创建界面')
+      request=m.request
+      row=auth.requested(owner,request)
+     }
+    }else if(m.role!=null){
+     row=auth.roleFor(owner,m.role)
+     if(!row)return error('没有找到这个角色，请重新选择')
+    }else{
+     // A pre-upgrade client can resume its sole old save, but cannot
+     // silently pick one of several characters with the same class.
+     const candidates=auth.matching(owner,m.job)
+     if(candidates.length>1)return error('此职业有多个角色，请刷新后选择角色')
+     row=candidates[0]
+    }
+    if(row&&row.job!==m.job)return error('存档与职业不符，请重新选择')
+    stored=row?.file
+   }else if(owner)stored=auth.fileFor(owner,m.job,!r.training)
+   else stored=fresh?undefined:m.save
    let opened
-   try{opened=saves.open(stored,m.job,!!owner)}catch(e){
-    log('profile-read-error',e.name);return error('读取角色失败，请稍后重试')
+   try{opened=saves.open(stored,m.job,!!owner,!!row||!owner&&!!stored)}catch(e){
+    log('profile-read-error',e.name);return error(owner?'读取角色失败，请稍后重试':'未能读取存档，请确认已连接到原来的主机')
    }
    const {key,data}=opened
    const {name:previous,playedAt,bag=createBag(m.job,data.gear),...profile}=data
-   const name=nickname(m.name)||nickname(previous)
+   const name=nickname(fresh&&row?'':m.name)||nickname(previous)||(!owner?nickname(m.oldName):'')
    const p={id:randomUUID().slice(0,8),name:name||'旅者'+(r.players.length+1),job:m.job,ready:false,pity:0}
    if(!r.training){
-    if([...sessions.values()].some(q=>!q.r.training&&q.key===key))return error('这个角色已在房间中，请先退出原房间或等待重连席位释放')
+    if(occupied(key))return error('这个角色已在房间中，请先退出原房间或等待重连席位释放')
     Object.assign(p,profile)
    }
+   p.look=safeLook(stored?data.look:m.look)
    p.progress=migrate(bag,p).progress
    if(!r.training){
     const target=r.gate?r.map:towns[r.area].gates[0]
@@ -118,16 +171,29 @@ export function partyService(log,folder,auth){
    }
    if(!r.training)archive(bag)
    syncGear(p,bag)
-   const s={r,p,key,bag,owner,ws,name,playedAt:Date.now(),token:randomUUID()}
+   const s={r,p,key,role:row?.role,bag,owner,ws,name,playedAt:Date.now(),token:randomUUID()}
    // Save only after the room and progress checks pass. Never acknowledge
    // a new name until its atomic write succeeds, even on an existing save.
-   if(!r.training&&!persist(s))return
+   if(!r.training&&owner&&auth.createRole&&!row){
+    try{
+     const saved=auth.createRole(owner,m.job,request,index=>{
+      s.role=index.role;s.key=index.file
+      return persist(s)
+     })
+     if(saved==='full')return error('角色栏已满，每个账号最多保存 '+maxRoles+' 名角色')
+     if(saved==='failed')return
+    }catch(e){log('role-create-error',e.name);return error('创建失败，请稍后重试')}
+   }else if(!r.training&&!persist(s))return
    if(m.type==='create'){rooms.set(r.code,r);log('create',r.code)}
    r.host??=p.id;r.players.push(p);r.seats.set(p.id,s);sessions.set(s.token,s)
    bind(s,ws);return
   }
   const s=ws.seat,{r,p}=s
-  if(m.type==='leave'){leave(s);return send(ws,{type:'reset'})}
+  if(m.type==='leave'){
+   leave(s)
+   return send(ws,{type:'reset',heroes:s.owner?roster(s.owner):undefined,
+    hero:s.owner||r.training?undefined:summary(undefined,p.job,{...p,name:s.name})})
+  }
   if(m.type==='keys'){
    if(r.stage==='fight'&&Array.isArray(m.keys)){
     const keys=m.keys.slice(0,13).filter(k=>['w','a','s','d',' ','shift','j','k','l','x','c','v','f'].includes(k))

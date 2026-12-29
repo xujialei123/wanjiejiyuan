@@ -10,7 +10,7 @@ import {forfeit} from '../server/frontier.js'
 import {partyService} from '../server/party.js'
 for(const job of Object.keys(jobs))test('catalog and actual drops agree for '+job,()=>{
  const rows=catalog(job),all=new Map(rows.map(q=>[q.id,q]))
- assert.equal(rows.length,87)
+ assert.equal(rows.length,95)
  assert.equal(all.size,rows.length)
  const b=createBag(job)
  b.last={dust:0,recycled:0}

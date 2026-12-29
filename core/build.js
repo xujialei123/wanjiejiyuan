@@ -1,3 +1,4 @@
+import {behind} from './approach.js'
 import {builds,internal} from '../config/builds.js'
 import {skills} from '../config/game.js'
 import {aid} from './companions.js'
@@ -6,7 +7,7 @@ export function resonate(g,p,m,s,react,pop,strike){
  const spec=builds[p.route||p.job]?.[p.gear.focus]
  if(!spec)return
  const [name,key,mode]=spec
- const ready={chain:p.hits>=3,burn:s.burn,ice:s.freeze,melt:react,vent:s.vent,pet:s.pet,pop,mark:s.mark,back:p.face===m.face,ward:p.ward>0}
+ const ready={chain:p.hits>=3,burn:s.burn,ice:s.freeze,melt:react,vent:s.vent,pet:s.pet,pop,mark:s.mark,back:behind(p,m),ward:p.ward>0}
  if(!(ready[key]||s===skills[key]))return
  p.resCD=internal
  g.emit(name,p,0,p.id)

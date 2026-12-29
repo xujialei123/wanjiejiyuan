@@ -1,3 +1,4 @@
+import {hunts} from './hunt.js'
 // Aim, width of the telegraph, depth, time, travel, vertical arc, impact.
 // Motion and timing are shared by combat and the renderer.
 const book=[
@@ -41,8 +42,13 @@ const book=[
  ['月轨扫掠','line',372,58,47,181,29,'scythe','ice'],['星盘坠火','target',153,93,60,55,49,'pyre','mage'],
  ['撕界俯冲','line',306,71,41,249,75,'swoop','void'],['黑潮牵引','self',273,185,70,0,8,'drain','void']
 ]
-export const attacks=book.map(([name,aim,width,depth,frames,travel,arc,fx,key])=>({name,aim,width,depth,frames,travel,arc,fx,key}))
+export const denStart=book.length
+export const attacks=[...book,...hunts.map(h=>h.attack)].map(([name,aim,width,depth,frames,travel,arc,fx,key])=>({name,aim,width,depth,frames,travel,arc,fx,key}))
 export function style(m,map){
+ if(m.warden!=null){
+  if(m.turn%3===0)return denStart+m.warden
+  if(m.turn%3===1)return hunts[m.warden].follow
+ }
  if(m.kind!=='gate')return m.breed??({wing:18,shell:19,prism:20})[m.kind]
  const index=m.world!=null?9+m.world:map===9?2+m.skin:map
  return 21+2*index+(m.turn%2)

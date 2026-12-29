@@ -1,3 +1,4 @@
+import {inertia} from './kinetics.js'
 import {balance,settle} from './balance.js'
 import {gait} from './gait.js'
 import {locomotion,momentum} from './motion.js'
@@ -54,7 +55,8 @@ export function clipName(p){
  return p.h?'jump':p.walk?'run':'idle'
 }
 export function pose(p,clock){
- const mage=p.job==='mage'||p.job==='soul',idle=p.job==='tech'?[0,6,9,25,24,7,48,20,9,3]:
+ const ranged=p.job==='tech'||p.route==='trapper'
+ const mage=p.job==='mage'||p.job==='soul',idle=ranged?[0,6,9,25,24,7,48,20,9,3]:
   p.job==='shade'?[0,12,23,-25,40,141,42,19,13,-4]:p.job==='saint'?[0,5,4,8,41,-48,42,16,6,-3]:mage?focus:guard
  const phase=(p.travel||0)/(p.stroll?90:148),cycle=phase*PI*2,run=sin(cycle),breathe=sin(clock*.052)
  let v=[...idle],clip=clipName(p),time=0
@@ -93,17 +95,17 @@ export function pose(p,clock){
   v[1]+=breathe*1.8;v[2]+=breathe*1.5;v[3]+=breathe*2;v[5]+=sin(clock*.052-.65)*4
   if(p.land){v[1]+=p.land*1.6;v[2]+=p.land*1.3}
  }
- if(p.job==='tech'&&(clip==='run'||clip==='jump')){v[3]=16;v[4]=27;v[5]=12+run*5;v[6]=47;v[7]=30}
+ if(ranged&&(clip==='run'||clip==='jump')){v[3]=16;v[4]=27;v[5]=12+run*5;v[6]=47;v[7]=30}
  if(p.brace){v=[-6,16,14,30,4,-72,43,9,12,-7];clip='brace'}
  if(p.block&&!p.cast){v[1]+=9;v[2]+=12;v[6]=52;v[7]=4}
- if(p.job==='shade'&&clip==='run')v[2]+=15
+ if(p.job==='shade'&&!ranged&&clip==='run')v[2]+=15
  if(p.job==='saint'&&clip==='run')v[5]=155+14*run
  locomotion(p,v,cycle,breathe,clip,clock)
  if(p.inTown&&clip==='idle'){
   const soft=sin(clock*.034),lift=sin(clock*.053)
   v[0]=1.7*soft;v[1]=-.22*lift;v[2]=1.7+1.03*soft
   v[8]=-9;v[9]=-3+1.4*soft
-  if(p.job==='tech'){v[3]=17+2*lift;v[4]=31+2*lift;v[5]=17+2*soft}
+  if(ranged){v[3]=17+2*lift;v[4]=31+2*lift;v[5]=17+2*soft}
   else{
    v[3]=mage?39+2*soft:7+2*soft;v[4]=mage?29+1.8*lift:51+lift
    v[5]=(mage?-44:p.job==='shade'?137:p.job==='saint'?36:148)+2*soft
@@ -203,12 +205,12 @@ export function skeleton(p,raw){
  const far=add(neck,3.8-turn*.58+max(-3,min(3,ox*.061)),8.5-raw.sway[0]-otherUp*3.7)
  const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?46:44,44,-1)
  const arm=solve(shoulder,add(shoulder,wx,wy),28,28,1)
- const both=!mage&&p.route!=='twin'&&(['crush','plunge','art_heavy'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
+ const both=p.job==='blade'&&p.route!=='twin'&&(['crush','plunge','art_heavy'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
  const brace=(p.job==='tech'||p.route==='trapper')&&!['deploy','fall','hurt','dash'].includes(raw.clip)
  const other=solve(far,brace?add(arm[2],28*cos(angle*rad),28*sin(angle*rad)+7):both?add(arm[2],-12*cos(angle*rad),-12*sin(angle*rad)):add(far,ox,oy),26,28,1)
- const a=angle*rad,length=p.job==='tech'?108:p.job==='shade'?57:p.job==='saint'?79:mage?61:p.route==='heavy'?112.52:p.route==='twin'?71.78:97
+ const a=angle*rad,length=p.job==='tech'||p.route==='trapper'?108:p.job==='shade'?57:p.job==='saint'?79:mage?61:p.route==='heavy'?112.52:p.route==='twin'?71.78:97
  const tip=add(arm[2],cos(a)*length,sin(a)*length)
- return {...raw,job:p.job,hip,neck,arm,other,front:leg(feet[0],-1),back:leg(feet[1],1),a,tip,pitch,mage}
+ return {...raw,job:p.job,hip,neck,arm,other,front:leg(feet[0],-1),back:leg(feet[1],1),a,tip,pitch,mage,both,brace}
 }
 // Blend only transitions. Active frames stay on the simulation clock.
 export function animate(p,clock,cache){
@@ -253,6 +255,11 @@ export function animate(p,clock,cache){
  const rest=next.clip==='idle'?1:0
  cache.stance=(cache.stance??rest)+(rest-(cache.stance??rest))*(1-.65**dt)
  rig.stance=cache.stance
+ // Move through depth onto the actual hilt, including the short transition
+ // in which the supporting hand is still crossing the torso.
+ const goal=rig.both||rig.brace?1:0
+ cache.support=(cache.support??goal)+(goal-(cache.support??goal))*(1-.46**dt)
+ rig.support=cache.support
  const weight=1-(cache.stride||0)*.58
  const look=next.sway[1]+rig.pitch*(p.cast?.32:.21)-.034+sin(clock*.039)*.018*weight
  // Smooth head inertia separately from the shoulder arc but keep its root on the spine.
@@ -274,6 +281,7 @@ export function animate(p,clock,cache){
  rig.twist=max(-.125,min(.125,(nextSide-cache.follow)*.18-(next.v[9]||0)*.004))
  rig.sweep=(cache.sweep??next.flow)
  cache.sweep=rig.sweep+(next.flow-rig.sweep)*(1-.84**dt)
+ inertia(cache,rig,p,dt)
  rig.tool=p.citizen&&p.job===1&&!p.away&&!p.walk
  return rig
 }

@@ -9,7 +9,8 @@ import {spawn,control,limit} from '../core/character.js'
 import {think,enemy} from '../core/monster.js'
 import {follow} from '../core/companions.js'
 import {playSkill,strike,fly,inBox} from '../core/skill.js'
-import {wildDrop,drop,syncGear} from './armory.js'
+import {wildDrop,drop,syncGear,denPrize} from './armory.js'
+import {hunts} from '../config/hunt.js'
 
 export function forfeit(b,red,rng=Math.random){
  if(rng()>=(red?.5:.2))return
@@ -47,7 +48,8 @@ export class Frontier{
    m.world=[0,4,1,5,2,6,7,3][zone];m.skin=[6,0,1,7,2,3,4,5][zone]
    m.crown=a.crown;m.max=3400+zone*700;m.poise=345
   }else{
-   m.breed=a.pool[(i+Number(rare))%a.pool.length];m.skin=Math.floor(m.breed/3)
+   if(rare)m.warden=zone
+   m.breed=rare?hunts[zone].breed:a.pool[i%a.pool.length];m.skin=Math.floor(m.breed/3)
    const d=breeds[m.breed]
    m.max=Math.round(d.hp*(1.15+zone*.115)*(rare?3.5:elite?2.45:1))
    m.poise=d.poise+(elite?38:0)
@@ -203,6 +205,14 @@ export class Frontier{
     this.send(s.ws,{type:'ore',index:this.area,n:boss?3:1,x:m.x,z:m.z})
    }
    this.reward(s,x,m,boss||m.elite)
+   if(m.warden!=null){
+    const prize=denPrize(b,p.job,m.warden,this.random)
+    if(prize){
+     this.reward(s,prize,{x:m.x+42,z:m.z-23},true)
+     this.notice(s,'巢穴秘藏 · '+prize.name+'　'+hunts[m.warden].bonus+' · 已收藏')
+    }else if(prize===null)this.notice(s,'背包已满 · 秘藏保底已保留，清出空间再来挑战')
+    else this.notice(s,hunts[m.warden].name+' 已讨伐 · 秘藏进度 '+b.huntPity[m.warden]+' / 6')
+   }
    if(boss)this.notice(s,atlas[m.zone].boss+' 已讨伐 · '+(x?x.name:'背包已满，转为星砂'))
    this.sync(s)
   }
@@ -255,7 +265,7 @@ export class Frontier{
     if(m.jog){if(Math.abs(dx)>2)m.face=Math.sign(dx);slide(m,limit(dx,-3,3),limit(dz,-3,3))}
     if(m.hp<m.max&&this.tick%60===0){
      m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.035))
-     if(m.hp===m.max){m.credits.clear();m.phase=1;m.poise=monsterInfo(m,monsters).poise}
+     if(m.hp===m.max){m.credits.clear();m.phase=1;if(m.warden!=null)m.turn=0;m.poise=monsterInfo(m,monsters).poise}
     }
     m.h=m.vy=m.break=m.stun=m.ice=0
    }else think(this,m,targets)

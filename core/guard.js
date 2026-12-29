@@ -24,7 +24,7 @@ export function intercept(g,p,attacker,damage){
  }
  p.safe=14;p.riposte=72;p.reversal=72;p.mark=attacker.x
  p.star=Math.min(100,p.star+25);p.mp=Math.min(100,p.mp+15)
- p.guardCD=32
+ p.guardCD=32;p.parryCount=(p.parryCount||0)+1
  if(p.route==='guard')p.ward=Math.min(160,p.ward+30)
  g.emit('盾反',p,0,p.id)
  return 0

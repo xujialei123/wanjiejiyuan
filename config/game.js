@@ -13,14 +13,14 @@ export const routes={
  union:{job:'soul',name:'契约共鸣者',skill:'merge',passive:'共生 · 融合时普攻变成双爪并吸血',tip:'X 进入融合形态，靠近目标连续爪击。'},
  legion:{job:'tech',name:'机甲统御者',skill:'drone',passive:'壁垒 · 部署时获得护盾',tip:'X 派出跟随无人机，和固定炮台交叉射击。'},
  cannon:{job:'tech',name:'魔导炮师',skill:'rail',passive:'超导 · 热量提高蓄力炮伤害',tip:'按住 X 蓄力，松开消耗热量打出贯穿炮。'},
- nightblade:{job:'shade',name:'夜刃',skill:'ambit',passive:'背袭 · 背击伤害提高 40%',tip:'X 追身四斩叠印，接断命引爆。'},
+ nightblade:{job:'shade',name:'夜刃',skill:'ambit',passive:'背袭 · 背击伤害提高 40%',tip:'K 掠影穿过敌人时回身背袭，X 追魂叠印，接断命引爆。'},
  trapper:{job:'shade',name:'魔痕猎手',skill:'snare',passive:'猎弩 · 普攻替换为射出印记的猎弩',tip:'X 布设陷阱，敌人靠近时冻结并叠印。'},
  guard:{job:'saint',name:'神圣守卫',skill:'aegis',passive:'盾反 · 格挡伤害并反击',tip:'X 举盾迎击，为附近队友提供护盾。'},
  priest:{job:'saint',name:'星辉祭司',skill:'sanctuary',passive:'祈愿 · 治疗量提升 40%',tip:'X 放置光域，持续治疗、净化并强化队友。'},
  heavy:{job:'blade',name:'破军武者',skill:'crush',passive:'重锋 · 韧伤 +50%',tip:'按住 X 蓄力，松开震地。满蓄伤害翻倍。'},
  twin:{job:'blade',name:'星影剑舞',skill:'dance',passive:'迅影 · 普攻加速，闪避回战意',tip:'X 突进五连击。命中时用闪避取消收招。'},
  ruin:{job:'mage',name:'元素灾厄',skill:'storm',passive:'熔核 · 融爆返还 18 共鸣',tip:'先用 K 冻结，再按 X 引发霜火交替。'},
- orbit:{job:'mage',name:'星界咏者',skill:'vortex',passive:'星轨 · 星火命中缩短 X 冷却',tip:'X 将前方小怪吸入星核，延迟坠星。'}
+ orbit:{job:'mage',name:'星界咏者',skill:'vortex',passive:'星轨 · 星火命中缩短 X 冷却',tip:'X 吸附小怪后坠星，首段前被敌人打断可返还一半消耗并减半剩余冷却。'}
 }
 export const branches=job=>Object.keys(routes).filter(k=>routes[k].job===job)
 export const finisher=p=>routes[p.route]?.ultimate||jobs[p.job].ultimate

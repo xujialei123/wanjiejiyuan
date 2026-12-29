@@ -3,6 +3,7 @@ import {promisify} from 'node:util'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {jobs} from '../config/game.js'
+import {maxRoles} from '../config/identity.js'
 export const origin=process.env.EPOCH_ORIGIN
 if(origin&&new URL(origin).protocol!=='https:')throw Error('HTTPS required')
 const derive=promisify(scrypt),lifetime=7*86400
@@ -16,16 +17,46 @@ export function accounts(folder,displace=()=>{}){
  db.exec(`CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY, name TEXT UNIQUE, salt TEXT, verifier TEXT);
  CREATE TABLE IF NOT EXISTS heroes (account INTEGER, job TEXT, file TEXT UNIQUE, PRIMARY KEY(account,job));`)
  const get=db.prepare('SELECT * FROM accounts WHERE name=?')
- const hero=db.prepare('SELECT file FROM heroes WHERE account=? AND job=?')
- const own=db.prepare('INSERT INTO heroes(account,job,file) VALUES(?,?,?)')
- const files=db.prepare('SELECT job,file FROM heroes WHERE account=? ORDER BY rowid DESC')
+ // Keep the 0.11 table readable for rollbacks. Each original file is
+ // indexed exactly once, with a different public ID scoped to its owner.
+ db.exec(`CREATE TABLE IF NOT EXISTS role_slots (
+  role TEXT PRIMARY KEY NOT NULL, account INTEGER NOT NULL, job TEXT NOT NULL,
+  file TEXT UNIQUE NOT NULL, request TEXT, UNIQUE(account,request));
+  CREATE INDEX IF NOT EXISTS role_owner ON role_slots(account,job);`)
+ const own=db.prepare('INSERT INTO role_slots(role,account,job,file,request) VALUES(?,?,?,?,?)')
+ const primary=db.prepare('INSERT OR IGNORE INTO heroes(account,job,file) VALUES(?,?,?)')
+ const unlisted=db.prepare('SELECT h.account,h.job,h.file FROM heroes h LEFT JOIN role_slots s ON h.file=s.file WHERE s.file IS NULL ORDER BY h.rowid')
+ db.exec('BEGIN IMMEDIATE')
+ try{
+  for(const h of unlisted.all())own.run(randomUUID(),h.account,h.job,h.file,null)
+  db.exec('COMMIT')
+ }catch(e){db.exec('ROLLBACK');throw e}
+ const files=db.prepare('SELECT role,job,file,request FROM role_slots WHERE account=? ORDER BY rowid DESC')
+ const byRole=db.prepare('SELECT role,job,file FROM role_slots WHERE account=? AND role=?')
+ const byRequest=db.prepare('SELECT role,job,file FROM role_slots WHERE account=? AND request=?')
+ const lookup=db.prepare('SELECT role,job,file FROM role_slots WHERE account=? AND job=? ORDER BY rowid LIMIT 2')
+ const count=db.prepare('SELECT count(*) AS n FROM role_slots WHERE account=?')
  const heroFiles=id=>files.all(id)
- function fileFor(id,job,create=true){
-  const found=hero.get(id,job)
-  if(found||!create)return found?.file
-  const file=randomUUID()
-  own.run(id,job,file)
-  return file
+ const roleFor=(id,role)=>typeof role==='string'&&role.length===36?byRole.get(id,role):undefined
+ const requested=(id,key)=>typeof key==='string'&&key.length<=48?byRequest.get(id,key):undefined
+ const matching=(id,job)=>lookup.all(id,job)
+ function add(id,job,file,request=null){
+  const role=randomUUID()
+  own.run(role,id,job,file,request)
+  primary.run(id,job,file)
+  return {role,file,job}
+ }
+ // No await inside this transaction. A refused room or failed file write
+ // must not consume a slot. Only acknowledge after the commit.
+ function createRole(id,job,request,write){
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   if(count.get(id).n>=maxRoles){db.exec('ROLLBACK');return 'full'}
+   const result=add(id,job,randomUUID(),request)
+   if(!write(result)){db.exec('ROLLBACK');return 'failed'}
+   db.exec('COMMIT')
+   return result
+  }catch(e){db.exec('ROLLBACK');throw e}
  }
  const sessions=new Map(),rates=new Map()
  const bearer=req=>req.headers.cookie?.match(/(?:^|; *)wj_account=([a-f0-9]{64})(?:;|$)/)?.[1]
@@ -40,12 +71,14 @@ export function accounts(folder,displace=()=>{}){
  }
  setInterval(prune,60000).unref()
  function oldKeys(legacy){
-  const result=[]
-  for(const job of Object.keys(jobs)){
-   const key=legacy?.[job]
-   if(typeof key!=='string'||!/^[a-f0-9-]{36}$/.test(key))continue
+  const result=[],keys=Array.isArray(legacy)?legacy.slice(0,maxRoles):Object.keys(jobs).map(job=>[job,legacy?.[job]])
+  for(let i=0;i<keys.length;i++){
+   const pair=keys[i]
+   if(!Array.isArray(pair))continue
+   const [job,key]=pair
+   if(typeof job!=='string'||!Object.hasOwn(jobs,job)||typeof key!=='string'||!/^[a-f0-9-]{36}$/.test(key))continue
    try{
-    if(JSON.parse(readFileSync(join(folder,key+'.json'),'utf8')).job===job)result.push([job,key])
+    if(JSON.parse(readFileSync(join(folder,key+'.json'),'utf8')).job===job)result.push([job,key,i])
    }catch{}
   }
   return result
@@ -86,15 +119,15 @@ export function accounts(folder,displace=()=>{}){
   let key
   try{key=await passwordKey(password,salt)}finally{working--}
   if(res.destroyed)return
-  const claimed=[]
+  const claimed=[],bound=[]
   if(create){
    if(get.get(name))return reply(409,'这个账号已被使用，请登录或更换账号')
    db.exec('BEGIN IMMEDIATE')
    try{
     const id=db.prepare('INSERT INTO accounts(name,salt,verifier) VALUES(?,?,?)').run(name,salt,key.toString('hex')).lastInsertRowid
-    for(const [job,file] of oldKeys(form.legacy)){
-     if(db.prepare('SELECT 1 FROM heroes WHERE file=?').get(file))continue
-     own.run(id,job,file);claimed.push(job)
+    for(const [job,file,i] of oldKeys(form.legacy)){
+     if(db.prepare('SELECT 1 FROM role_slots WHERE file=?').get(file))continue
+     add(id,job,file);claimed.push(job);bound.push(i)
     }
     db.exec('COMMIT');account={name,id}
    }catch(e){db.exec('ROLLBACK');throw e}
@@ -111,12 +144,12 @@ export function accounts(folder,displace=()=>{}){
   sessions.delete(bearer(req))
   sessions.set(token,{id:account.id,name,token,transfer:!create,replaced,expires:Date.now()+lifetime*1000})
   cookie(token,lifetime)
-  reply(200,'登录成功',{claimed,replaced})
+  reply(200,'登录成功',{claimed,bound,replaced})
  }
  function handle(req,res,path){
   if(!['/account','/register','/login','/logout'].includes(path))return false
   processForm(req,res,path).catch(()=>{if(!res.headersSent&&!res.destroyed){res.writeHead(500);res.end()}})
   return true
  }
- return {enabled,active,user,permitted,handle,fileFor,heroFiles}
+ return {enabled,active,user,permitted,handle,heroFiles,roleFor,matching,requested,createRole,close:()=>db.close()}
 }

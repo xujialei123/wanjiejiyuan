@@ -3,9 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 base=/opt/epoch-rpg
 conf=/etc/epoch-rpg
-name=alpha0111-$(date -u +%Y%m%d%H%M%S)
+name=alpha0120-$(date -u +%Y%m%d%H%M%S)
 test -s server.cjs
 test -s client/main.js
+test -s client/media/observatory.webp
+test -s client/media/profiles.webp
+test -s client/ui/roster.css
 if [ ! -f "$conf/private.env" ]; then
   test ! -e "$base"
   grep -q '^    include /etc/epoch-rpg/locations.inc;' /etc/nginx/conf.d/sky-frontier.conf || { echo 'Prepare an isolated /epoch/ location first'; exit 1; }
@@ -34,7 +37,7 @@ systemctl enable epoch-rpg.service
 systemctl restart epoch-rpg.service
 ready=no
 for i in {1..15}; do
- if curl -sf http://127.0.0.1:18627/health | grep -Fxq wanjie-0.11.1; then ready=yes;break;fi
+ if curl -sf http://127.0.0.1:18627/health | grep -Fxq wanjie-0.12.0; then ready=yes;break;fi
  sleep 0.4
 done
 if [ "$ready" != yes ]; then

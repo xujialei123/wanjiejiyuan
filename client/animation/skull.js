@@ -18,14 +18,16 @@ const rings=[
 ]
 const fits=[
  [105,10,174,101,10,168],[101,10,172,96,11,166],[100,2,170,96,1,183],
- [105,2,177,102,2,165],[104,2,172,97,1,174],[100,7,170,98,1,164]
+ [105,2,177,102,2,165],[104,2,172,97,1,174],[100,7,170,98,1,164],
+ [104,6,181,99,5,177],[105,2,181,100,6,179],[100,1,181,98,1,171],
+ [106,4,175,102,3,174],[105,1,178,99,2,174],[101,1,178,97,1,176]
 ]
 const skulls=new Map()
-export function skull(id,low){
- const key=id*2+Number(!!low)
+export function skull(id,low,shape=0){
+ const key=shape*32+id*2+Number(!!low)
  if(skulls.has(key))return skulls.get(key)
  const [cx,top,bottom,bx,bt,bb]=fits[id],N=low?8:16
- const sides=[],long=id===1||id===4||id===2||id===5
+ const sides=[],long=[1,4,2,5,6,9].includes(id)
  for(const back of [false,true]){
   const points=[],indices=[]
   for(let i=0;i<rings.length;i++){
@@ -36,7 +38,7 @@ export function skull(id,low){
     const x=back?mid+(rear-mid)*c:mid+(fore-mid)*c**(f>.5?.77:1)+nose*c**27
     const jaw=Math.max(0,(f-.72)/.28)
     const y=-38+33*f-jaw*(back?1.75+.48*c:1.75*q)
-    const z=w*s*(id===3?1.01:.98)
+    const z=w*s*(long?.964:1.017)*(1+(shape===1?-.083:shape===2?.094:0)*(.23+.77*jaw))
     const u=back?bx+bu*(.53*s+.47*a/Math.PI*2):cx-f*.8-fu*(.62*s+.38*a/Math.PI*2)
     const v=back?bt+(bb-bt)*f:top+(bottom-top)*f
     points.push([x,y,z,u/192,v/192,long&&f>.69?Math.pow((f-.69)/.31,2)*q:0])
@@ -51,9 +53,9 @@ export function skull(id,low){
  // Overlapping temple locks hide the UV seam. Each strand shares the
  // skull pivot and tapers into the sideburns or the nape.
  const locks={points:[],indices:[]}
- const short=id===0||id===3
+ const short=!long
  for(const sign of [-1,1]){
-  const count=short?6:4
+  const count=low?3:short?6:4
   for(let k=0;k<count;k++){
    const h=k/(count-1),base=locks.points.length
    const rear=short?4+h*5:1+h*3

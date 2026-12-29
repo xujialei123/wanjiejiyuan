@@ -1,5 +1,6 @@
 // Orthographic, depth-tested software renderer. Small reusable targets keep the
 // rig independent of WebGL support, browser context limits and GPU readback.
+import {dyeFabric} from './materials.js'
 const {sin,cos,min,max,ceil,floor,sqrt,abs}=Math
 const tables=new Map(),palettes=new Map()
 function palette(rgb){
@@ -28,8 +29,9 @@ const fabric=new Image(),swatches=new Map()
 fabric.fetchPriority='high'
 fabric.src=new URL('client/media/couture.webp?v=092',location.origin+location.pathname.replace(/(?:client\/)?[^/]*$/,'')).href
 export const fabrics=fabric.decode().catch(()=>null)
-function sampleTile(id,n){
- const key=id*1000+n
+function sampleTile(id,n,dye){
+ if(id===7||id===8||id===9||id===15)dye=0
+ const key=dye*20000+id*1000+n
  if(swatches.has(key))return swatches.get(key)
  if(!fabric.complete||!fabric.naturalWidth)return
  const d=fabric.naturalWidth/4
@@ -37,7 +39,10 @@ function sampleTile(id,n){
  const c=cv.getContext('2d',{willReadFrequently:true})
  c.imageSmoothingQuality='high'
  c.drawImage(fabric,(id%4)*d+3,(id>>2)*d+3,d-6,d-6,0,0,n,n)
- const data={texels:new Uint32Array(c.getImageData(0,0,n,n).data.buffer),n}
+ const bytes=c.getImageData(0,0,n,n).data
+ if(dye)dyeFabric(bytes,dye)
+ const data={texels:new Uint32Array(bytes.buffer),n}
+ if(swatches.size>=124)swatches.delete(swatches.keys().next().value)
  swatches.set(key,data)
  return data
 }
@@ -50,12 +55,15 @@ function renderer(scale){
  const canvas=document.createElement('canvas'),W=canvas.width=Math.round(430*scale),H=canvas.height=Math.round(328*scale)
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  const pixels=ctx.createImageData(W,H),ink=new Uint32Array(pixels.data.buffer),depth=new Float32Array(W*H)
- const x0=205*scale,y0=302*scale
+ const x0=205*scale,y0=302*scale,small=scale===1
+ const cumulative=new Float32Array(68)
  const x=new Float32Array(256),y=new Float32Array(256),z=new Float32Array(256)
  const U=new Float32Array(256),V=new Float32Array(256)
  let l,t,r,b,cs,sn,texture
  depth.fill(-1e4)
- function begin(yaw){
+ let dye=0
+ function begin(yaw,color=0){
+  dye=color
   cs=cos(yaw);sn=sin(yaw)
   // Clear only the previous silhouette. A portrait occupies a small fraction
   // of the high-resolution buffer and can share it with a dialogue view.
@@ -73,18 +81,21 @@ function renderer(scale){
   z[i]=X*sn+Z*cs
   if(u<l)l=u;if(u>r)r=u;if(v<t)t=v;if(v>b)b=v
  }
- function tri(i,j,k,pal){
+ function tri(i,j,k,pal,side){
   const u=x[i],v=y[i],w=z[i],a=x[j]-u,b=y[j]-v,c=z[j]-w,d=x[k]-u,e=y[k]-v,f=z[k]-w
   const area=a*e-b*d
-  if(abs(area)<.014)return
+  // Back faces of continuous solids are hidden by their nearer side.
+  // Leave the two faces of open hems and thin ornaments visible.
+  if(side?area*side<.014:abs(area)<.014)return
   const x1=max(0,ceil(min(u,x[j],x[k]))),x2=min(W-1,floor(max(u,x[j],x[k])))
+  if(x2<x1)return
   const y1=max(0,ceil(min(v,y[j],y[k]))),y2=min(H-1,floor(max(v,y[j],y[k])))
-  if(x2<x1||y2<y1)return
+  if(y2<y1)return
   const inv=1/area,dx=(c*e-b*f)*inv,dy=(a*f-c*d)*inv
   const nx=-dx*scale,ny=-dy*scale,L=(.36*nx-.79*ny+.46)/sqrt(nx*nx+ny*ny+1)
   const map=texture
   const shade=map?.skin ? .97+.065*L : max(.47,min(1.16,.85+L*.30))
-  const color=pal[min(23,max(0,10+L*14|0))]
+  const color=map?0:pal[min(23,max(0,10+L*14|0))]
   const ux=e*inv,uy=-d*inv,vx=-b*inv,vy=a*inv
   // Slender triangles on fingers, coat tails and weapon rails cover only a
   // few pixels of a large box. Walk their two visible edges, not the box.
@@ -137,14 +148,20 @@ function renderer(scale){
  // Sweep elliptical sections along a bone chain. At a shared joint the
  // cross-section follows the bisector of the two bones, keeping the skin closed.
  function cloth(nodes,id,N=10,vertical=false,axis=0,base=0x32324c){
-  texture=sampleTile(id,scale>2?160:scale>1?80:48)
+  texture=typeof id==='number'?sampleTile(id,scale>2?160:scale>1?80:48,dye):id
   loft(nodes,base,N,vertical,axis)
   texture=null
  }
  function loft(nodes,color,N=7,vertical=false,axis=0){
-  const ring=circle(N),C=cos(axis),S=sin(axis)
+  if(small)N=min(N,texture?6:5)
+  const ring=circle(N),C=texture?cos(axis):0,S=texture?sin(axis):0,last=nodes.length-1
+  const solid=small&&(nodes[0][3]<2&&nodes[last][3]<2||texture&&last>=4&&nodes[last][3]>3)
   let length=0
-  if(texture)for(let k=1;k<nodes.length;k++)length+=Math.hypot(nodes[k][0]-nodes[k-1][0],nodes[k][1]-nodes[k-1][1])
+  if(texture)for(let k=1;k<=last;k++){
+   const a=nodes[k],p=nodes[k-1],dx=a[0]-p[0],dy=a[1]-p[1]
+   length+=sqrt(dx*dx+dy*dy)
+   cumulative[k]=length
+  }
   let ca=1,sa=0,along=0
   for(let i=0;i<nodes.length;i++){
    const a=nodes[i],p=nodes[i-1]||a,q=nodes[i+1]||a
@@ -152,22 +169,52 @@ function renderer(scale){
     const dx=q[0]-p[0],dy=q[1]-p[1],len=sqrt(dx*dx+dy*dy)
     if(len>.001){ca=dy/len;sa=-dx/len}
    }
-   if(texture)along+=Math.hypot(a[0]-p[0],a[1]-p[1])
+   if(texture)along=cumulative[i]*(texture.n-1)/(length||1)
    const radius=a[3],width=a[4]??radius
    const off=i*N
    for(let j=0;j<N;j++){
-    const [u,v]=ring[j]
+    const u=ring[j][0],v=ring[j][1]
     if(texture){
      U[off+j]=(.5+.498*(u*S-v*C))*(texture.n-1)
-     V[off+j]=(texture.n-1)*along/(length||1)
+     V[off+j]=along
     }
     vertex(off+j,a[0]+u*radius*ca,a[1]+u*radius*sa,a[2]+v*width)
    }
    if(!i)continue
-   const pal=palette(p[5]??color)
+   const pal=texture?null:palette(p[5]??color)
+   const side=solid?(vertical?Math.sign(a[1]-p[1]):1):0
    for(let j=0;j<N;j++){
     const u=off+j,v=off+(j+1)%N
-    tri(u,v,u-N,pal);tri(v,v-N,u-N,pal)
+    tri(u,v,u-N,pal,side);tri(v,v-N,u-N,pal,side)
+   }
+  }
+ }
+ // Depth-test each visible point of a polished core against the weapon's
+ // setting. Lighting stays in view space as the mount turns with the hand.
+ function crystal(X,Y,Z,rad,rgb,time){
+  const u=x0+(X*cs-Z*sn)*scale,v=y0+Y*scale,w=X*sn+Z*cs
+  const a=rad*scale
+  l=min(l,u-a);r=max(r,u+a);t=min(t,v-a);b=max(b,v+a)
+  const L=max(0,ceil(u-a)),R=min(W-1,floor(u+a)),T=max(0,ceil(v-a)),B=min(H-1,floor(v+a))
+  const red=rgb>>16,green=rgb>>8&255,blue=rgb&255
+  const glow=.5+.5*sin(time*.056),wave=.15*sin(time*.034+sn*1.8)
+  for(let j=T;j<=B;j++){
+   const Y=(j-v)/a
+   for(let i=L;i<=R;i++){
+    const X=(i-u)/a,q=X*X+Y*Y
+    if(q>1)continue
+    const front=sqrt(1-q),D=w+rad*front,o=j*W+i
+    if(D<depth[o])continue
+    depth[o]=D
+    const d=(X+.32+wave)**2+(Y+.38)**2
+    const fleck=(X-.36)**2+(Y-.56)**2
+    const beam=abs(X*.72+Y-.24+wave)
+    const glint=max(0,1-d*20)**2+max(0,1-fleck*77)+.28*max(0,1-7*beam)
+    const edge=max(0,1-abs(q-.81)*6)**2
+    const light=.25+front*.48+Y*.29+.4*edge+.37*max(0,1-4*q)
+    const specular=glint*272+edge*39+(36+glow*48)*max(0,1-q*2.7)
+    const redOut=min(255,max(0,red*light+specular)),greenOut=min(255,max(0,green*light+specular)),blueOut=min(255,max(0,blue*light+specular+13))
+    ink[o]=0xff000000|(blueOut<<16)|(greenOut<<8)|redOut
    }
   }
  }
@@ -185,8 +232,7 @@ function renderer(scale){
    U[i]=s*n
    V[i]=(blink&&q>.48&&q<.66&&abs(s-.54)<.26?q+blink*(q<.56?-.048:.024):q)*n
   }
-  const base=palette(0xf8c2a4)
-  for(let i=0;i<indices.length;i+=3)tri(indices[i],indices[i+1],indices[i+2],base)
+  for(let i=0;i<indices.length;i+=3)tri(indices[i],indices[i+1],indices[i+2],null,0)
   texture=null
  }
  // Orthographic portrait surface. Sample a curved depth shell so raised arms,
@@ -217,7 +263,7 @@ function renderer(scale){
    }
   }
  }
- function end(target,frame){
+ function end(target,frame,direct=false){
   const L=max(1,floor(l)-2),R=min(W-2,ceil(r)+2),T=max(1,floor(t)-2),B=min(H-2,ceil(b)+2)
   if(L>=R||T>=B)return
   for(let Y=T;Y<=B;Y++){
@@ -229,9 +275,15 @@ function renderer(scale){
     }
    }
   }
+  // Gameplay layers are already 430×328 with the same origin. On a
+  // constrained device send the dirty rectangle straight to that layer.
+  if(direct&&small){
+   target.putImageData(pixels,0,0,L-1,T-1,R-L+3,B-T+3)
+   return [L-1,T-1,R-L+3,B-T+3]
+  }
   ctx.putImageData(pixels,0,0,L-1,T-1,R-L+3,B-T+3)
   if(frame)frame(target,L/scale-205,T/scale-302,(R+1)/scale-205,(B+1)/scale-302)
   target.drawImage(canvas,L,T,R-L+1,B-T+1,L/scale-205,T/scale-302,(R-L+1)/scale,(B-T+1)/scale)
  }
- return {begin,loft,cloth,ball,face,surface,end}
+ return {begin,loft,cloth,ball,crystal,face,surface,end}
 }

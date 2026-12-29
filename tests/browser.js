@@ -113,7 +113,7 @@ try{
  await sleep(550);await shot(a,'won')
  await a.click('#equip');await wait(()=>!!me(a).gear)
  assert.ok(me(a).cleared)
- await a.click('#leave');await a.click('#go');await a.click('#create')
+ await a.click('#leave');await a.waitForSelector('#slot0');await a.click('#create')
  await wait(()=>a.s.stage==='lobby'&&me(a).cleared)
  assert.ok(me(a).gear);console.log('saved qualification + gear OK')
  await a.click('#gate0');await a.click('#start');await wait(()=>a.s.stage==='fight');assert.ok(me(a).max>360)
@@ -121,10 +121,10 @@ try{
  await a.keyboard.press('Escape');await a.waitForSelector('#oathPrompt[open]',{state:'hidden'})
  await a.keyboard.press('Escape');await a.click('#proceed');await a.waitForSelector('#go')
  if(!process.argv.includes('--solo')){
-  await a.click('#go');await a.click('#mage');await a.click('#create');await a.click('#gate0');await a.waitForSelector('#start')
+  await a.click('#go');await a.click('#mage');await a.click('#create');await a.click('#cut');await a.click('#gate0');await a.waitForSelector('#start')
   const pages=[a,...await Promise.all([open(),open(),open()])]
   for(const [i,p] of pages.slice(1).entries()){
-   await p.click('#join');await p.fill('#name',['星羽','长风','遥夜'][i]);await p.click(i===1?'#mage':'#blade')
+   await p.click('#join');await p.click(i===1?'#mage':'#blade');await p.fill('#name',['星羽','长风','遥夜'][i])
    await p.fill('#code',a.s.code);await p.click('#enter');await p.click('#ready')
   }
   await wait(()=>a.s.players.filter(p=>p.ready).length===3)

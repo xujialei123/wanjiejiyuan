@@ -22,7 +22,8 @@ export function ask(title,content,action,danger=false,notice=false){
  panel.classList.toggle('danger',danger)
  no.hidden=notice
  heading.textContent=title
- body.textContent=content
+ if(content instanceof HTMLElement)body.replaceChildren(content)
+ else body.textContent=content
  yes.textContent=action
  panel.showModal()
  body.scrollTop=0;(notice?yes:no).focus({preventScroll:true})

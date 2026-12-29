@@ -1,3 +1,4 @@
+import {hunts} from '/config/hunt.js'
 import {warning,retreat} from './prompt.js'
 import {wildTitle,risk} from '/config/wild.js'
 import {atlas,terrain,cell,interact,eventTime,distance,safe} from '/config/atlas.js'
@@ -44,12 +45,12 @@ function drawMap(g,p,big=false){
  const line=(str,y,color='#deeafa',n=20)=>{c.fillStyle=color;c.font='bold '+n+'px "Microsoft YaHei"';c.fillText(str,450,y,250)}
  line(p.pocket===1?a.hidden:p.pocket?'星潮试场':a.name,55,'#ffdc95',30)
  line('北 ↑　白点是你',95)
- line('灰点　普通群落',131)
- line('王　'+a.boss,171,'#ff9b9d')
+ line(p.pocket===1?'稀有　'+hunts[p.zone].name:'灰点　普通群落',131)
+ line(p.pocket===1?'秘藏　'+hunts[p.zone].prize:'王　'+a.boss,171,'#ff9b9d')
  line(p.pocket?'回　'+a.name:'门　'+atlas[p.zone^1].name,209,'#d7bcff')
  const e=eventTime(g.tick)
  line('星潮 '+(e.open?'剩余 ':'等待 ')+e.left+' 秒',250,'#76e3ff')
- line('线索　寻找裂纹晶石',294)
+ line(p.pocket===1?'警戒　'+hunts[p.zone].attack[0]:'线索　寻找裂纹晶石',294)
  line('历练 '+p.rank+' 阶　增伤 '+p.rank*.5+'%',334,'#9bffda')
  line('轻触地图收起',386,'#d2c5a1',17)
 }

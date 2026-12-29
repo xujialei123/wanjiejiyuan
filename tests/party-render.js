@@ -25,6 +25,7 @@ try{
   await debug.send('Emulation.setCPUThrottlingRate',{rate:cpu})
  }
  const errors=[]
+ const profiler=process.env.PROFILE==='1'?await p.context().newCDPSession(p):null
  p.on('pageerror',e=>errors.push(e.message))
  p.on('websocket',w=>w.on('framereceived',({payload})=>{
   const m=JSON.parse(payload)
@@ -52,6 +53,9 @@ try{
    return orig.call(this,i,...args)
   }
  })
+ if(profiler){
+  await profiler.send('Profiler.enable');await profiler.send('Profiler.start')
+ }
  const rounds=Number(process.env.ROUNDS||10)
  for(let i=0;i<rounds;i++){
   const keys=i<2?['d']:['l','k','j']
@@ -59,6 +63,15 @@ try{
   if(i===0)await p.keyboard.down('d')
   if(i===2){await p.keyboard.up('d');for(const k of keys)await p.keyboard.down(k)}
   await sleep(425)
+ }
+ if(profiler){
+  const {profile}=await profiler.send('Profiler.stop')
+  const rows=new Map()
+  for(const node of profile.nodes){
+   const f=node.callFrame,name=(f.functionName||'anonymous')+' '+f.lineNumber
+   rows.set(name,(rows.get(name)||0)+node.hitCount)
+  }
+  console.log('CPU samples',profile.samples.length,[...rows].sort((a,b)=>b[1]-a[1]).slice(0,22))
  }
  assert.equal(bursts,4);assert.deepEqual(errors,[])
  const result=await p.evaluate(()=>{

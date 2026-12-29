@@ -6,6 +6,8 @@ import {resolve} from 'node:path'
 import {Frontier} from '../server/frontier.js'
 import {Dungeon} from '../core/dungeon.js'
 import {atlas} from '../config/atlas.js'
+import {denStart} from '../config/foes.js'
+import assert from 'node:assert/strict'
 import {createBag,syncGear} from '../server/armory.js'
 const out=resolve(process.env.SHOTS||'logs/maps')
 mkdirSync(out,{recursive:true})
@@ -51,6 +53,16 @@ try{
   p.x=point.x-218;p.z=point.z+41
   for(let i=0;i<55;i++){r.inputs.set(p.id,i>=45?['k']:[]);f.step()}
   f.broadcast(seat);await save('wild',msg)
+  const w=f.mobs.find(m=>m.warden===a.zone)
+  assert.equal(w.pocket,1)
+  Object.assign(p,{pocket:1,x:w.x-113,z:w.z,h:0,face:1,cast:null,stun:0,knock:0,hp:p.max})
+  r.inputs.set(p.id,[]);w.cd=0
+  for(let i=0;i<30&&!w.warn;i++)f.step()
+  assert.equal(w.warn?.id,denStart+a.zone)
+  for(let i=0;i<14;i++)f.step()
+  f.broadcast(seat)
+  assert(msg.game.mobs.some(m=>m.warden===a.zone))
+  await save('den',msg)
   f.remove(seat)
   const d=new Dungeon([p],false,a.zone,()=>.15)
   for(let i=0;i<113;i++)d.step(new Map([[1,i<88?['d']:['j']]]))

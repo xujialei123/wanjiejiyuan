@@ -1,5 +1,6 @@
 import {landscape,weather} from './animation/landscape.js'
 import {attacks} from '/config/foes.js'
+import {hunts} from '/config/hunt.js'
 import {contents,roomNotice} from './animation/rooms.js'
 import {breeds} from '/config/expedition.js'
 import {frameBudget} from './animation/budget.js'
@@ -118,7 +119,8 @@ export function render(s,id,time){
    }else{
     c.strokeStyle='#fff1d2';c.beginPath();c.ellipse(0,0,w.rx*(1-fraction),w.rz*(1-fraction),0,0,Math.PI*2);c.stroke()
    }
-   c.restore();text(c,attacks[w.id].name,w.x,480+w.z-w.rz-12,20,'#ffeaba')
+   c.restore()
+   if(m.warden==null)text(c,attacks[w.id].name,w.x,480+w.z-w.rz-12,20,'#ffeaba')
    continue
   }
   if(attacks[w.id]){
@@ -156,18 +158,25 @@ export function render(s,id,time){
   if(mine&&quality>0)a.light=true
   actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3),plan)
   if(a.seals?.[id])text(c,'◆'.repeat(a.seals[id]),0,-115,15,'#ff99bb')
-  if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push({a,mine,x,y:y-a.h-(a.job?201:a.kind==='wing'?141:178)})
+  if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push({a,mine,x,y:y-a.h-(a.job?201:a.warden!=null?232:a.kind==='wing'?141:178)})
   c.restore()
  }
  const placed=[]
  for(const l of labels.sort((a,b)=>a.y-b.y)){
   const {a,mine,x}=l
   let y=l.y
-  while(placed.some(q=>Math.abs(q.x-x)<112&&Math.abs(q.y-y)<30))y-=31
-  placed.push({x,y})
+  const spell=a.warden!=null&&a.warn&&attacks[a.warn.id]
+  const top=spell?29:0
+  while(placed.some(q=>Math.abs(q.x-x)<118&&y>q.y-q.top-31&&y-top<q.y+31))y-=31
+  placed.push({x,y,top})
+  if(spell){
+   c.fillStyle='#280e20e5';c.fillRect(x-60,y-42,120,26)
+   bar(c,x-60,y-18,120,3,1-a.warn.t/a.warn.total,'#ffb363')
+   text(c,spell.name,x,y-29,18,'#ffdd9b')
+  }
   if(a.job)text(c,(mine?'▼ ':'')+(a.red?'⚔ ':'')+a.name,x,y,15,a.red?'#ff697d':mine?'#9dfff6':'white')
   else{
-   text(c,a.break?'破韧':a.ice?'冻结':a.breed!=null?(a.rare?'稀有 · ':a.elite?'精英 · ':a.deep?'凶暴 · ':'')+breeds[a.breed].name:a.forge?({wing:'赤焰隼',shell:'铸铁獠牙',prism:'熔火哨塔'})[a.kind]:monsters[a.kind].name,x,y,15,'#fff')
+   text(c,a.break?'破韧':a.ice?'冻结':a.warden!=null?'◆ '+hunts[a.warden].name:a.breed!=null?(a.rare?'稀有 · ':a.elite?'精英 · ':a.deep?'凶暴 · ':'')+breeds[a.breed].name:a.forge?({wing:'赤焰隼',shell:'铸铁獠牙',prism:'熔火哨塔'})[a.kind]:monsters[a.kind].name,x,y,15,'#fff')
    bar(c,x-44,y+8,88,6,a.hp/a.max,'#ff746d')
   }
  }

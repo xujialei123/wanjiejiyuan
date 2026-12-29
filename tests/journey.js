@@ -204,11 +204,15 @@ try{
  assert.equal(bag.journal.active[1],1)
  assert.ok(bag.items.some(x=>x.lineage==='tech'&&x.slot===7))
  if(!online)for(let k=3;k<=7;k++){
-  if(k%2===0){await tap('#regions');await tap('#area'+(k/2));await p.waitForSelector('#gate'+k);await snap('area'+k)}
+  if(k%2===0){
+   await tap('#regions');await tap('#area'+(k/2))
+   await p.waitForSelector('#chronicle[open]');await snap('chapter'+k);await tap('#cut')
+   await p.waitForSelector('#gate'+k);await snap('area'+k)
+  }
   await tap('#gate'+k);await p.waitForSelector('#start');await battle('map'+k);assert.equal(bag.journal.progress,k+1)
  }
  await tap('#leave');await p.waitForSelector('#go');bag=null
- await p.reload();await p.waitForSelector('#net.online');await tap('#go');await tap('#create');await p.waitForSelector('#port')
+ await p.reload();await p.waitForSelector('#slot0');await tap('#create');await p.waitForSelector('#port')
  assert.equal(bag.journal.progress,online?3:8)
  assert.ok(bag.journal.proof.includes('cannon'));assert.equal(bag.journal.active[1],1);assert.equal(state.players[0].gear.relic,'cannon')
  await tap('#leave');assert.deepEqual(issues,[]);console.log('PASS quests trial relic reload')

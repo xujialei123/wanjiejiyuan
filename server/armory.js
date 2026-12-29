@@ -1,3 +1,5 @@
+import {signet} from '../config/identity.js'
+import {hunts,denChance,denLimit} from '../config/hunt.js'
 import {archive} from '../config/codex.js'
 import {transfer,regalia,gearNames} from '../config/wild.js'
 import {heirlooms} from '../config/realms.js'
@@ -33,12 +35,18 @@ export function createBag(job,legacy){
  return b
 }
 export function syncGear(p,b){
+ p.signet=signet(b)
  const kit=totals(b)
  const first=b.items.find(x=>b.worn.includes(x.uid))
  p.gear=first?{...kit,name:first.name+' 等 '+b.worn.filter(Boolean).length+' 件'}:null
 }
 function deposit(b,x){
- if(b.items.length>=capacity+(x.tier===7?ancientReserve:0)){b.dust+=x.tier+2;return false}
+ if(b.items.length>=capacity+(x.tier===7?ancientReserve:0)){
+  const dust=x.tier+2
+  b.dust+=dust
+  if(b.last){b.last.dust+=dust;b.last.recycled++}
+  return false
+ }
  b.items.push(x);b.found.push(x.uid);archive(b);return true
 }
 export function harvest(b,m,map){
@@ -55,7 +63,7 @@ export function drop(p,b,kind,map,random=Math.random){
   const gift=generate(b,p.job,'elite',random,{slot:11,set:Math.floor(random()*3),tier:random()<.2?5:4})
   gift.name='星藏·'+sets[gift.set].name+'印'
   if(deposit(b,gift))return gift
-  b.last.recycled++;return
+  return
  }
  const boss=kind==='gate',elite=kind==='prism'
  const dust=(boss?5:elite?2:1)+(map===1?1:0)
@@ -70,7 +78,7 @@ export function drop(p,b,kind,map,random=Math.random){
   const tier=Math.max(4,x.tier),name=heirlooms[p.job][0]
   Object.assign(x,{lineage:p.job,name:name+(slot===7?'·项链':'·戒指'),slot,tier,atk:3+Math.floor(tier/2),life:13+tier,lock:true})
  }
- if(!deposit(b,x)){b.last.recycled++;return}
+ if(!deposit(b,x))return
  return x
 }
 export function wildDrop(b,job,area,rank,random=Math.random,slots){
@@ -81,8 +89,23 @@ export function wildDrop(b,job,area,rank,random=Math.random,slots){
  const x=generate(b,job,royal?'boss':'elite',random,{slot,tier})
  x.origin=area;x.name=set.brand+'·'+(slot===0?weapons[job]:gearNames[slot])
  if(artifact){x.artifact=area;x.name=set.artifact;x.lock=true}
- if(!deposit(b,x)){b.last.recycled++;b.last.dust+=x.tier+2;return}
+ if(!deposit(b,x))return
  if(artifact){b.trophies??=[];if(!b.trophies.includes(area))b.trophies.push(area)}
+ return x
+}
+// A den prize is additional to the regular elite drop. If inventory is
+// full, reserve the guaranteed roll, without granting a discovery or dust.
+export function denPrize(b,job,zone,rng=Math.random){
+ const h=hunts[zone]
+ if(!h)return
+ const progress=b.huntPity??=Array(hunts.length).fill(0)
+ if(progress[zone]<denLimit-1&&rng()>=denChance){progress[zone]++;return}
+ if(b.items.length>=capacity){progress[zone]=denLimit-1;return null}
+ const tier=rng()<.06?7:rng()<.25?6:5
+ const x=generate(b,job,'elite',rng,{tier,slot:h.slot})
+ Object.assign(x,{name:h.prize,hunt:zone,origin:zone>>1,lock:true})
+ if(!deposit(b,x))return null
+ progress[zone]=0
  return x
 }
 export function change(b,job,op,uid,index){

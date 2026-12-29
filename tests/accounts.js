@@ -10,14 +10,16 @@ import assert from 'node:assert/strict'
 const out=resolve(process.env.SHOTS||'logs/account'),online=process.argv.includes('--online')
 mkdirSync(out,{recursive:true})
 const name='qa'+randomBytes(8).toString('hex'),password=randomBytes(24).toString('hex')
-let server,browser,phase='init',key
+let server,browser,phase='init',key,otherKey
 try{
  let url='https://124.70.65.237:8443/epoch/'
  if(!online){
   const dir=out+'/saves',db=profiles(dir)
   key=db.open(null,'mage').key
   const b=createBag('mage');b.dust=731
-  db.save(key,{job:'mage',cleared:true,route:'ruin'},b)
+  db.save(key,{job:'mage',cleared:true,route:'ruin',playedAt:2222},b)
+  otherKey=db.open(null,'mage').key
+  db.save(otherKey,{job:'mage',name:'遗记',look:161,playedAt:1000},createBag('mage'))
   server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,EPOCH_ACCOUNTS:'1',PORT:'0',WANJIE_SAVES:dir},windowsHide:true})
   server.stderr.pipe(process.stderr)
   url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)+'/'
@@ -28,17 +30,35 @@ try{
   const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
   p.setDefaultTimeout(online?20000:10500)
   p.on('websocket',w=>w.on('framereceived',({payload})=>{const m=JSON.parse(payload);if(m.type==='state')p.state=m;if(m.type==='bag')p.bag=m.bag;if(m.type==='identity')assert.ok(!m.save)}))
-  if(first&&!online)await p.addInitScript(k=>localStorage.setItem('save_mage',k),key)
+  if(first&&!online)await p.addInitScript(([k,other])=>{
+   if(sessionStorage.seeded)return
+   sessionStorage.seeded='1'
+   localStorage.setItem('save_mage',k)
+   localStorage.setItem('wj.local.roles.v2',JSON.stringify([{job:'mage',save:other},{job:'mage',save:k}]))
+  },[key,otherKey])
   await p.goto(url);await p.waitForSelector('#register')
   return p
  }
  const a=await open(true)
  const login=async(p,user,pass)=>{await p.fill('#name',user);await p.fill('#password',pass);await p.tap('#submit')}
  const hero=async (p,expected='',set='')=>{
-  await p.waitForSelector('#net.online');await p.tap('#go')
-  if(expected)assert.ok(await p.isVisible('#mage.chosen'))
-  await p.tap('#mage');assert.equal(await p.inputValue('#name'),expected)
-  if(set)await p.fill('#name',set)
+  await p.waitForSelector('#net.online')
+  if(expected||!online&&set){
+   await p.waitForSelector('#slot0[aria-pressed=true]')
+   if(expected)assert.equal(await p.innerText('#slot0 b'),expected)
+   if(!online){
+    assert.equal(await p.innerText('#slot1 b'),'遗记')
+    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('wj.local.roles.v2')||'[]')),[])
+   }
+   if(set){
+    await p.tap('#editHero');assert.equal(await p.inputValue('#name'),expected)
+    await p.fill('#name',set);await p.tap('#saveLook');await p.waitForSelector('#slot0')
+    assert.equal(await p.innerText('#slot0 b'),set)
+   }
+  }else{
+   await p.tap('#go');await p.tap('#mage');assert.equal(await p.inputValue('#name'),'')
+   if(set)await p.fill('#name',set)
+  }
   await p.tap('#create');await p.waitForSelector('#port');await p.tap('#cut')
   assert.equal(await p.innerText('.location h2'),set||expected||'旅者1')
  }

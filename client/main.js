@@ -1,6 +1,8 @@
-import {acceptHero,clearSelection,loadHeroes,loaded,submittedName} from './ui/characters.js'
-import {say,silence} from './audio/dialogue.js'
-import {playFilm,stopFilm,filmOwner} from './ui/cinema.js'
+import {acceptHero,acceptOutfit,clearSelection,loadHeroes,updateList} from './ui/characters.js'
+import {showReport} from './ui/report.js'
+import {characterMenu} from './ui/roster.js'
+import {silence} from './audio/dialogue.js'
+import {playFilm,stopFilm,filmOwner,filmRole} from './ui/cinema.js'
 import {ask,retreat,cancelPrompt,reconnecting,connected} from './ui/prompt.js'
 import {rules} from '/config/game.js'
 import {fieldUi} from './ui/frontier.js'
@@ -13,11 +15,11 @@ import {acceptBag,openBag,closeBag,bagError} from './ui/armory.js'
 import {guardGestures} from './ui/gestures.js'
 import {prediction} from './animation/prediction.js'
 import {controller,touch} from './ui/touch.js'
-import {jobs,branches} from '/config/game.js'
-import {home,select,lobby,scene} from './ui/page.js'
+import {branches} from '/config/game.js'
+import {lobby,scene} from './ui/page.js'
 import {render} from './world.js'
 import {receive,frameState,resetPlayback} from './animation/playback.js'
-import {resetActors,loadArt,wardrobe} from './animation/actors.js'
+import {resetActors,loadArt} from './animation/actors.js'
 import {events,clearFx} from './vfx.js'
 import {muted,unlock,tone,toggle} from './audio/sound.js'
 guardGestures()
@@ -30,7 +32,7 @@ for(let i=0;i<56;i++){
  dot.style.cssText='top:'+Math.random()*110+'%;left:'+Math.random()*100+'%;animation-delay:-'+Math.random()*9+'s'
  $('#dust').append(dot)
 }
-let id,ws,state,job='blade',waitingForNames=false,shopping=false,join=false,solo=false,timer
+let id,ws,state,shopping=false,solo=false,timer
 const held=new Set()
 function release(){held.clear();pad.reset();if(state?.stage==='fight'&&ws.readyState===1)sync()}
 addEventListener('pause-input',release)
@@ -52,6 +54,12 @@ function send(type,data={}){
  else notify('服务器断开，正在重新连接')
 }
 setEmitter(send)
+const menu=characterMenu({scene,notify,launch(type,data,id){
+ if(state||recovering||ws.readyState!==1){notify('正在恢复连接，请稍后重试');return false}
+ shopping=id==='prepare';solo=id==='practice'
+ send(type,data)
+ return true
+}})
 let recovering=false,retry=0,takingOver=false
 function connect(){
  clearTimeout(retry)
@@ -63,6 +71,7 @@ function connect(){
   else {connected();recovering=false}
  }
  ws.onclose=async event=>{
+  menu.unlock()
   silence()
   stopFilm()
   if(event.code===4002){
@@ -89,9 +98,8 @@ function connect(){
   if(msg.type==='account'||msg.type==='local'){
    // An expiring seat can still produce a reset after the account arrives.
    // Keep the preferred slot even when resume fails.
-   job=loadHeroes(msg)
-   if(!state&&!recovering&&!msg.takeover&&(waitingForNames||$('#name')))select(join,job,$('#code')?.value||'')
-   waitingForNames=false
+   loadHeroes(msg)
+   if(!state&&!recovering&&!msg.takeover)menu.show()
    $('#net').className='online';$('#net').textContent='星港已连接'
   }
   if(msg.type==='account'){
@@ -100,7 +108,8 @@ function connect(){
    if(msg.replaced&&!msg.takeover)notify('登录成功 · 其他设备已下线')
    let btn=$('#logout')
    if(!btn){btn=document.createElement('button');btn.id='logout';$('#stage').append(btn)}
-   btn.textContent=msg.name+'　·　退出登录'
+   btn.innerHTML='<span></span>退出登录'
+   btn.firstElementChild.textContent=msg.name
    btn.onclick=async()=>{
     try{
      if(!(await fetch('logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).ok)throw Error()
@@ -111,15 +120,18 @@ function connect(){
   }
   if(msg.type==='identity'){
    local=prediction();id=msg.id;sessionStorage.seat=msg.token
-   job=msg.job;acceptHero(msg)
+   filmRole(msg,menu.fresh());acceptHero(msg,menu.fresh())
+  }
+  if(msg.type==='outfit'){
+   acceptOutfit(msg);menu.show();notify('角色修改已保存')
   }
   if(msg.type==='fieldNotice')notify(msg.text)
   if(msg.type==='walk')receiveWalker(msg)
   if(msg.type==='ore')events([{...msg,by:id,face:1,h:0}],id)
   if(msg.type==='drop')events([{...msg,type:'loot',by:id,face:1,h:0}],id)
   if(msg.type==='bag'){acceptBag(msg.bag);journalUpdate()}
-  if(msg.type==='error'){solo=shopping=false;if(!bagError(msg.text)&&!journeyError(msg.text))notify(msg.text)}
-  if(msg.type==='reset'){stopFilm();cancelPrompt();connected();if(recovering)notify('未找到原席位，请重新进入游戏');recovering=false;fieldUi();dismiss();closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
+  if(msg.type==='error'){menu.unlock();solo=shopping=false;if(!bagError(msg.text)&&!journeyError(msg.text))notify(msg.text)}
+  if(msg.type==='reset'){stopFilm();cancelPrompt();connected();if(recovering)notify('未找到原席位，请重新进入游戏');recovering=false;fieldUi();dismiss();closeBag();sessionStorage.removeItem('seat');state=null;solo=shopping=false;held.clear();pad.reset();updateList(msg);menu.show()}
   if(msg.type!=='state')return
   if(recovering){connected();recovering=false;resetPlayback();resetActors();clearFx();notify(takingOver?'原设备已下线 · 已接回角色':'重连成功 · 已同步位置');takingOver=false;if(msg.stage==='lobby')msg.resume=true}
   if(state&&state.stage!==msg.stage)cancelPrompt()
@@ -151,7 +163,7 @@ function connect(){
     if(newRoom)sync()
    }
    const now=performance.now()
-   local.receive(msg.players.find(q=>q.id===id),msg.game.tick,now)
+   local.receive(msg.players.find(q=>q.id===id),msg.game.tick,now,msg.game.mobs)
    uiDirty=true
    receive(msg,now);events(msg.game.events,id)
   }else{
@@ -162,35 +174,19 @@ function connect(){
  }
 }
 if(location.hash)history.replaceState(null,'',location.pathname+location.search)
-home();connect()
+scene('roster','<div class="opening"><img src="client/ui/star.svg" alt="">正在读取角色…</div>');connect()
 function soundIcon(){$('#audio').textContent=muted?'×':'♪'}
 soundIcon()
 document.addEventListener('click',async event=>{
  const btn=event.target.closest('button')?.id
  if(!btn)return
  unlock()
- if(btn==='titleVoice'||btn==='jobVoice'){say(btn==='titleVoice'?'start':job,true);return}
  if(btn==='audio'){toggle();if(muted)silence();soundIcon();return}
  tone('click')
- const name=submittedName(job,$('#name')?.value||'')
- const code=$('#code')?.value.trim()||''
- if(btn==='go'||btn==='join'){
-  join=btn==='join';say('start')
-  if(loaded())select(join,job,'')
-  else{waitingForNames=true;notify('正在同步角色…')}
- }
- if(Object.hasOwn(jobs,btn)){job=btn;select(join,job,code);say(job)}
- if(btn==='back'){silence();home()}
+ if(menu.act(event.target.closest('button')))return
+ if(/^report[0-3]$/.test(btn)&&state){showReport(state,Number(btn.slice(-1)));return}
  if(btn.startsWith('path_')){send('route',{id:btn.slice(5)||null});return}
  if(btn==='gearBag'||btn==='pursuit')openBag(state.players.find(q=>q.id===id),send,state,btn==='pursuit')
- if(['create','enter','practice','prepare'].includes(btn)){
-  const target=event.target.closest('button')
-  silence();await wardrobe
-  if(!target.isConnected||state)return
-  shopping=btn==='prepare'
-  if(btn==='enter'&&!/^\d{6}$/.test(code))return notify('请输入六位房间号')
-  solo=btn==='practice';send(btn==='enter'?'join':'create',{job,name,code,save:localStorage['save_'+job],training:btn==='practice'})
- }
  if((btn==='start'||btn==='ready')&&state?.outdoor){
   const button=event.target.closest('button')
   if(button.disabled)return

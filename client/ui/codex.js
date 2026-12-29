@@ -1,4 +1,5 @@
 import {catalog,imprint,sourceLabel} from '/config/codex.js'
+import {denLimit} from '/config/hunt.js'
 import {emblem} from '../animation/treasure.js'
 import {jobs} from '/config/game.js'
 import {towns} from '/config/realms.js'
@@ -59,6 +60,7 @@ export function paintBook(pane,model,bag,hero,session,dispatch,close,back,inspec
    '<div class="bookActions">'+button('book','pin',target?'取消追踪':'☆ 追踪',target?'picked':'')+(held?button('book','inspect','查看实物'):'')+
    (canGo?button('book','go',r.area===session.area?'前往入口':'切换城镇','primary'):'')+'</div>'+
    '<h4>获取途径　·　'+sourceLabel(r)+'</h4><p>'+r.source+'</p>'+
+   (r.hunt!=null?'<p class="gold">本角色保底还需 '+(denLimit-(bag.huntPity?.[r.hunt]||0))+' 次讨伐 · 请预留背包空间</p>':'')+
    (why?'<p class="blocked">未开放　'+why+'</p>':canGo?'':'<p>返回城镇后，队长可带队前往。</p>')+
    '<h4>'+r.family+(family.length>1?'　'+family.filter(collected).length+' / '+family.length:'')+'</h4><p>'+r.detail+'</p>'+
    (family.length>1?'<div class="bookSet">'+family.map(q=>button('item',q.id,(collected(q)?'✓ ':'')+(q.group==='圣物'?'圣物':slots[q.slot]),q.id===r.id?'picked':collected(q)?'known':'')).join('')+'</div>':'')

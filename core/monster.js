@@ -1,8 +1,8 @@
 import {intercept} from './guard.js'
-import {attacks,style} from '../config/foes.js'
+import {attacks,style,denStart} from '../config/foes.js'
 import {monsterInfo} from '../config/expedition.js'
 import {monsters,rules} from '../config/game.js'
-import {decay,fall,limit} from './character.js'
+import {decay,fall,limit,interrupt} from './character.js'
 import {slide,distance,clearRay,safe} from '../config/atlas.js'
 export function enemy([kind,x,z],i,count){
  const d=monsters[kind],max=Math.round(d.hp*(1+(count-1)*.68))
@@ -64,6 +64,7 @@ export function think(g,m,targets){
     // Check where the evasion started: crossing out of the hitbox is valid.
     if(p.safe&&p.dodge>=47&&p.dash&&!p.riposte&&p.h<=83&&inside(p.evadeX,p.evadeZ)){
      p.riposte=55;p.mark=m.x;p.star=Math.min(100,p.star+30);p.mp=Math.min(100,p.mp+15)
+     p.evades=(p.evades||0)+1
      g.emit('perfect',p,0,p.id)
     }
     if(p.safe||p.h>83||!inside(p.x,p.z))continue
@@ -81,7 +82,7 @@ export function think(g,m,targets){
     if(!damage){g.emit('护盾',p,0,p.id);continue}
     const armored=p.cast?.id==='crush'&&p.cast.t>=7&&p.cast.t<=18
     if(armored){const reduced=Math.ceil(damage*.45);p.hp=Math.max(0,p.hp-reduced);p.flash=6;g.emit('hurt',p,reduced,p.id);continue}
-    p.hp=Math.max(0,p.hp-damage);p.cast=null;p.stun=fx==='bind'?24:fx==='sting'?7:12;p.safe=28;p.flash=9
+    p.hp=Math.max(0,p.hp-damage);interrupt(g,p);p.stun=fx==='bind'?24:fx==='sting'?7:12;p.safe=28;p.flash=9
     p.knock=(Math.sign(p.x-m.x)||m.face)*(fx==='bash'||fx==='rush'?17:fx==='bind'?0:8)
     if(g.wild){const n=distance(p,m)||1;p.kx=(p.x-m.x)/n;p.kz=(p.z-m.z)/n;p.knock=Math.abs(p.knock)}
     if(fx==='drain'){m.hp=Math.min(m.max,m.hp+Math.floor(damage*.5));p.mp=Math.max(0,p.mp-12)}
@@ -89,7 +90,7 @@ export function think(g,m,targets){
     if(fx==='bite'||fx==='scythe')p.vy=6
     g.emit('hurt',p,damage,p.id)
    }
-   m.cd=m.phase===2||d.ai==='duelist'?26:46;m.warn=null
+   m.cd=w.id>=denStart?14:m.phase===2||d.ai==='duelist'?26:46;m.warn=null
   }
   return
  }
@@ -99,7 +100,8 @@ export function think(g,m,targets){
  m.face=dx<0?-1:1
  if(g.wild){
   const n=distance(m,target)||1,skill=attacks[style(m,g.map)]
-  const reach=skill.aim==='target'?Math.max(d.reach,boss?305:150):Math.min(skill.width*.88,Math.max(d.reach,boss?235:0))
+  m.facingX=dx/n;m.facingZ=dz/n
+  const reach=skill.aim==='target'?Math.max(d.reach,boss?305:m.warden!=null?281:150):Math.min(skill.width*.88,Math.max(d.reach,boss||m.warden!=null?235:0))
   const speed=n>reach*.78?d.speed*(m.phase===2?1.38:1):d.ai==='archer'&&n<133&&m.cd>0?-1.6:0
   if(speed){slide(m,dx/n*speed,dz/n*speed);m.jog=true}
   if(!m.cd&&n<=reach)m.warn=warn(g,m,target)

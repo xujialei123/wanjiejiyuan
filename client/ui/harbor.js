@@ -70,7 +70,7 @@ export function port(scene,state,id,button){
  scene('lobby','<div class="harbor"><div class="street"><canvas id="port" width="1280" height="720"></canvas>'+buttonsAt+'</div>'+
  '<div class="location"><small id="district">'+t.region+'　/　'+t.name+'</small><h2>'+me.name+'</h2><b>'+(routes[me.route]?.name||jobs[me.job].name)+'　战力 '+rating(me.job,me.gear)+'</b></div>'+
  '<div class="crewList"><small>房间号　<span class="number">'+state.code+'</span></small>'+list+'</div>'+
- button('plot','✦ '+chapterName(j),'plot')+'<button id="pursuit" hidden></button>'+'<div class="portActions">'+button('leave','离队')+button('tasks',track>=0?quests[track].title+' '+j.active[track]+'/'+quests[track].goal:'任务手记')+
+ button('plot','✦ '+chapterName(j),'plot')+'<button id="pursuit" hidden></button>'+'<div class="portActions">'+button('leave',state.players.length>1?'离队':'换角色')+button('tasks',track>=0?quests[track].title+' '+j.active[track]+'/'+quests[track].goal:'任务手记')+
  button('gearBag','角色 · 包裹')+button('wild','野外','wildBtn')+button('regions','切换城镇','primary')+(state.gate?button('returnGate','回到入口'):'')+
  '</div><div class="walkTip">'+button('west','◂ 西街记忆泉')+button('middle','中心广场')+button('east','东街记忆泉 ▸')+'</div></div>')
  pin()

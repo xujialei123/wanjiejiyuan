@@ -15,9 +15,11 @@ try{
  const p=await browser.newPage()
  await p.goto(url)
  await p.waitForSelector('#net.online')
- const result=await p.evaluate(async()=>{
+ const expanded=process.argv.includes('--routes')
+ const result=await p.evaluate(async expanded=>{
   const {drawModel}=await import('/client/animation/models.js'),{animate}=await import('/client/animation/rig.js')
-  const {wardrobe}=await import('/client/animation/actors.js'),{jobs,skills}=await import('/config/game.js')
+  const {wardrobe}=await import('/client/animation/actors.js'),{jobs,skills,routes,branches}=await import('/config/game.js')
+  const {pack,design}=await import('/config/identity.js')
   await wardrobe
   const {previewFrame,frameSize:{width,height}}=await import('/client/animation/framing.js')
   const cv=document.createElement('canvas');cv.width=width;cv.height=height
@@ -26,7 +28,12 @@ try{
   for(const [job,info] of Object.entries(jobs)){
    const player={job,preview:true,hp:1,h:0,walk:false,travel:0,inTown:true,face:1,combo:1}
    result[job]=0
-   for(const action of ['greet',info.skills[0],...(job==='blade'?['stab']:[])]){
+   const cases=expanded?branches(job).flatMap((k,i)=>[[k,routes[k].skill,i],[k,'greet',1-i]]):['greet',info.skills[0],...(job==='blade'?['stab']:[])].map(id=>[null,id,0])
+   for(const [route,action,body] of cases){
+    if(route){
+     player.route=route;player.signet=360447
+     player.look=pack(job,{...design(job),body,build:2,hair:1+body,dress:2,dye:1})
+    }
     const span=[0,0,0,0]
     const limit=height-42
     const greet=action==='greet',duration=greet?10:skills[action].end
@@ -57,13 +64,14 @@ try{
       drawModel(c,r,player,false)
      }
     }
-    result[job+'-'+action]=span
+    result[(route||job)+'-'+action]=span
    }
   }
   return result
- })
+ },expanded)
  console.log(JSON.stringify(result))
- assert.equal(result.poses,2312)
+ if(expanded)assert.ok(result.poses>4000)
+ else assert.equal(result.poses,2312)
  assert.ok(result.biggestStep<20,'Do not abruptly pan at the peak of a weapon swing')
  assert.ok(result.margin>=-.01,'Each mesh must fit on-screen, including the weapon tip and trailing cloak')
 }finally{await browser?.close();server.kill()}

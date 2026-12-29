@@ -258,6 +258,8 @@ export function paintFx(c,time,low,camera){
     c.restore();heavy++
    }
    if(e.mine&&e.value)number(c,e,u)
+  }else if(k==='背袭'||k==='返星'){
+   if(e.mine)text(c,k==='背袭'?'背袭  ×1.4':'返星  +'+e.value,0,-103-51*u,22,k==='背袭'?'#ffadc8':'#bdeaff')
   }else if(k==='盾反'||k==='守势'){
    c.save();c.scale(e.face,1);parryFx(c,u,k==='盾反',cheap);c.restore()
    if(e.mine)text(c,k==='盾反'?'精准盾反  ·  追击 ×1.5':'格挡  −'+e.value,0,-133-48*u,23,k==='盾反'?'#ffeb9e':'#afffff')

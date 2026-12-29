@@ -48,9 +48,12 @@ try{
   b.items.push(generate(b,'blade','elite',Math.random,{slot:0,set:1,tier:3}))
   saves.save(key,data,b)
   await p.evaluate(key=>localStorage.save_blade=key,key)
+  await p.reload();await p.waitForSelector('#net.online')
  }
  phase='lobby'
- await tap('#go');await tap('#blade');await sleep(250);await snap('cold')
+ if(online){await tap('#go');await tap('#blade')}
+ else await tap('#slot0')
+ await sleep(250);await snap('cold')
  await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('faces.webp')))
  await p.waitForSelector('#portrait[data-ready=true]')
  await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('couture.webp')&&v.decodedBodySize>0))

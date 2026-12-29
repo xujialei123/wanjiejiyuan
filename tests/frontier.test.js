@@ -5,7 +5,7 @@ import {forfeit,Frontier} from '../server/frontier.js'
 import {createBag,wildDrop,change} from '../server/armory.js'
 import {transfer,forgeKeys,safe,canFight} from '../config/wild.js'
 import {totals} from '../config/armory.js'
-import {attacks,style} from '../config/foes.js'
+import {attacks,style,denStart} from '../config/foes.js'
 import {enemy,think} from '../core/monster.js'
 import {strike} from '../core/skill.js'
 import {skills} from '../config/game.js'
@@ -78,11 +78,14 @@ test('boss shares HP across rooms, awards to participants only, no double claim,
 test('all breeds and guardians use their own moves, valid timings and impact events',()=>{
  const ids=new Set()
  for(let n=0;n<attacks.length;n++){
-  const m=enemy([n>=21?'gate':n===18?'wing':n===20?'prism':'shell',153,0],0,1)
+  const m=enemy([n>=21&&n<denStart?'gate':n===18?'wing':n===20?'prism':'shell',153,0],0,1)
   if(n<18)m.breed=n
   const k=Math.floor((n-21)/2)
-  if(k>=9)m.world=k-9
-  if(k>=0)m.turn=(n-21)%2
+  if(n>=denStart){m.warden=n-denStart;m.turn=0}
+  else{
+   if(k>=9)m.world=k-9
+   if(k>=0)m.turn=(n-21)%2
+  }
   m.cd=0
   const events=[],g={map:k,emit:x=>events.push(x),mobs:[m]}
   const p={x:121,z:0,h:0,hp:500,mp:50,star:40,ward:0}

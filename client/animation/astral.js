@@ -77,7 +77,12 @@ export function seal(c,x,y,r,key,theta,tilt=1){
    }
   }
  })
- c.save();c.translate(x,y);c.scale(1,tilt);c.rotate(theta);c.drawImage(img,-r,-r,r*2,r*2);c.restore()
+ // Pre-filter small seals once. Thin moving lines otherwise sparkle at
+ // the edge of a tilted circle, especially on scaled mobile canvases.
+ const layer=r<=92?texture('mini'+key,128,q=>{
+  q.imageSmoothingQuality='high';q.drawImage(img,-64,-64,128,128)
+ }):img
+ c.save();c.translate(x,y);c.scale(1,tilt);c.rotate(theta);c.drawImage(layer,-r,-r,r*2,r*2);c.restore()
 }
 const swoop=new Path2D('M-122 -92 C12 -126 160 -74 155 -7 C153 69 36 114 -142 88 Q19 94 93 29 C176 -43 34 -97 -122 -92Z')
 const edge=new Path2D('M-128 -92 C54 -126 163 -69 155 -5 C150 76 5 113 -145 88 C-6 102 139 60 145 -8 C152 -69 42 -121 -128 -92Z')

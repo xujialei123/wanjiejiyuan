@@ -7,12 +7,14 @@ import {existsSync,mkdirSync,mkdtempSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 import {WebSocket} from 'ws'
+import {pack,design} from '../config/identity.js'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 const out=resolve(process.env.SHOTS||'logs/party-restore')
 mkdirSync(out,{recursive:true})
 const saves=mkdtempSync(out+'/saves-')
-const team=['soul','tech','shade','saint'].map((job,i)=>({
+const team=(process.env.PETS?['soul','tech','soul','tech']:['soul','tech','shade','saint']).map((job,i)=>({
+ look:pack(job,{...design(job),body:i>>1,dye:i+1,dress:i%3,hair:1+i%2,color:5-i}),
  job,label:['夜渡星河舟上听风雪落','空港-01','晨曦_7','映山海'][i],
  credentials:{name:'qa'+randomBytes(8).toString('hex'),password:randomBytes(20).toString('hex')}
 }))
@@ -38,7 +40,7 @@ function observe(p,m){
  if(m.type==='error')errors.push(m.text)
  if(m.type==='identity'){
   p.id=m.id;p.token=m.token
-  if(m.name!==p.label||m.job!==p.job||m.save)errors.push('invalid identity '+p.job)
+  if(m.name!==p.label||m.job!==p.job||m.save||m.hero.look!==p.look)errors.push('invalid identity '+p.job)
  }
  if(m.type==='bag')p.bag=m.bag
  if(m.type==='account')p.roster=m.heroes
@@ -47,7 +49,7 @@ function observe(p,m){
   if(m.stage==='fight'){
    burst=Math.max(burst,m.players.filter(q=>q.cast).length)
    units=Math.max(units,m.game.units.length)
-   if(m.players.length!==4||m.players.some((q,i)=>q.name!==team[i].label||q.job!==team[i].job))
+   if(m.players.length!==4||m.players.some((q,i)=>q.name!==team[i].label||q.job!==team[i].job||q.look!==team[i].look))
     errors.push('party changed during combat')
   }
  }
@@ -66,7 +68,7 @@ async function connect(p,action){
 }
 const send=(p,type,msg={})=>p.ws.send(JSON.stringify({type,...msg}))
 const get=(p,state=leader.state)=>state.players.find(q=>q.id===p.id)
-const positions=()=>leader.state.players.map(q=>[q.id,q.name,q.x,q.z])
+const positions=(state=leader.state)=>state.players.map(q=>[q.id,q.name,q.x,q.z,q.look,q.signet,q.damage,q.petDamage,q.procDamage,q.evades,q.parryCount])
 async function keys(next){
  for(const k of held)if(!next.includes(k))await page.keyboard.up(k)
  for(const k of next)if(!held.includes(k))await page.keyboard.down(k)
@@ -123,8 +125,8 @@ async function reconnect(index){
  await wait(()=>team.every(p=>p.state?.players.every(q=>q.online)))
  assert.equal(leader.state.code,before)
  assert.deepEqual(positions(),expected)
- for(const p of team)assert.deepEqual(p.state.players.map(q=>[q.id,q.name,q.x,q.z]),expected)
- console.log('reconnected',team[index].job,'same names, room, ids and coordinates')
+ for(const p of team)assert.deepEqual(positions(p.state),expected)
+ console.log('reconnected',team[index].job,'same characters, room, gear, coordinates and combat breakdown')
 }
 async function play(index){
  const previous=leader.state?.game
@@ -189,6 +191,8 @@ try{
  await page.goto(url);await page.tap('#register');await page.fill('#name',leader.credentials.name)
  await page.fill('#password',leader.credentials.password);await page.tap('#submit');await page.waitForSelector('#net.online')
  await page.tap('#go');await page.tap('#'+leader.job);await page.fill('#name',leader.label)
+ await page.tap('#pickLook')
+ for(const option of ['body-0','dye-1','dress-0','hair-1','color-5'])await page.tap('#pick-'+option)
  await page.tap('#create');await page.tap('#cut')
  for(const [width,height] of [[320,640],[360,740],[844,390]]){
   await page.setViewportSize({width,height});await delay(400)
@@ -201,7 +205,7 @@ try{
  await page.tap('#gate0');await page.waitForSelector('#start')
  phase='join'
  for(const p of others){
-  await connect(p,'register');send(p,'join',{job:p.job,name:p.label,code:leader.state.code})
+  await connect(p,'register');send(p,'join',{job:p.job,name:p.label,code:leader.state.code,fresh:true,look:p.look,request:randomBytes(16).toString('hex')})
   await wait(()=>p.id&&p.bag&&p.state)
  }
  for(let i=0;i<rounds;i++){
@@ -232,6 +236,13 @@ try{
   assert.ok(result.visible)
   assert.equal(result.hiddenNames,0)
   await page.evaluate(()=>document.querySelector('.view').scrollTop=0)
+  await page.tap('#report0')
+  await page.waitForSelector('#oathPrompt[open] .breakdown')
+  const sources=(await page.locator('.breakdown .source b').allTextContents()).map(Number)
+  assert.equal(sources.reduce((sum,n)=>sum+n,0),get(leader,leader.state).damage)
+  assert.ok(sources[0]>0&&sources[1]>0)
+  await page.screenshot({path:out+'/report'+width+'.png'})
+  await page.tap('#proceed')
  }
  const inventories=team.map(p=>({gear:p.bag.items,dust:p.bag.dust,progress:p.bag.journal.progress}))
  await browser.close();browser=null
@@ -242,8 +253,10 @@ try{
  for(const [i,p] of team.entries()){
   p.state=p.bag=null
   await connect(p,'login')
-  assert.deepEqual(p.roster,[{job:p.job,name:p.label}])
-  send(p,'create',{job:p.job})
+  assert.deepEqual(p.roster.map(({job,name,progress})=>({job,name,progress})),[{job:p.job,name:p.label,progress:1}])
+  assert.ok(p.roster[0].role&&p.roster[0].power>0&&!p.roster[0].save)
+  assert.equal(p.roster[0].look,p.look)
+  send(p,'create',{job:p.job,role:p.roster[0].role})
   await wait(()=>p.state&&p.bag)
   assert.equal(get(p,p.state).name,p.label)
   assert.deepEqual({gear:p.bag.items,dust:p.bag.dust,progress:p.bag.journal.progress},inventories[i])

@@ -1,12 +1,9 @@
-import {frameSize} from '../animation/framing.js'
-import {fillHero} from './characters.js'
 import {destination} from '/config/unlocks.js'
 import {emblem} from '../animation/treasure.js'
 import {materials} from '/config/armory.js'
 import {inventory} from './armory.js'
 import {port} from './harbor.js'
-import {jobs,skills,routes} from '/config/game.js'
-import {preview} from '../animation/actors.js'
+import {jobs,routes} from '/config/game.js'
 const page=document.querySelector('#page')
 const star='<img src="client/ui/star.svg" alt="">'
 const label=s=>'<div class="eyebrow">'+star+s+'</div>'
@@ -15,31 +12,12 @@ export function scene(id,html=''){
  document.querySelector('main').dataset.scene=id
  page.innerHTML=html
 }
-export function home(){
- scene('home','<div class="hero"><div class="emblem">'+star+'</div><h1>万界纪元</h1><div class="rule">EPOCH OF REALMS</div>'+
- button('go','开始冒险','primary')+button('join','加入队伍')+'</div><div class="footer">序章　/　星河边境　　 ·　　 ALPHA  0.11.1</div>')
-}
-export function select(join,job,code){
- const picks=['blade','mage','soul','tech','shade','saint'].map(k=>button(k,'<strong>'+jobs[k].name+'</strong><small>'+jobs[k].style+'</small>',job===k?'chosen':'')).join('')
- let moves=jobs[job].skills.map((id,i)=>'JKL'[i]+' '+skills[id].name).join('　·　')+'<br>'+(jobs[job].tip||(job==='blade'?'挑空追跳，空中斩接坠星斩。':'冰环冻结，灼界引爆。'))
- const mobile=document.body.classList.contains('touch')
- if(mobile)moves=moves.replace(/[JKL] /g,'')
- moves+='　·　'+(mobile?'终结技':'V')+' '+skills[jobs[job].ultimate].name
- scene('select','<div class="sigil"></div><canvas id="portrait" width="'+frameSize.width+'" height="'+frameSize.height+'" aria-label="左右拖动旋转，轻点试招"></canvas><span class="poseHint">左右拖动旋转　·　轻点试招</span><div class="view">'+label('01　/　Explorer')+
- '<h2>选择探索者<span class="replays"><button id="titleVoice" data-voice="start" data-label="开场" aria-label="重听开场" aria-pressed="false">▷ 开场</button><button id="jobVoice" data-voice="'+job+'" data-label="台词" aria-label="重听职业台词" aria-pressed="false">▷ 台词</button></span></h2><div class="picks">'+picks+'</div><div class="nameField"><label for="name">探索者名称 <span id="nameHint"></span></label><button id="useOldName" hidden>沿用本机旧名</button><input id="name" maxlength="10" autocomplete="off" spellcheck="false" placeholder="输入名字，或使用默认名称"></div>'+
- (join?'<label>六位房间号<input id="code" inputmode="numeric" maxlength="6" placeholder="由队长提供"></label>':'')+
- '<div class="moves">'+moves+'</div></div><div class="actions">'+button('back','返回')+
- (join?button('enter','加入房间','primary'):button('practice','练习场')+button('prepare','装备工坊')+button('create','进入星港','primary'))+'</div>')
- fillHero(job)
- if(join)document.querySelector('#code').value=code
- preview(job)
-}
 function item(gear){return gear.name+'　攻击 +'+gear.atk+'%　生命 +'+gear.life}
 export function lobby(state,id){
  const {stage,players,host,code}=state,me=players.find(p=>p.id===id)
  const title=state.map===9&&stage!=='lobby'?'守住 '+state.game.wave+' 波':{lobby:'远征小队',won:'试炼通关',lost:'挑战失败'}[stage]
- let rows=players.map(p=>'<div class="entry"><b>'+(p.id===host?'♛':'✦')+' '+p.name+(p.id===id?' · 我':'')+'</b><small>'+(routes[p.route]?.name||jobs[p.job].name)+
- (stage==='lobby'?'':'　伤害 '+p.damage)+'</small><span>'+(!p.online?'离线':p.id===host?'队长':p.ready?'已就绪':'整备中')+'</span></div>').join('')
+ let rows=players.map((p,i)=>'<button class="entry" id="report'+i+'" title="查看战斗统计" aria-label="查看'+p.name+'的战斗统计"><b>'+(p.id===host?'♛':'✦')+' '+p.name+(p.id===id?' · 我':'')+'</b><small>'+(routes[p.route]?.name||jobs[p.job].name)+
+ (stage==='lobby'?'':'　伤害 '+p.damage)+'</small><span>'+(!p.online?'离线':p.id===host?'队长':p.ready?'已就绪':'整备中')+'</span></button>').join('')
  rows+='<div class="empty">＋　等待探索者加入</div>'.repeat(4-players.length)
  const journal=inventory()?.journal
  const loot=inventory(),result=loot?.last

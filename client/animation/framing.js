@@ -7,7 +7,15 @@ const {abs,sin,cos,min,max,exp,PI}=Math
 // Measured from the complete wind-up and recovery in tests/preview-fit.js.
 const reach={
  hammer:[136,200,35,1.88],slash:[117,180,33,2.06],stab:[116,211,33,2.22],
- spark:[111,171,40,2.19],sigil:[110,156,42,2.24],fang:[94,161,29,2.19],shot:[58,164,34,2.22]
+ spark:[111,171,40,2.19],sigil:[110,156,42,2.24],fang:[94,161,29,2.19],shot:[58,164,34,2.22],quarrel:[82,184,34,2.12],
+ // Full cloak, evolved weapons, a spell disc above a raised staff and
+ // both directions of the two-handed swing. Ease out before contact.
+ crush:[168,216,40,1.82],dance:[124,193,35,1.98],
+ storm:[136,175,40,1.69],vortex:[150,171,41,1.69],
+ pack:[121,163,43,1.73],merge:[126,142,43,1.69],
+ drone:[121,186,39,1.98],rail:[149,181,37,1.93],
+ ambit:[117,176,36,2.04],snare:[121,184,38,1.96],
+ aegis:[123,149,41,2.13],sanctuary:[130,174,37,1.89]
 }
 const ease=v=>.5-.5*cos(PI*min(1,max(0,v)))
 export function previewFrame(){

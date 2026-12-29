@@ -6,8 +6,8 @@ import {jobs} from '../config/game.js'
 import {curves} from '../client/animation/curves.js'
 
 test('all hero meshes share their temples at both detail levels and fit vertex buffer',()=>{
- for(let job=0;job<6;job++)for(const low of [true,false]){
-  const parts=skull(job,low),[a,b]=parts,N=low?8:16
+ for(let job=0;job<12;job++)for(let shape=0;shape<3;shape++)for(const low of [true,false]){
+  const parts=skull(job,low,shape),[a,b]=parts,N=low?8:16
   for(const {points,indices} of parts){
    assert.ok(points.length<=256&&Math.max(...indices)<points.length)
    for(const p of points){

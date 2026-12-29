@@ -1,8 +1,10 @@
 import {paintBook,bookTab} from './codex.js'
+import {hunts} from '/config/hunt.js'
 import {ask} from './prompt.js'
 import {regalia,wilds} from '/config/wild.js'
 import {heirlooms,relics} from '/config/realms.js'
 import {art} from '../animation/actors.js'
+import {paintFace} from '../animation/visage.js'
 import {emblem} from '../animation/treasure.js'
 import {builds,effects,when,internal} from '/config/builds.js'
 import {specialties} from '/config/specialties.js'
@@ -31,12 +33,7 @@ const btn=(op,name,cls='')=>'<button data-op="'+op+'" class="'+cls+'">'+name+'</
 const select=(op,list)=>'<select aria-label="'+op+'" id="choice-'+op+'">'+list.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select>'
 const title=x=>x.name+(x.level?' +'+x.level:'')
 function face(){
- const c=pane.querySelector('canvas').getContext('2d')
- const atlas=art.faces
- if(!atlas.src)atlas.src='client/media/faces.webp?v=080b'
- const index=['blade','mage','soul','tech','shade','saint'].indexOf(job)
- const draw=()=>{const n=atlas.naturalWidth/3;if(c.canvas.isConnected)c.drawImage(atlas,index%3*n,Math.floor(index/3)*n,n,n,0,0,140,140)}
- if(atlas.complete&&atlas.naturalWidth)draw();else atlas.decode().then(draw).catch(()=>{})
+ paintFace(pane.querySelector('canvas'),hero)
 }
 const imprint=x=>['强化 +'+x.level,gems[x.gem]||'无宝石',enchants[x.enchant]||'无附魔',(affixes[x.affix]||'无词条')+' '+(x.roll||0),materials[x.core]?.[0]||'无核心',sets[x.set]?.name||'无套装'].join(' · ')
 function paint(){
@@ -81,6 +78,7 @@ function paint(){
  const detail=!x?'<p>暂无符合条件的装备</p>':'<div class="itemHeader">'+emblem(x,job)+'<h3 style="color:'+colors[x.tier]+'">'+title(x)+'</h3></div><span>'+qualities[x.tier]+' · '+slots[x.slot]+'　'+(worn?'已穿戴':'对比 '+(current?title(current):'空槽'))+'</span>'+
  '<p class="gold">'+(worn?'卸下':'穿戴')+'后战力 '+signed(compare())+'</p>'+actions+'<div class="attributes">'+attr('攻击','atk','%')+attr('生命','life')+attr('冷却','haste','%')+attr('破韧','poise','%')+attr('星能','star')+'</div>'+
  '<p>固有　攻击 +'+x.atk+'% · 生命 +'+x.life+'<br>词条　'+(affixes[x.affix]?affixes[x.affix]+' '+x.roll:'旧版界器')+'<br>'+[gems[x.gem]||'未镶嵌',enchants[x.enchant]||'未附魔'].join('　')+'</p>'+
+ (x.hunt!=null?'<p class="gold">巢穴秘藏 · '+hunts[x.hunt].name+'<br>固有 '+hunts[x.hunt].bonus+' · 穿戴后显示腰饰</p>':'')+
  (legacy?'<div class="inherit"><b>'+legacy.name+'　'+sum.heritage[x.origin]+' / 6</b><p>'+wilds[x.origin].name+(x.artifact!=null?'　◆ '+legacy.power:'')+'</p><p class="bonuses">'+[2,4,6].map((n,i)=>'<span class="'+(sum.heritage[x.origin]>=n?'on':'')+'">'+n+' 件　'+legacy[['two','four','six'][i]]+'</span>').join('')+'</p></div>':'')+
  (x.lineage?'<p class="gold">'+jobs[job].name+'专属　'+(sum.heir||0)+' / 2<br>'+heirlooms[job][1]+'</p>':'')+
  (x.relic?'<p class="gold">'+routes[x.relic].name+'专武 · '+(x.relic===hero.route?'已激活':'切至对应转职激活')+'<br>'+relics[x.relic][1]+'</p>':'')+

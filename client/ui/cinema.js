@@ -16,9 +16,19 @@ pane.setAttribute('aria-label','失时航线 · 入城演出')
 pane.innerHTML='<canvas width="1120" height="630"></canvas><div class="filmTop"><small></small><div><button id="speech">人声</button><button id="cut">跳过 »</button></div></div><div class="filmText"><b></b><p aria-live="polite"></p><button id="advance">下一句 ▸</button></div><i></i>'
 document.body.append(pane)
 const $=s=>pane.querySelector(s),c=$('canvas').getContext('2d',{alpha:false})
-let current,owner='local'
-export function filmOwner(name){owner=name}
-const saveKey=i=>'intro1.'+owner+'.'+i
+let current,owner='local',actorKey=''
+const saveKey=i=>'intro1.'+owner+'.'+actorKey+i
+export function filmOwner(name){owner=name;actorKey=''}
+export function filmRole(msg,fresh){
+ // A newly created character starts its own story. Older saves inherit any
+ // previously watched regional introductions from this account and device.
+ if(msg.training)return
+ const role=msg.hero?.role||msg.save
+ actorKey=role?role+'.':''
+ if(actorKey&&!fresh)for(let i=0;i<towns.length;i++){
+  if(localStorage.getItem('intro1.'+owner+'.'+i)&&!localStorage.getItem(saveKey(i)))localStorage.setItem(saveKey(i),'1')
+ }
+}
 export function stopFilm(mark=false){
  if(!current)return
  if(mark)localStorage.setItem(saveKey(current.area),'1')
@@ -125,7 +135,7 @@ function paint(now){
   const npc=typeof actor==='number'
   const gesture=.18+.82*sin(PI*clamp(f*1.23))**2,nod=sin(PI*f)*(.6-.4*cos(t*4))
   const feeling=npc?expression('line'+i+'-'+index,elapsed,[[0,0,.36,.91],[0,-.18,-.93],[0,-.4,-.79],[0,-.58,-.34]][i][index]):expression('',0,-.26)
-  const p={feeling,gesture:gesture+.07*feeling.accent,nod:nod+feeling.accent*.55,job:actor,preview:true,citizen:npc,hp:1,h:0,walk:false,step:0,speed:0,away:true,dialogue:true,greet:false,face:1,inTown:true}
+  const p={look:npc?0:hero.look,signet:npc?0:hero.signet,feeling,gesture:gesture+.07*feeling.accent,nod:nod+feeling.accent*.55,job:actor,preview:true,citizen:npc,hp:1,h:0,walk:false,step:0,speed:0,away:true,dialogue:true,greet:false,face:1,inTown:true}
   const r=animate(p,now*.06,scene.cache)
   r.yaw=(npc?.81:.87)+.15*f-.16*gesture;r.gaze+=.033*sin(t*5)+nod*(i===1?.17:.072)
   const zoom=npc?(index===1?4.25:4.85)+f*.28:3.18+f*.23

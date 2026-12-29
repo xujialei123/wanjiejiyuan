@@ -7,10 +7,13 @@ export async function registerQA(p){
  await p.fill('#name','qa'+randomBytes(8).toString('hex'))
  await p.fill('#password',randomBytes(24).toString('hex'))
  await p.click('#submit')
+ await verifyClient(p)
+}
+export async function verifyClient(p){
  if(process.env.CHECK_CLIENT==='1'){
   await p.waitForSelector('#net.online')
   const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
-  for(const path of ['client/main.js','client/ui/forge.css']){
+  for(const path of ['client/main.js','client/ui/forge.css','client/ui/roster.css','client/media/profiles.webp','client/media/observatory.webp']){
    const response=await p.request.get(publicGame+path)
    assert.equal(response.status(),200)
    const digest=hash(await response.body())

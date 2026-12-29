@@ -1,18 +1,19 @@
 import {control} from '../../core/character.js'
 import {playSkill} from '../../core/skill.js'
-// Replay only the local avatar against an empty scene. Hits, cooldown display,
+// Estimate lunge length from read-only silhouettes. Hits, cooldown display,
 // HP, drops and remote entities are always read from authoritative snapshots.
 const tick=1000/60
 const noop=()=>{}
 const visual=['x','z','h','vy','walk','ax','az','face','travel','land','cast','combo','brace','dash','dodge']
 export function prediction(){
- let pending=[],held=[],seq=0,age=0,received=0,last=null,lastTime=0,base=null
+ let contacts=[],pending=[],held=[],seq=0,age=0,received=0,last=null,lastTime=0,base=null
  function input(keys,now){
   pending.push({keys,at:now,seq:++seq})
   if(pending.length>48)pending.shift()
   return seq
  }
- function receive(p,frame,now){
+ function receive(p,frame,now,mobs=[]){
+  contacts=mobs
   if(!p||p.zone!==base?.zone||p.pocket!==base?.pocket||p.hp<=0||base&&p.route!==base.route||now-received>600&&base){
    last=null;pending=[];held=[];age=0
   }
@@ -44,7 +45,7 @@ export function prediction(){
   const steps=(horizon-origin)/tick
   const n=Math.max(0,Math.min(13,pending.length?Math.ceil(steps):Math.round(steps)))
   const v={...base,cast:base.cast&&{...base.cast},buffer:base.buffer&&{...base.buffer},cd:base.cd.slice()}
-  const g={mobs:[],bolts:[],emit:noop}
+  const g={contacts,mobs:[],bolts:[],emit:noop}
   let idx=0,k=held
   for(let i=n-1;i>=0;i--){
    let taps=null

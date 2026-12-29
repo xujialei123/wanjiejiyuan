@@ -30,15 +30,24 @@ footer{font-size:12px;color:#bfd0e9;text-shadow:0 1px 5px #112;line-height:1.7;m
 <label>密码<input id="password" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="至少 10 位"></label>
 <div id="bind" hidden><label><input id="legacy" type="checkbox"> 绑定此浏览器的旧角色和装备</label></div>
 <p role="status" id="hint"></p><button id="submit">登录游戏</button>
-</form><footer>账号下的角色按职业保存，可跨设备登录。请妥善保管密码。</footer></main>
+</form><footer>登录后可选择已有角色或新建角色，角色进度随账号保存。</footer></main>
 <script>
 if(location.hash)history.replaceState(null,'','./')
 const $=id=>document.getElementById(id)
-const legacy={}
-for(const id of ['soul','tech','blade','mage','shade','saint']){
- const key=localStorage['save_'+id]
- if(key)legacy[id]=key
+const legacy=[],known=new Set(),rolesKey='wj.local.roles.v2'
+let local=[]
+try{
+ const stored=JSON.parse(localStorage.getItem(rolesKey))
+ if(Array.isArray(stored))local=stored
+}catch{}
+const jobs=['soul','tech','blade','mage','shade','saint']
+function add(job,key){
+ if(jobs.includes(job)&&typeof key==='string'&&/^[a-f0-9-]{36}$/.test(key)&&!known.has(key)&&legacy.length<24){
+  legacy.push([job,key]);known.add(key)
+ }
 }
+for(const h of local)add(h?.job,h?.save)
+for(const job of jobs)add(job,localStorage['save_'+job])
 let create=false
 $('hint').textContent='登录成功后，其他设备将下线。'
 function switchTo(next){
@@ -47,7 +56,7 @@ function switchTo(next){
  $('register').setAttribute('aria-pressed',create)
  $('password').autocomplete=create?'new-password':'current-password'
  $('submit').textContent=create?'注册并进入':'登录游戏'
- $('bind').hidden=!create||!Object.keys(legacy).length
+ $('bind').hidden=!create||!legacy.length
  $('hint').textContent=create?'请记好密码，当前未开放自助找回。':'登录成功后，其他设备将下线。'
 }
 $('login').onclick=()=>switchTo(false)
@@ -60,7 +69,15 @@ document.querySelector('form').onsubmit=async e=>{
   const res=await fetch(create?'register':'login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('name').value,password:$('password').value,legacy:attach?legacy:null})})
   const result=await res.json()
   if(!res.ok){$('hint').textContent=result.message;return}
-  for(const k of result.claimed)localStorage.removeItem('save_'+k)
+  if(attach&&result.bound?.length){
+   const keys=new Set(result.bound.map(i=>legacy[i][1]))
+   for(const k of result.claimed){
+    if(keys.has(localStorage.getItem('save_'+k)))localStorage.removeItem('save_'+k)
+    const field='wj.local.name.'+k
+    try{if(keys.has(JSON.parse(localStorage.getItem(field))?.save))localStorage.removeItem(field)}catch{}
+   }
+   localStorage.setItem(rolesKey,JSON.stringify(local.filter(h=>!keys.has(h?.save))))
+  }
   if(attach)sessionStorage.setItem('claimCount',result.claimed.length)
   sessionStorage.removeItem('seat');location.replace('./')
  }catch{$('hint').textContent='连接失败或请求过于频繁，请稍后再试'}

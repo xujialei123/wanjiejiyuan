@@ -1,3 +1,5 @@
+import {waypoint} from '../config/errands.js'
+import {advanceSide} from './post.js'
 import {intercept} from '../core/guard.js'
 import {canFight} from '../config/wild.js'
 import {atlas,terrain,cell,safe,distance,same,clearRay,slide,eventTime,interact} from '../config/atlas.js'
@@ -146,6 +148,13 @@ export class Frontier{
  }
  action(s,op){
   const p=s.p
+  if(op==='investigate'&&p.hp>0&&!p.stun&&!p.transit){
+   const q=waypoint(s.bag.journal,p)
+   if(!q||q.hidden||distance(p,q)>120||!clearRay(p,q))return this.notice(s,'请靠近地图上的金色信标')
+   const text=advanceSide(s.bag,'find',p.zone)
+   if(text){this.sync(s);this.notice(s,text)}
+   return
+  }
   if(op==='cross'&&p.hp&&!p.transit){
    const q=interact(p)
    if(!q||p.stun)return
@@ -192,6 +201,8 @@ export class Frontier{
    if(!p.online||!same(p,m)||distance(p,m)>1050||safe(p))continue
    if(boss?(m.credits.get(p.id)||0)<Math.ceil(total*.02):p.band!==winner.band)continue
    p.kills++
+   const side=advanceSide(b,m.warden===p.zone?'den':'wild',p.zone)
+   if(side)this.notice(s,side)
    const deep=m.zone%2+Number(m.deep),bonus=m.pocket===2?2:1
    b.fieldXP=Math.min(3000,(b.fieldXP||0)+bonus*(boss?65:m.rare?40:m.elite?18:5+deep*2))
    p.rank=Math.floor(b.fieldXP/100)

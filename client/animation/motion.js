@@ -59,10 +59,10 @@ export function momentum(cache,next,p,dt){
  const v=next.v,old=cache.raw
  cache.raw=v.slice()
  const lock=p.cast&&p.stop
- if(!old||!dt||lock||p.stun||!p.hp)return
+ if(!old||lock||p.stun||!p.hp)return
  const slew=cache.slew??=Array(10).fill(0)
  for(const i of [1,2,6,7,9]){
-  const velocity=max(-12,min(12,(v[i]-old[i])/dt))
+  const velocity=dt?max(-12,min(12,(v[i]-old[i])/dt)):0
   slew[i]+=(velocity-slew[i])*(1-.56**dt)
   v[i]+=slew[i]*(i===6||i===7?-.45:i===9?.3:.18)
  }

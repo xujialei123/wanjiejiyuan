@@ -1,3 +1,6 @@
+import {waypoint} from '/config/errands.js'
+import {bearing} from '/config/atlas.js'
+import {inventory} from './armory.js'
 import {hunts} from '/config/hunt.js'
 import {warning,retreat} from './prompt.js'
 import {wildTitle,risk} from '/config/wild.js'
@@ -38,6 +41,8 @@ function drawMap(g,p,big=false){
   if(color)dot(q.x,q.z,color,k==='m'?big?4:1.75:big?13:4.3,({G:'门',X:'回',B:'王',S:'安',H:'秘',C:'箱',T:'潮'})[k])
  }
  for(const [x,z] of g.elites)dot(x,z,'#ffb450',big?13:3.6,'精')
+ const mark=waypoint(inventory()?.journal,p)
+ if(mark)dot(mark.x,mark.z,'#ffdc75',big?13:5.7,'信')
  dot(p.x,p.z,'#fff',big?7:4.4)
  c.restore()
  if(!big)return
@@ -50,7 +55,7 @@ function drawMap(g,p,big=false){
  line(p.pocket?'回　'+a.name:'门　'+atlas[p.zone^1].name,209,'#d7bcff')
  const e=eventTime(g.tick)
  line('星潮 '+(e.open?'剩余 ':'等待 ')+e.left+' 秒',250,'#76e3ff')
- line(p.pocket===1?'警戒　'+hunts[p.zone].attack[0]:'线索　寻找裂纹晶石',294)
+ line(mark?'信　'+mark.object+' '+bearing(p,mark):p.pocket===1?'警戒　'+hunts[p.zone].attack[0]:'线索　寻找裂纹晶石',294)
  line('历练 '+p.rank+' 阶　增伤 '+p.rank*.5+'%',334,'#9bffda')
  line('轻触地图收起',386,'#d2c5a1',17)
 }
@@ -64,12 +69,13 @@ export function fieldUi(s,id,send){
  const ready=g.piles.some(q=>distance(p,q)<=115)
  if(!chart.hidden)drawMap(g,p,true)
  drawMap(g,p)
- const action={G:'去'+atlas[p.zone^1].name,X:'返回',C:q&&!g.opened.includes(q.x+q.z*10000)?'开宝箱':'',H:g.seal?'进密室':'',T:eventTime(g.tick).open?'进试场':''}[q?.key]
+ const star=waypoint(inventory()?.journal,p),investigate=star&&!star.hidden&&distance(p,star)<=120
+ const action=investigate?'调查':{G:'去'+atlas[p.zone^1].name,X:'返回',C:q&&!g.opened.includes(q.x+q.z*10000)?'开宝箱':'',H:g.seal?'进密室':'',T:eventTime(g.tick).open?'进试场':''}[q?.key]
  bridge.hidden=!p.hp||!action||p.transit>0
  if(action)set(bridge,action)
- bridge.onclick=()=>send('fieldAction',{op:'cross'})
+ bridge.onclick=()=>send('fieldAction',{op:investigate?'investigate':'cross'})
  set(title,'◇ '+(p.pocket===1?a.hidden:p.pocket?'星潮试场':a.name)+' · '+(secure?'安全区':p.pocket||distance(p,a.point('S'))>2100?'高危区':'危险区')+'　'+g.online+'人')
- set(label,p.hp?wildTitle(g,p):'营地复活　'+Math.ceil((300-p.down)/60)+' 秒')
+ set(label,p.hp?star?'信 · '+star.object+' '+bearing(p,star)+' '+Math.round(distance(p,star)/10)+'m　'+(star.hidden?'击破晶石':'靠近调查'):wildTitle(g,p):'营地复活　'+Math.ceil((300-p.down)/60)+' 秒')
  bar.style.width=Math.max(2,g.bossHp)+'%'
  panel.style.setProperty('--color',secure?'#89ffcc':'#ffb188')
  claim.hidden=!ready||!p.hp

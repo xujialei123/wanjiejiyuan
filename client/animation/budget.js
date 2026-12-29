@@ -3,7 +3,10 @@
 export function frameBudget(){
  let quality=0,count=0,misses=0,fast=0,pressure=0
  const reset=()=>{count=misses=fast=pressure=0}
- return elapsed=>{
+ return (elapsed,startParty=false)=>{
+  // On touch displays, let a crowded dungeon open at 1024 × 576 instead
+  // of resizing twice in the first few frames. Stable play can rise to full.
+  if(startParty&&quality===0){quality=1;reset()}
   if(elapsed>250||elapsed<0){reset();return quality}
   if(elapsed>26)misses++
   pressure=elapsed>36?pressure+1:Math.max(0,pressure-1)
@@ -22,7 +25,7 @@ export function frameBudget(){
 // Pick remote costumes by time since last paint. Animations, world position,
 // damage, trails and the local character continue every frame. This prevents
 // every ally becoming due on the same frame once frame time exceeds 41 ms.
-export function remotePaints(players,id,time,tier,tracks,frame,visible){
+export function remotePaints(players,id,time,tier,tracks,frame,visible,elapsed=33){
  if(!tier||players.length<3)return null
  const due=[]
  for(const p of players){
@@ -32,6 +35,27 @@ export function remotePaints(players,id,time,tier,tracks,frame,visible){
   const priority=strike?95:p.dash||last?.face!==p.face?45:p.cast?20:p.walk?10:0
   if(age>=(priority?31:65)||strike)due.push({id:p.id,score:age+priority})
  }
- const budget=tier===1?2:1+(frame&1)
- return new Set(due.sort((a,b)=>b.score-a.score).slice(0,budget).map(q=>q.id))
+ due.sort((a,b)=>b.score-a.score)
+ // At 45-60 fps, one new ally per frame keeps three companions moving at
+ // 15-20 fps. Pick up a second when two strikes or old samples coincide.
+ const catchUp=elapsed>=25||due.length>1&&due[1].score>90
+ const budget=tier===1?2:1+(catchUp?frame&1:0)
+ return new Set(due.slice(0,budget).map(q=>q.id))
+}
+// Keep the nearest walkers animated without redrawing the entire crowd in
+// a single tick. Actors still advance their positions and joint clocks on
+// every paint. Age wins over priority after a short wait.
+export function crowdPaints(visible,time,tracks,quality,moving){
+ const pool=[]
+ for(const [id,priority] of visible){
+  const cached=tracks.get(id)
+  if(cached?.drawn==null)continue
+  const age=time-cached.drawn
+  const period=priority>=2?32:priority?44:62
+  if(age>=period)pool.push([id,age+priority*12])
+ }
+ pool.sort((a,b)=>b[1]-a[1])
+ const count=!moving?3:quality===2?1:2
+ const extra=pool[count]?.[1]>116?1:0
+ return new Set(pool.slice(0,count+extra).map(e=>e[0]))
 }

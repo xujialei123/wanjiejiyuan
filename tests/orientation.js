@@ -52,7 +52,13 @@ try{
    }
    return blocked
   })
-  if(invalid.length)await p.screenshot({path:out+'/invalid'+width+'.png'})
+  if(invalid.length){
+   console.log('viewport diagnostic',errors.slice(0,3),await p.evaluate(names=>names.map(name=>{
+    const el=document.getElementById(name),b=el?.getBoundingClientRect()
+    return [name,b?.toJSON(),b&&document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.outerHTML.slice(0,110),document.querySelector('.street').getBoundingClientRect().toJSON()]
+   }),invalid))
+   await p.screenshot({path:out+'/invalid'+width+'.png'})
+  }
   assert.deepEqual(invalid,[],String(width)+' obscured controls: '+invalid.join(','))
   assert.equal(await p.innerText('.location h2'),'夜渡星河舟上听风雪落')
   await p.screenshot({path:out+'/town'+width+'.png'})

@@ -29,7 +29,7 @@ export function perform(src,key,cell,face,clock){
  if(c.isContextLost?.())return src
  const {jaw=0,wide=0,mood=0,accent=0}=face
  const phase=(clock/60+key*.48)%3.73
- const blink=phase<.176?sin(PI*phase/.176)**2:0
+ const blink=face.blink??(phase<.176?sin(PI*phase/.176)**2:0)
  const h=Math.min(1,Math.max(0,jaw)),smile=mood*2.7
  // A cached GPU canvas can be discarded between scenes. Rehydrate from
  // the original immutable pixels on every speech frame. The two eyes and
@@ -60,6 +60,7 @@ export function perform(src,key,cell,face,clock){
  }
  // Reconstruct lip surface from adjacent skin. Open the jaw, then shape
  // the corners, teeth and lower lip independently for rounded vowels.
+ if(face.blink===undefined){
  const lift=h*(side?9:10),w=r*(.84+.19*wide-.23*h*(1-wide))
  c.save();c.translate(x,y)
  c.beginPath();c.ellipse(0,0,r+1.6,4.4,0,0,2*PI);c.clip()
@@ -76,6 +77,7 @@ export function perform(src,key,cell,face,clock){
   c.fillStyle='#fff3db';c.fillRect(-w,-3,2*w,3+1.65*h)
  }
  c.restore()
+ }
  const result=new Uint32Array(c.getImageData(0,0,n,n).data.buffer)
  // When readback is unavailable, show the original face until recovery.
  const j=(n>>1)*(n+1)

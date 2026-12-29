@@ -30,7 +30,7 @@ try{
   let drawn=false
   const original=CanvasRenderingContext2D.prototype.drawImage
   CanvasRenderingContext2D.prototype.drawImage=function(i,...args){
-   if(this.canvas.id==='field'&&i.width===430&&!drawn){framesLog.push(performance.now());drawn=true;queueMicrotask(()=>drawn=false)}
+   if(this.canvas.id==='field'&&(i.width===430&&i.height===328||i.width===1024&&i.height===1024||i.width===688&&i.height===525)&&!drawn){framesLog.push(performance.now());drawn=true;queueMicrotask(()=>drawn=false)}
    return original.call(this,i,...args)
   }
   const connect=AudioNode.prototype.connect

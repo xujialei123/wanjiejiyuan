@@ -26,7 +26,9 @@ const textures=new Map()
 function texture(id,size,draw){
  if(!textures.has(id)){
   const cv=document.createElement('canvas');cv.width=cv.height=size
-  const q=cv.getContext('2d');q.translate(size/2,size/2);draw(q)
+  const q=cv.getContext('2d',{willReadFrequently:true})
+  q.translate(size/2,size/2);draw(q)
+  cv.addEventListener('contextlost',()=>{if(textures.get(id)===cv)textures.delete(id)})
   textures.set(id,cv)
  }
  return textures.get(id)
@@ -40,15 +42,24 @@ export function glow(c,x,y,w,h,key,a=1){
  c.save();c.globalAlpha*=a;c.globalCompositeOperation='lighter'
  c.drawImage(img,x-w,y-h,w*2,h*2);c.restore()
 }
+// A rotating four-point glint is the same shape at every angle. Rasterise
+// its two bevels once per palette and reuse them across all town lamps,
+// dust, water drops and weapon flashes. Keep the additive halo separate.
 export function star(c,x,y,r,key,angle=0){
+ if(r<=.014)return
+ const size=r<12?48:144
+ const shape=texture('spark'+size+key,size,q=>{
+  const [,mid,hi]=palette[key],R=size*.473
+  for(let i=0;i<2;i++){
+   q.fillStyle=i?hi:mid;q.beginPath();q.moveTo(0,-R)
+   for(let j=0;j<4;j++){q.bezierCurveTo(.075*R,-.12*R,.1*R,-.055*R,R,0);q.rotate(PI/2)}
+   q.fill();q.scale(.62,.95);q.rotate(.025)
+  }
+ })
  c.save();c.translate(x,y);c.rotate(angle)
- const [ink,mid,hi]=palette[key]
  glow(c,0,0,r*.86,r*.86,key)
- for(let i=0;i<2;i++){
-  c.fillStyle=i?hi:mid;c.beginPath();c.moveTo(0,-r)
-  for(let j=0;j<4;j++){c.bezierCurveTo(.075*r,-.12*r,.1*r,-.055*r,r,0);c.rotate(PI/2)}
-  c.fill();c.scale(.62,.95);c.rotate(.025)
- }
+ const extent=r/.946
+ c.drawImage(shape,-extent,-extent,2*extent,2*extent)
  c.restore()
 }
 function ring(c,r,w,color,start=0,end=tau){

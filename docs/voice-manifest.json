@@ -414,5 +414,261 @@
   "sha256": "91dd689a55a94e13aa5087697f24e7f826268a9ac1a58ef2ce2b86a4600e737b",
   "mp3": "93fd825b3db6d562a5a19cc0b3aab3b1783a629c719ed31f7bc7fd921e481ede",
   "seconds": 14.739
+ },
+ {
+  "id": "post0",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi0",
+  "sha256": "6274cc2fa5f0e232a1e1e4485943211b6e9dc5200282cfc1c2b58c5a59d940a9",
+  "mp3": "34a518647afae61ca939d7e4c4bd83dc367eb902e21eecb4379427d7cdd6281d",
+  "seconds": 7.093
+ },
+ {
+  "id": "post1",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi1",
+  "sha256": "42df75e10aae5ccac2908ce5df5d5c22fc2ed758b3acfe3b01f8791fbdbb7dbc",
+  "mp3": "01a8f3128a393bcf0796fdd64f326356afe34ae7f83c7f29e8bde35980c68bdf",
+  "seconds": 5.766
+ },
+ {
+  "id": "post2",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi2",
+  "sha256": "e81003620edf9551f7c3102b88e40be617272051cb7dbc6a7c7bf654479b93ba",
+  "mp3": "3ddd5f27254998986f5b03649a0c48dcfbdb0e9750262303c9ea8de46bfec33b",
+  "seconds": 5.817
+ },
+ {
+  "id": "post3",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi0",
+  "sha256": "fa5d7fa6fa01d13fb3d2ae6912f3e2ae6c34a911a1d267e75ebdcd97733aadc0",
+  "mp3": "196282b02093263a32bca4a747e5c5edbd62e84f54733d3291f387524c0c10d6",
+  "seconds": 6.6
+ },
+ {
+  "id": "post4",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi1",
+  "sha256": "fd7aeb29b3f0f315bb12fc82cec37974c0494baacf7dc196c3f00f3aa0d18643",
+  "mp3": "0faf4c6aa7d78c1fc94c3ad62cd199b896cec322489a6b9f421e10ea27431819",
+  "seconds": 7.647
+ },
+ {
+  "id": "post5",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi0",
+  "sha256": "144e4e74830386cf0cea63e5023c7942bea2e684c049da879fb1636384dce040",
+  "mp3": "5e1916699519ad01e7bdb106771c4ff0e464e4665075900c09ae65f8a4911c2b",
+  "seconds": 7.01
+ },
+ {
+  "id": "post6",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi3",
+  "sha256": "2952caab60f9b2fe2af7a9fdd9975573729cc0fd582c09d691f3aaea65e14ba1",
+  "mp3": "8925cdecf26a37a6fa28749b4b8da0ef700a20cef2f8388a467a4ee078dc5ed2",
+  "seconds": 6.244
+ },
+ {
+  "id": "post7",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi1",
+  "sha256": "9745de51c44e3b298b2f6c8574d5243fb9f3499757d9e0e6f6eaca62f2835799",
+  "mp3": "5fc06959a32cf1e0c1c66c899a88f11bfb72a3bed23a417d3ed0250cf7f43b57",
+  "seconds": 5.564
+ },
+ {
+  "id": "post8",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi3",
+  "sha256": "4aa37b54bb0173a059463eb0a56129e8255089a452123e240c677d091849effd",
+  "mp3": "f312feb15efb83513f83758e1013ca605ce5b85eb8a7aa56517b0efdded8ac79",
+  "seconds": 7.332
+ },
+ {
+  "id": "post9",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi2",
+  "sha256": "6bd02c31687544060bfc86ce541f4c35190509ecb26312579ee5669684a5bf5f",
+  "mp3": "b61c594e05a7618b494f409a1cd1a238c670d430ea95fe698d0c8362b46f57da",
+  "seconds": 4.467
+ },
+ {
+  "id": "post10",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi0",
+  "sha256": "e31c309d7e0e17083e2ff4520fbbd4f88d399b952fbef6452f04fcfa38f36967",
+  "mp3": "a3a54e06568f674e364203dd1c87bde7355a6b5536ea37f771aece99b0cd7056",
+  "seconds": 7.342
+ },
+ {
+  "id": "post11",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi3",
+  "sha256": "154e330f22a95a618d8b682fc17e997dc6ab57b2145d4d9864addbb5e44590f8",
+  "mp3": "1e9a26c7ea3f9520ae35e3af8b6f605df5288e67c6db976f99cd7319a4042bc0",
+  "seconds": 6.944
+ },
+ {
+  "id": "post12",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi2",
+  "sha256": "b86a793b337e0d343cc08aec014d787492f8ea8740756b006d21f138cd249a0a",
+  "mp3": "2c8e2ae023b273a57dd5d0bd382da5fcf75506c166ef80635f0bbb1e2a045d84",
+  "seconds": 5.75
+ },
+ {
+  "id": "post13",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi3",
+  "sha256": "2e1a2b2782c7ddcaf50f5280afd2c37a1a2de811a5478e07c71d852b88a9f9d7",
+  "mp3": "1ee98378941c85ba16163e38c0a52ba61e1e0bb62f702ecf9138ca5b64b58f97",
+  "seconds": 5.882
+ },
+ {
+  "id": "post14",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi1",
+  "sha256": "8e45f48c866243a716d5ff49dbcc741966ccca2aa31cd2d261679ca19583f082",
+  "mp3": "68eb62465b1cc4946c501d8b9428e13a227cb4041b0c8b0bb5151eb874ae0409",
+  "seconds": 7.244
+ },
+ {
+  "id": "post15",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi2",
+  "sha256": "78d13726a5a202db691ca9b1edd3fed20a500d24aa3ef5ea5098cadda9ad683c",
+  "mp3": "29058823a2e0713983614a43b71b68ac61ee125c19292abb8e3207ba9d9609a6",
+  "seconds": 5.385
+ },
+ {
+  "id": "reply0",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi0",
+  "sha256": "ba5c486465311d85a51914b18e817b020b7d32067db6bef7579c6ee186cdf794",
+  "mp3": "06fcb958f9e7cdfaadf5cd866a00d7a17e942da1a77e868289896e12ebfd7076",
+  "seconds": 6.083
+ },
+ {
+  "id": "reply1",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi1",
+  "sha256": "95651d804fa3780d9d6fdbf90715f80488c041519b1be7adbfaaf20d7d1d1946",
+  "mp3": "570a3fc4cb18b54c9a27ed2ec73217e4056ef19a082f03c6b5ecb33fa9ac2cbe",
+  "seconds": 5.298
+ },
+ {
+  "id": "reply2",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi2",
+  "sha256": "8353433114de2efe2de2dc9ca86846208a0372f9c82e33c5d48a49084970b5ae",
+  "mp3": "3782540c44abfa67b216fd9886b6152cf2d479d9ef58a2d3f00be937a918f1c7",
+  "seconds": 3.164
+ },
+ {
+  "id": "reply3",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi0",
+  "sha256": "74d98306b84133cad2362b9bbdb14f6cb1f9a98d4f186ca7983c40231efd20aa",
+  "mp3": "c243eb405027ad3a2b2d00ff8fdf17d7937fd58fe9de4723aaebde37410a6b30",
+  "seconds": 5.255
+ },
+ {
+  "id": "reply4",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi1",
+  "sha256": "7d61de6d89e2d452379bec66e36cee6542a76d6e411940bc2074c4bbb7c9acc2",
+  "mp3": "e7833d402e27bbb1a837f29443b6c0403c8d019c177c7a854e7bd53837aa6958",
+  "seconds": 4.025
+ },
+ {
+  "id": "reply5",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi0",
+  "sha256": "f8aa59991e2b3e58a03b24822f326fb6c2f6497ce97bb2b8e5d70213e639560c",
+  "mp3": "c1e270c8c452342f4858a10fef234a659c616a0f7637865e265e6fd6ff2ad8fe",
+  "seconds": 4.11
+ },
+ {
+  "id": "reply6",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi3",
+  "sha256": "a37b0f4c5e9c91118fc72ffca78b4d4709cb32b43e28b7214b54aace6acf4bff",
+  "mp3": "227397093d5b5962e0c6a5da66bc81cae192e071c836c2a5d01e08a8c0feb656",
+  "seconds": 3.71
+ },
+ {
+  "id": "reply7",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi1",
+  "sha256": "12a7ebf3c4a63f1b80000b3a55a95cf42b2d576d2428be05ee893d91bc5cf721",
+  "mp3": "aa35e94e4ee1472cf8e3cde8df4d27b9bd90a1be45c9764ff00bc95c1696032e",
+  "seconds": 5.09
+ },
+ {
+  "id": "reply8",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi3",
+  "sha256": "a9c53c70ff5692afc5a0036758259edc87cd170e6c532f71b75f97f973cfb802",
+  "mp3": "edbccf1fddc8ecfeb4a328752f6c3b4a2fbc6c3bd307762130cb01391e77fdb1",
+  "seconds": 5.722
+ },
+ {
+  "id": "reply9",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi2",
+  "sha256": "fa54ce5f8b6259a3998e300fc67496482bf840bbd97640316958e222db3a3d8b",
+  "mp3": "39505eab2eb1f94e4531a16918f74dbc103c0660d6f54eba1522d4e4fc0314cb",
+  "seconds": 3.746
+ },
+ {
+  "id": "reply10",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi0",
+  "sha256": "23a78c50297e8bfd550c93a2e7d375da1f543acfc2b261384dfd200481b963ae",
+  "mp3": "92b2288636c7b8d905e86aed9176083e904507aad295e11cb1c688db7cca59c7",
+  "seconds": 4.106
+ },
+ {
+  "id": "reply11",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi3",
+  "sha256": "407b3b36bd060df0e73e51aa13fde293cd0aa86e526da3c9fda092bf610b5ca1",
+  "mp3": "7eb7a14461e7b3575c77c6a03c93246c9a208927d752ea7cfbced9ce08b21a1b",
+  "seconds": 3.476
+ },
+ {
+  "id": "reply12",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi2",
+  "sha256": "e5010a32b9894810965a653189286484c77a3491ef4d4dd776db8713de16b656",
+  "mp3": "ae8f8e3267a1363203efb3b4746f6bcd4c7c71c70fc0c77a5f12c954f73ebd8f",
+  "seconds": 4.261
+ },
+ {
+  "id": "reply13",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi3",
+  "sha256": "4c02b6452815fcc2a6269cc147a3538f6d43ae6d3957c2c7395d659fb4d8f10d",
+  "mp3": "5308a50529e6b50f844b0d8a1891e2546046e9144bd9b1da36efba4af3328907",
+  "seconds": 5.153
+ },
+ {
+  "id": "reply14",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi1",
+  "sha256": "50fdccbe38c1ae0bb00c914cc7c8a199a0f6de905c5e643a1d78742cbe9c9b67",
+  "mp3": "2423a714a975eaf716cb35f7a225c836c86f05b10483dfbf96fcae6d32549c51",
+  "seconds": 4.354
+ },
+ {
+  "id": "reply15",
+  "model": "mimo-v2.5-tts-voiceclone",
+  "reference": "hi2",
+  "sha256": "c2f2c84454399c1d13c5741910a87e2644eb70adb831d620be7006ac42d91839",
+  "mp3": "c7ec9a5974c88e8a69bdc38dec5c2ce3717d79a5451cab7fc099d8fb6cd998f0",
+  "seconds": 5.03
  }
 ]

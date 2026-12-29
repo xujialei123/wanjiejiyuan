@@ -6,7 +6,7 @@ import {playFilm,stopFilm,filmOwner,filmRole} from './ui/cinema.js'
 import {ask,retreat,cancelPrompt,reconnecting,connected} from './ui/prompt.js'
 import {rules} from '/config/game.js'
 import {fieldUi} from './ui/frontier.js'
-import {dismiss,journeyError,journalUpdate} from './ui/journey.js'
+import {showJourney,dismiss,journeyError,journalUpdate,journeyNotice} from './ui/journey.js'
 import {initScreen} from './ui/screen.js'
 import {districts} from '/config/expedition.js'
 import {realms} from '/config/realms.js'
@@ -36,6 +36,11 @@ let id,ws,state,shopping=false,solo=false,timer
 const held=new Set()
 function release(){held.clear();pad.reset();if(state?.stage==='fight'&&ws.readyState===1)sync()}
 addEventListener('pause-input',release)
+addEventListener('open-letter',({detail})=>{
+ if(!document.getElementById('port'))return
+ send('post',{op:'read',id:detail})
+ showJourney('mail',detail)
+})
 async function leaveFight(){
  release()
  if(state?.game?.wild){
@@ -125,6 +130,7 @@ function connect(){
   if(msg.type==='outfit'){
    acceptOutfit(msg);menu.show();notify('角色修改已保存')
   }
+  if(msg.type==='postNotice'&&!journeyNotice(msg)&&!bagError(msg.text))notify(msg.text)
   if(msg.type==='fieldNotice')notify(msg.text)
   if(msg.type==='walk')receiveWalker(msg)
   if(msg.type==='ore')events([{...msg,by:id,face:1,h:0}],id)
@@ -139,7 +145,7 @@ function connect(){
   if(msg.outdoor||msg.game?.wild||msg.stage==='lobby'){loadArt('wilds');loadArt('overland');loadArt('soil')}
   if(msg.stage==='lobby'||msg.map===1)loadArt('harbor')
   if(msg.stage==='lobby'){
-   loadArt('items')
+   loadArt('items');loadArt('stations')
    loadArt(districts[msg.area])
    if(msg.area)loadArt(realms[msg.area-1])
   }

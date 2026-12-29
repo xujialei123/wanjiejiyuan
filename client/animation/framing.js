@@ -24,7 +24,11 @@ export function previewFrame(){
   const {width,foot,height}=frameSize,pad=7
   const limit=min(k,(width-2*pad)/(right-left),(foot-pad)/max(1,-top),(height-foot-42)/max(1,bottom))
   size=min(limit,size+(k-size)*(1-exp(-dt/115)))
-  const next=x+max(-dt*.68,min(dt*.68,goal-x))
+  // A fast turn can expose the whole weapon in one frame. Reserve enough
+  // room inside the pan budget and ease back to the intended scale.
+  const pan=min(16,dt*.68)
+  const next=x+max(-pan,min(pan,goal-x))
+  size=min(size,(x+pan-pad)/max(1,-left),(width-x+pan-pad)/max(1,right))
   x=max(pad-left*size,min(width-pad-right*size,next))
   c.translate(x,foot)
   c.fillStyle='#06102c77';c.beginPath();c.ellipse(0,5,47*size,7.6*size,0,0,2*PI);c.fill()

@@ -21,12 +21,16 @@ export function acceptBag(data){
  bag=data
  if(pane.open)paint()
 }
-export function openBag(player,send,state,showBook=false){
- session=state;book=showBook?bookTab(bag?.target):null
+export function openBag(player,send,state,showBook=false,item=null){
+ session=state;book=showBook?{...bookTab(bag?.target),set:bag?.pinSet}:null
  if(!bag)return
  hero=player;job=hero.job;dispatch=send;filter=-1;view='all'
- selected=bag.found.at(-1)||bag.items[0]?.uid
+ selected=item||bag.found.at(-1)||bag.items[0]?.uid
  pane.showModal();paint()
+ if(item){
+  pane.querySelector('.stock .picked')?.scrollIntoView({block:'nearest'})
+  if(innerWidth<740)pane.querySelector('.detail')?.scrollIntoView({block:'start'})
+ }
 }
 const signed=n=>n>0?'+'+n:String(n)
 const btn=(op,name,cls='')=>'<button data-op="'+op+'" class="'+cls+'">'+name+'</button>'

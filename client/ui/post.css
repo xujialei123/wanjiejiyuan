@@ -1,0 +1,218 @@
+.postMark{display:inline-block;width:var(--em,38px);height:var(--em,38px);flex:none;vertical-align:middle;background:url(../media/heraldry.webp?v=130) 0 0/400% 400%;border-radius:50%;box-shadow:0 3px 10px #0005}
+.harbor .street button.place{transition:none}
+.harbor .postRoute{position:absolute;display:flex;top:24px;left:49%;gap:9px;max-width:31.5%;align-items:stretch}
+.harbor .postRoute .plot,.harbor .postRoute #side{position:static;font-size:20px;letter-spacing:0;padding:8px 14px;min-height:54px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.harbor .postRoute .plot{flex-shrink:0}
+.harbor #side,.harbor #mail{display:flex;align-items:center;justify-content:center;gap:7px;--em:31px;color:#ffe0a6}
+.harbor #side span{overflow:hidden;text-overflow:ellipsis}
+.harbor #side.tracked{border-color:#86e1de;color:#b1fff2}
+.harbor #sideHint{position:absolute;inset:calc(100% + 5px) 0 auto auto;color:#ffe3b2;background:#061a32dc;border-left:3px solid #ffd47e;font-size:18px;padding:6px 13px;pointer-events:none}
+.harbor #mail{position:relative;letter-spacing:0}
+.harbor #mail b{position:absolute;top:-9px;right:-8px;display:grid;place-items:center;min-width:26px;height:26px;background:#ae3243;color:white;border:1px solid #ffe4ab;font:bold 16px system-ui;border-radius:20px}
+.harbor .portActions button{letter-spacing:0;padding-inline:16px;max-width:196px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.harbor .portActions #mail{overflow:visible}
+.harbor .portActions:has(#returnGate) button{padding-inline:9px;max-width:155px}
+#evidence:not([hidden]){position:absolute;display:flex;align-items:center;flex-direction:row;align-items:center;top:45%;transform:translateX(-50%);border:0;box-shadow:none;padding:0;background:none;color:#ffe5a0;letter-spacing:0;--em:38px;z-index:3;gap:5px;min-height:46px}
+#evidence .postMark{box-shadow:0 0 18px #f4cb69;animation:postFloat 2s ease-in-out infinite alternate}
+#evidence span{background:#1c2131ed;border:1px solid #edbf6c;padding:3px 12px;font-size:18px;white-space:nowrap}
+@keyframes postFloat{to{transform:translateY(-9px);box-shadow:0 0 14px 5px #f4cc696e}}
+@media (orientation:portrait){
+ .touch #stage .harbor .postRoute{position:relative;inset:auto;max-width:none;gap:6px;margin:6px 14px 0}
+ .touch #stage .harbor .postRoute #plot,.touch #stage .harbor .postRoute #side{position:static;margin:0;font:600 clamp(12px,3.8vw,16px) system-ui;flex:1;padding:5px;min-height:clamp(40px,7dvh,54px);--em:24px}
+ .touch .harbor #sideHint{display:none}
+ .touch #stage .portActions button{max-width:none}
+ .touch .harbor #mail{--em:22px}
+ .touch .harbor #mail b{font-size:12px;min-width:19px;height:19px;top:-4px;right:4px}
+ .touch #evidence:not([hidden]){--em:22px;gap:3px;top:34%;min-height:29px}
+ .touch #evidence span{font-size:11px;padding:2px 6px}
+}
+#journey button.commission{width:100%;margin:2px 0 10px;text-align:left;display:flex;align-items:center;gap:12px;background:linear-gradient(115deg,#273e5c,#192340);padding:10px 16px;border:1px solid #cfa3649c;--em:46px}
+.commission span{display:grid;gap:4px;flex:auto}
+.commission strong{color:#fff3d4;font-size:17px}
+#journey .extraTasks{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:12px}
+#journey.postDesk{
+ --ink:#c2d7ee;--gilt:#fed990;--hair:#dabe8142;--panel:#071831d9;
+ width:min(940px,94vw);height:min(640px,91dvh);max-height:96dvh;max-width:98vw;
+ overflow:hidden;background:radial-gradient(ellipse at 75% 4%,#23446488,transparent 58%),linear-gradient(130deg,#162d48,#091a34 72%);box-shadow:0 15px 70px #0009,inset 0 0 0 4px #0f2031,inset 0 0 0 5px #e1bf7b35;
+ color:#f1f5ff;border:1px solid #ddbd77;border-radius:7px;font:16px/1.6 "Microsoft YaHei",sans-serif
+}
+#journey.postDesk:has(.sideTalk,.stamp,.compose){width:min(690px,95vw);height:min(540px,87dvh)}
+#journey.postDesk header,#journey.postDesk footer{flex:none;padding:9px 18px;gap:10px;background:linear-gradient(90deg,#101d39,#0a1832f0);border-bottom:1px solid var(--hair);--em:38px}
+#journey.postDesk header strong{flex:auto;white-space:nowrap;letter-spacing:2px;font:700 24px/1.1 KaiTi,"Microsoft YaHei",serif;color:#ffe3ac}
+#journey.postDesk header b{font-size:14px;color:var(--ink)}
+#journey.postDesk footer{justify-content:center;color:#bdd2e7;border:0;border-top:1px solid var(--hair);min-height:36px;font-size:13px;text-align:center}
+#journey.postDesk button{font:600 15px/1.3 "Microsoft YaHei",sans-serif;padding:7px 13px;min-height:39px;margin:0;border-color:#94afcc69;border-radius:4px}
+#journey.postDesk button:disabled{opacity:.55;cursor:default}
+#journey.postDesk button.chosen{color:#ffe0a2;background:linear-gradient(100deg,#64492f77,#323044);border-color:#e8bc73}
+#journey.postDesk button.primary{background:linear-gradient(130deg,#ffe6ac,#daa455);color:#322211;text-shadow:none;border-color:#ffe8bc}
+.postTabs{display:grid;grid-template-columns:repeat(4,1fr);background:#09162a73}
+#journey .postTabs button{color:var(--ink);border:0;border-bottom:2px solid #8da7bd33;background:none;box-shadow:none;min-height:47px;border-radius:0}
+#journey .postTabs button.chosen{background:linear-gradient(0deg,#ebba5d34,transparent);border-color:var(--gilt);color:#ffe7b0}
+#journey section.letters{padding:0;overflow:hidden;min-height:0;flex:auto;display:flex}
+#journey .deskPage,.deskList{display:flex;flex-direction:column;min-width:0;min-height:0}
+#journey .deskPage{flex:1}
+#journey .deskList{flex:0 0 30%;max-width:285px;padding:14px 11px;background:#0817299c;border-right:1px solid var(--hair);gap:8px}
+.deskList,.deskDetail{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#b38c58 #020f2280}
+#journey .deskList button{position:relative;flex:none;display:flex;align-items:center;gap:10px;justify-content:space-between;text-align:left;padding:13px;background:#102842;border:1px solid #9dc6e033;color:#eaf1ff;--em:42px}
+#journey .deskList button.chosen{border-color:#ffe4a3;box-shadow:inset 3px 0 #f3ca76;background:linear-gradient(115deg,#65462d8c,#242a43)}
+#journey .deskList button span{display:grid;min-width:0;gap:5px;flex:auto}
+#journey .deskList strong,#journey .deskList small{overflow:hidden;text-overflow:ellipsis}
+#journey .deskList small{color:#a7c3df;font-size:13px;font-weight:400}
+#journey .deskList .chosen small{color:#edd3a9}
+#journey .deskList .ready small,#journey .deskList .active small,#journey .deskList .done small{color:#99edcb}
+#journey .deskList .locked{color:#a9bace}
+#journey .deskList .unread:before{content:'';position:absolute;top:6px;left:6px;width:7px;height:7px;background:#f36456;border:1px solid #ffe495;border-radius:50%}
+#journey .deskList .readAll{margin-top:auto}
+#journey .deskList .readAll button{width:100%;justify-content:center;padding-block:9px}
+#journey .deskDetail{flex:1;padding:20px 26px;background:radial-gradient(ellipse at 95% 0,#73cdd20c,transparent 70%)}
+#journey .deskDetail h3{margin:3px 0;color:#ffebbe;font:700 27px/1.2 KaiTi,"Microsoft YaHei",serif}
+#journey .deskDetail .station,#journey .signed,#journey .stampFace{display:flex;align-items:center;gap:16px;--em:72px;margin:0 0 15px}
+#journey .station>div{flex:auto}
+#journey .station small{color:#92d5db;font-size:14px}
+#journey .noteText{background:linear-gradient(110deg,#83a7cd16,#0e203825);padding:12px 16px;border-left:2px solid #d5bd79ab;margin:10px 0 15px;white-space:pre-line;line-height:1.75;color:#edf5ff}
+#journey .placeName{color:#88e6e3;font-weight:600;margin:12px 0 5px}
+#journey .objectives>div{display:flex;align-items:center;gap:10px}
+#journey .objectives i{font-style:normal}
+#journey .objectives b{margin-left:auto}
+#journey .met,#journey .met b{color:#99f8c5}
+#journey .deskNote,#journey .emptyList{font-size:14px;color:var(--ink)}
+#journey .rewards{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px;background:#191e31bd;border:1px solid #ffd28131;border-radius:4px;--em:44px}
+#journey .rewards>div{display:flex;gap:0 14px;flex-wrap:wrap;font-size:15px;color:var(--gilt)}
+#journey .deskActions{display:flex;flex:none;gap:9px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:12px 22px;background:#0a1a31ce;border-top:1px solid var(--hair)}
+#journey .deskActions .primary{min-width:140px}
+#journey .deskActions small{margin-right:auto;white-space:normal}
+#journey .mailRest{text-align:center;padding:clamp(16px,5vh,96px) 0 14px;--em:clamp(68px,13vh,114px);color:var(--ink)}
+#journey .mailRest h3{margin-top:14px}
+#journey .mailRest button{margin-top:12px}
+#journey .deskActions .mailBack{display:none}
+#journey .choices{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#journey .choices button{white-space:normal;padding:9px 4px}
+#journey .fullBag{color:#ffa197}
+#journey .stampFace{text-align:center;flex-direction:column;font-family:KaiTi,serif;font-size:22px;color:#ffe7bb;--em:86px}
+#journey .sequence,#journey .stamps{display:flex;align-items:center;justify-content:center;gap:14px}
+#journey .sequence{font-size:26px;padding-bottom:15px}
+#journey .stamps button{height:68px;width:68px;border:3px double #f4c77c;background:radial-gradient(ellipse at 35% 20%,#c05741,#561f28);font:bold 30px KaiTi,serif;box-shadow:0 3px 0 #140e22;color:#ffe5b6;border-radius:50%}
+#journey .stamp .deskDetail{display:grid;align-content:center}
+#journey .deskDetail button.readLine{font-size:13px;padding:4px 8px;min-height:32px}
+
+@media (max-width:760px),(max-height:510px){
+ #journey.postDesk,#journey.postDesk:has(.sideTalk,.stamp,.compose){height:96dvh;width:96vw;font-size:14px}
+ #journey.postDesk header,#journey.postDesk footer{padding:5px 10px;gap:6px;--em:31px}
+ #journey.postDesk header strong{font-size:19px;letter-spacing:0}
+ #journey.postDesk button{font-size:13px;padding:5px 10px;min-height:36px}
+ #journey.postDesk footer{min-height:26px;font-size:12px}
+ #journey .postTabs button{font-size:13px;min-height:36px;padding:6px 1px}
+ #journey .deskList{padding:7px;gap:6px}
+ #journey .deskList button{padding:8px;gap:6px;--em:32px}
+ #journey .deskList small{font-size:12px}
+ #journey .deskDetail{padding:10px 14px}
+ #journey .deskDetail h3{font-size:21px}
+ #journey .deskDetail .station,#journey .signed,#journey .stampFace{margin-bottom:8px;--em:52px;gap:10px}
+ #journey .noteText{padding:6px 10px;margin:6px 0;font-size:14px;line-height:1.55}
+ #journey .deskDetail .deskNote{font-size:13px;margin:5px 0}
+ #journey .placeName{margin:7px 0 3px}
+ #journey .rewards{margin-top:7px;padding:6px 8px;--em:34px}
+ #journey .rewards>div{font-size:13px;gap:0 6px}
+ #journey .deskActions{padding:6px 12px;gap:6px}
+ #journey .deskActions .primary{min-width:100px}
+ #journey .deskActions small{font-size:12px}
+ #journey .choices{gap:4px}
+ #journey .choices button{padding:6px 3px}
+ #journey .stampFace{font-size:18px}
+ #journey .stamp .deskDetail{align-content:safe center}
+ #journey .stamp .sequence{font-size:21px;padding-bottom:7px}
+ #journey .stamps button{width:53px;height:53px;font-size:25px}
+ #journey .station small{font-size:12px}
+}
+@media (max-height:450px) and (orientation:landscape){
+ #journey .deskDetail .station{--em:40px}
+ #journey .deskDetail .station>div{display:flex;align-items:center;gap:10px;flex-direction:row-reverse;justify-content:flex-end}
+ #journey .deskDetail h3{font-size:18px}
+ #journey .stamp .stampFace{flex-direction:row;justify-content:center;--em:42px}
+ #journey .deskDetail .speaker{margin-bottom:4px}
+ #journey .deskDetail .speaker canvas{width:88px;margin-right:8px}
+ #journey .deskList button{padding-block:6px}
+ #journey .deskList button span{gap:2px}
+ #journey .mailRest{padding:0;--em:45px}
+ #journey .mailRest h3{margin-top:5px}
+ #journey .deskActions{padding:4px 10px}
+}
+@media (max-width:600px) and (orientation:portrait){
+ #journey.postDesk header{padding:7px;gap:5px}
+ #journey.postDesk header .postMark{display:none}
+ #journey.postDesk header button{padding:5px 8px}
+ #journey.postDesk header strong{font-size:17px}
+ #journey.postDesk header b{font-size:12px}
+ #journey.postDesk:has(.sideTalk,.compose,.stamp){height:min(89dvh,630px)}
+ #journey.postDesk .sideLetters{flex-direction:column}
+ #journey .postTabs button small{display:block;font:12px/1.35 system-ui}
+ #journey .sideLetters .deskList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex:none;max-width:none;border:0}
+ #journey .sideLetters .deskList button{padding:5px 7px;min-width:0}
+ #journey .sideLetters .deskList button span{gap:1px}
+ #journey .sideLetters .deskList button i{display:none}
+ #journey .sideLetters .deskList small{font-size:11px}
+ #journey .mail .deskList{flex:auto;max-width:none;border:none}
+ #journey .mail .deskList button{padding:12px;--em:43px;font-size:15px}
+ #journey .mail:not(.showList) .deskList,#journey .mail.showList .deskPage{display:none}
+ #journey .deskActions .mailBack{display:block;margin-right:auto}
+ #journey .deskActions button{min-height:40px}
+ #journey .deskActions .primary{min-width:80px}
+ #journey .deskDetail{padding:14px 12px}
+ #journey .stamp .stampFace{--em:82px}
+ #journey .deskDetail .speaker{flex-direction:column;align-items:center;gap:5px;padding:5px 9px 10px;background:linear-gradient(0deg,#2c476a65,transparent)}
+ #journey .speaker canvas{width:102px;margin-right:3px}
+ #journey .deskDetail .speaker canvas{width:min(17dvh,156px);margin:0}
+ #journey button.commission{padding:6px;--em:32px;gap:6px;font-size:13px}
+ #journey .commission strong{font-size:14px}
+ #journey .deskDetail .station{--em:44px}
+ #journey .station button{padding-inline:6px;font-size:12px}
+ #journey .choices button{min-height:43px}
+}
+@media(prefers-reduced-motion:reduce){#evidence .postMark{animation:none}}
+@media(max-height:450px) and (orientation:landscape){
+ #journey .mail .deskDetail:has([data-pick]){padding-block:5px}
+ #journey .mail .deskDetail:has([data-pick]) .station{margin:0;--em:31px}
+ #journey .mail .deskDetail:has([data-pick]) .noteText{padding-block:3px;margin:2px 0}
+ #journey .mail .deskDetail:has([data-pick]) .rewards{--em:24px;padding:3px 8px;margin:3px 0}
+ #journey .mail .choices button{min-height:33px;padding-block:4px}
+ #journey .sideLetters .noteText{position:relative;padding-right:66px}
+ #journey .sideLetters button.readLine{position:absolute;top:50%;right:4px;transform:translateY(-50%)}
+ #journey .sideLetters .rewards{--em:26px;margin:5px 0;padding:3px 8px}
+}
+#journey.postDesk[data-stamp="0"]{--view:url(../media/wharf.webp?v=040)}
+#journey.postDesk[data-stamp="1"]{--view:url(../media/market.webp?v=040)}
+#journey.postDesk[data-stamp="2"]{--view:url(../media/shrine.webp?v=040)}
+#journey.postDesk[data-stamp="3"]{--view:url(../media/citadel.webp?v=040)}
+#journey .deskPage{background:linear-gradient(to top,#081a32 10%,#102441e8 57%,transparent),linear-gradient(112deg,#06162bf2 18%,#132541a3 58%,#10254034),var(--view) center 38%/cover}
+#journey .deskPage .station{padding-bottom:10px;border-bottom:1px solid var(--hair);text-shadow:0 2px 5px #051428}
+#journey .station .postMark,#journey .stampFace .postMark,#journey .mailRest .postMark{box-shadow:0 0 0 2px #c5a6694a,0 0 0 5px #0514285c,0 8px 24px #020a20b3}
+#journey .deskPage .noteText{background:linear-gradient(90deg,#112644f5 4%,#0d1d39c4);box-shadow:0 4px 14px #0001}
+#journey .stampFace,#journey .speaker,#journey .mailRest{color:#edf4ff;text-shadow:0 2px 3px #01102b}
+#journey .stampFace p{color:#fff3d4;text-align:center;margin:8px 0}
+#journey .deskPage .speaker{background:linear-gradient(110deg,#05172a30,#122942d6 78%);border-bottom:1px solid var(--hair)}
+#journey .letterGear{display:flex;align-items:center;gap:10px;background:linear-gradient(110deg,#172e4a,#0b162b);padding:7px 10px;border:1px solid #edd49235;border-radius:4px;color:var(--tier)}
+#journey .letterGear .dropIcon{width:42px;height:42px;flex:none}
+#journey .letterGear button{margin-left:auto;white-space:nowrap}
+@media(max-width:760px),(max-height:510px){
+ #journey .deskPage .station{padding-bottom:6px}
+ #journey .letterGear .dropIcon{width:32px;height:32px}
+ #journey .letterGear{font-size:13px;gap:6px;padding:4px}
+ #journey .letterGear button{padding-inline:6px}
+}
+@media(max-height:450px) and (orientation:landscape){
+ #journey .deskPage .station{padding-bottom:0;border:0}
+ #journey .mail .deskPage:has([data-pick]){background-size:cover}
+}
+#journey .mail .deskDetail .met{margin:8px 0}
+@media(min-width:775px) and (max-height:450px) and (orientation:landscape){
+ #journey .sideLetters .deskDetail{padding-block:7px}
+ #journey .sideLetters .noteText{font-size:13px;letter-spacing:-.3px;line-height:1.55;padding-block:8px}
+ #journey .sideLetters .deskNote{font-size:12px}
+ #journey .mail .deskDetail:has(.letterGear) .met{font-size:13px;line-height:1;margin:7px 0}
+ #journey .mail .deskDetail:has(.letterGear) .rewards{margin-top:5px;padding-block:3px;--em:26px}
+ #journey .mail .deskDetail:has(.letterGear) .noteText{padding-block:5px}
+}
+@media (max-width:380px) and (orientation:portrait){
+ #journey .letterGear .dropIcon{width:26px;height:26px}
+ #journey .letterGear span{font-size:12px}
+}

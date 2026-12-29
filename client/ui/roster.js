@@ -46,7 +46,7 @@ function studio(hero,editing){
   '<span class="medal">'+badge+'</span><span><b>'+jobs[k].name+'</b><small>'+jobs[k].style+'</small></span></button>').join('')
  return (editing?'':'<div class="tailorTabs">'+btn('pickJobs','职业')+btn('pickLook','外观')+btn('pickRoutes','转职')+'</div>')+
   '<div class="tailorGrid">'+(editing?'':'<div class="chooseJobs"><div class="jobCards">'+picks+'</div><div class="disciplines"></div></div><div class="pathPreview" hidden></div>')+
-  '<div class="palette" aria-label="自定义外观">'+options(hero)+'</div></div>'+
+  '<div class="palette" aria-label="自定义外观"><div class="lensBar"><span>拖动人物可旋转</span><button id="closer" aria-pressed="false">近看面容</button></div>'+options(hero)+'</div></div>'+
   '<div class="nameBox"><label for="name">角色名</label><input id="name" maxlength="20" autocomplete="off" spellcheck="false" placeholder="1 至 10 个字，可留空">'+
   (editing&&legacyName(hero)?'<button id="useOldName">沿用本机旧名</button>':'')+
   '<small id="nameHint"></small></div>'
@@ -142,7 +142,7 @@ export function characterMenu({scene,launch,notify}){
    const palette=$('.palette')
    palette.hidden=!tuning
    const spec=design(hero.job,hero.look)
-   for(const b of palette.querySelectorAll('button'))b.setAttribute('aria-pressed',Number(b.dataset.val)===spec[b.dataset.opt])
+   for(const b of palette.querySelectorAll('[data-opt]'))b.setAttribute('aria-pressed',Number(b.dataset.val)===spec[b.dataset.opt])
    const input=$('#name')
    if(input.value!==hero.name)input.value=hero.name
    if(edit)input.placeholder='留空保留原名'
@@ -236,7 +236,9 @@ export function characterMenu({scene,launch,notify}){
   else if(id==='back'){silence();render('list')}
   else if(id==='join'||id==='cancelJoin'){joining=id==='join';actions();if(joining)$('#code').focus()}
   else if(id==='titleVoice'||id==='jobVoice')say(b.dataset.voice,true)
+  else if(id==='closer')mannequin.focus(b.getAttribute('aria-pressed')!=='true')
   else if(id==='pickLook'||id==='pickJobs'||id==='pickRoutes'){
+   mannequin.focus(false)
    tuning=id==='pickLook';route=id==='pickRoutes'?branches(hero.job)[0]:null
    update();$('.tailorGrid').scrollTop=0
    if(route)mannequin.strike()
@@ -252,6 +254,8 @@ export function characterMenu({scene,launch,notify}){
    const settings=design(hero.job,hero.look)
    settings[b.dataset.opt]=Number(b.dataset.val)
    hero.look=pack(hero.job,settings);writeDraft(hero);update()
+   const close=['face','hair','color','iris','tone'].includes(b.dataset.opt)
+   if(close!==($('#closer').getAttribute('aria-pressed')==='true'))mannequin.focus(close)
    if(mode==='create')paintFace($('#'+hero.job+' canvas'),hero)
   }else if(['create','enter','saveLook','practice','prepare'].includes(id))submit(id)
   return true

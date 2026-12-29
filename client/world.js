@@ -1,8 +1,9 @@
+import {waypoint} from '/config/errands.js'
+import {inventory} from './ui/armory.js'
 import {landscape,weather} from './animation/landscape.js'
 import {attacks} from '/config/foes.js'
-import {hunts} from '/config/hunt.js'
+import {nameplate,headroom,arrange} from './ui/nameplates.js'
 import {contents,roomNotice} from './animation/rooms.js'
-import {breeds} from '/config/expedition.js'
 import {frameBudget} from './animation/budget.js'
 import {art,actor,planCostumes} from './animation/actors.js'
 import {text,bar,hud} from './ui/hud.js'
@@ -10,19 +11,21 @@ import {familiar} from './animation/familiars.js'
 import {glow,star} from './animation/astral.js'
 import {paintFx,tremor,setupFx} from './vfx.js'
 import {realms} from '/config/realms.js'
-import {rules,monsters,stages} from '/config/game.js'
+import {rules,stages} from '/config/game.js'
 const c=document.querySelector('#field').getContext('2d',{alpha:false})
+const touch=matchMedia('(pointer:coarse)')
 const portrait=matchMedia('(orientation:portrait)')
 let ground=0,region=null,camera=0,last=0,focus=null,quality=0,frame=0
 const evaluateBudget=frameBudget()
-// Downscale only after sustained missed frames. The logical viewport, HUD
-// coordinates and combat simulation are independent of backing resolution.
-function adapt(elapsed){
- const next=evaluateBudget(elapsed)
- if(next===quality)return
- quality=next
- const scale=[1,.8,.65][quality]
- c.canvas.width=1280*scale;c.canvas.height=720*scale
+// Keep the logical viewport, HUD and combat independent of canvas size.
+function adapt(elapsed,party){
+ const next=evaluateBudget(elapsed,party&&touch.matches&&(!last||elapsed>250))
+ const scale=[1,.8,.65][next]
+ if(next!==quality){
+  quality=next
+  c.canvas.width=1280*scale;c.canvas.height=720*scale
+ }
+ // OS backgrounding can restore an identity transform on the same canvas.
  c.setTransform(scale,0,0,scale,0,0)
 }
 function floor(){
@@ -33,11 +36,32 @@ function floor(){
  c.fillStyle='#16253d';c.fillRect(0,624,rules.width,96)
  c.fillStyle='#a1896b';c.fillRect(0,630,rules.width,2)
 }
+let seals
+function mailBeacon(p,time){
+ const mark=waypoint(inventory()?.journal,p)
+ if(!mark||mark.hidden||Math.abs(p.x-mark.x)>1100||Math.abs(p.z-mark.z)>780)return
+ if(!seals){seals=new Image();seals.src='client/media/heraldry.webp?v=130'}
+ c.save();c.translate(mark.x,480+mark.z)
+ const phase=time*.002
+ c.fillStyle='#ffce691a';c.lineWidth=3;c.strokeStyle='#ffdd87'
+ c.beginPath();c.ellipse(0,0,70,34,0,0,7);c.fill();c.stroke()
+ c.beginPath();c.setLineDash([12,10]);c.lineDashOffset=phase*9;c.ellipse(0,0,82,40,0,0,7);c.stroke()
+ c.setLineDash([])
+ for(let k=0;k<5;k++)star(c,Math.cos(phase+k*5)*45,-20-(time*.055+k*18)%90,5,'gold',phase)
+ c.translate(0,-62+Math.sin(phase*1.6)*7)
+ if(seals.naturalWidth){
+  c.save();c.beginPath();c.arc(0,0,36,0,7);c.clip()
+  c.drawImage(seals,160*(p.zone>>1)+2,322,156,156,-37,-37,74,74)
+  c.restore()
+ }
+ text(c,mark.object,0,-55,23,'#ffe7a7')
+ c.restore()
+}
 export function render(s,id,time){
  const p=s.players.find(q=>q.id===id),g=s.game
  const target=g.wild?p.x-820:Math.max(g.start||0,Math.min((g.width||rules.width)-1280,p.x-593))
  const elapsed=time-last
- adapt(elapsed)
+ adapt(elapsed,!g.wild&&s.players.length>=3)
  camera=elapsed>250||Math.abs(camera-target)>1500||g.room&&g.tick-g.since<10?target:camera+(target-camera)*(1-.87**(elapsed*.06));last=time
  const name=g.wild?g.zone*3+g.pocket:null
  if(g.wild){
@@ -61,7 +85,7 @@ export function render(s,id,time){
  c.translate(-Math.round(camera)+tremor(time),tremor(time,true))
  const image=art[realms[g.theme>>1]]
  let decor=[]
- if(g.wild)decor=landscape(c,g,p,camera,ground,time,quality>0,art)
+ if(g.wild){decor=landscape(c,g,p,camera,ground,time,quality>0,art);mailBeacon(p,time)}
  else if(g.secret&&art.sanctum.naturalWidth)c.drawImage(art.sanctum,-12,-127,rules.width+24,794)
  else if(g.map>=2&&image?.naturalWidth){
   const half=image.naturalHeight/2
@@ -135,8 +159,8 @@ export function render(s,id,time){
   c.fillStyle='#ff6444';c.fillRect(x,y+2*w.rz-6,2*w.rx*(1-w.t/w.total),6)
  }
  const visible=a=>a.x-camera>=-310&&a.x-camera<=(g.wild?1910:1590)&&(!g.wild||a.z-ground>=-100&&a.z-ground<=1280)
- const plan=planCostumes(s.players,id,time,quality,++frame,visible)
- const labels=[]
+ const plan=planCostumes(s.players,id,time,quality,++frame,visible,elapsed)
+ const labels=[],blocked=[]
  for(const a of [...s.players,...g.mobs,...decor].sort((a,b)=>a.z-b.z)){
   if(a.paint){a.paint();continue}
   if(!a.job&&!a.hp||!visible(a))continue
@@ -156,27 +180,23 @@ export function render(s,id,time){
    glow(c,0,-94,86,137,a.fusion?'jade':'gold',.43)
   }
   if(mine&&quality>0)a.light=true
-  actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3),plan)
+  const rig=actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3),plan,mine,!g.wild)
+  if(a.job&&rig)blocked.push(headroom(a,rig,mine))
   if(a.seals?.[id])text(c,'◆'.repeat(a.seals[id]),0,-115,15,'#ff99bb')
-  if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push({a,mine,x,y:y-a.h-(a.job?201:a.warden!=null?232:a.kind==='wing'?141:178)})
+  if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push(nameplate(a,mine))
   c.restore()
  }
- const placed=[]
- for(const l of labels.sort((a,b)=>a.y-b.y)){
-  const {a,mine,x}=l
-  let y=l.y
-  const spell=a.warden!=null&&a.warn&&attacks[a.warn.id]
-  const top=spell?29:0
-  while(placed.some(q=>Math.abs(q.x-x)<118&&y>q.y-q.top-31&&y-top<q.y+31))y-=31
-  placed.push({x,y,top})
+ const notice=g.room&&(g.open||g.tick-g.since<=176)
+ const ceiling=g.wild?ground+570:notice?(touch.matches?254:200):112
+ for(const {a,mine,x,y,spell,title} of arrange(labels,blocked,camera,camera+(g.wild?1640:1280),ceiling)){
   if(spell){
    c.fillStyle='#280e20e5';c.fillRect(x-60,y-42,120,26)
    bar(c,x-60,y-18,120,3,1-a.warn.t/a.warn.total,'#ffb363')
    text(c,spell.name,x,y-29,18,'#ffdd9b')
   }
-  if(a.job)text(c,(mine?'▼ ':'')+(a.red?'⚔ ':'')+a.name,x,y,15,a.red?'#ff697d':mine?'#9dfff6':'white')
+  if(a.job)text(c,title,x,y,15,a.red?'#ff697d':mine?'#9dfff6':'white')
   else{
-   text(c,a.break?'破韧':a.ice?'冻结':a.warden!=null?'◆ '+hunts[a.warden].name:a.breed!=null?(a.rare?'稀有 · ':a.elite?'精英 · ':a.deep?'凶暴 · ':'')+breeds[a.breed].name:a.forge?({wing:'赤焰隼',shell:'铸铁獠牙',prism:'熔火哨塔'})[a.kind]:monsters[a.kind].name,x,y,15,'#fff')
+   text(c,title,x,y,15,'#fff')
    bar(c,x-44,y+8,88,6,a.hp/a.max,'#ff746d')
   }
  }

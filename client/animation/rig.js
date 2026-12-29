@@ -1,4 +1,4 @@
-import {inertia} from './kinetics.js'
+import {inertia,articulate} from './kinetics.js'
 import {balance,settle} from './balance.js'
 import {gait} from './gait.js'
 import {locomotion,momentum} from './motion.js'
@@ -36,6 +36,7 @@ export function clipName(p){
   if(id==='ambush')return 'pursue'
   if(id==='quarrel')return 'draw'
   if(id==='claw')return 'talons'
+  if(p.cast.ultimate&&Object.hasOwn(clips,id))return id
   if(p.cast.ultimate&&p.job==='saint')return 'ascent'
   if(p.cast.ultimate&&p.job==='soul')return 'rite'
   if(p.cast.ultimate&&skills[id]?.frames.length===7)return 'cascade'
@@ -198,29 +199,38 @@ export function pose(p,clock){
 export function skeleton(p,raw){
  const {v,feet}=raw,[x,dy,lean,wx,wy,angle,ox,oy,,turn]=v
  const mage=p.job==='mage'||p.job==='soul',pitch=lean*rad
- const hip=[x,-96+dy-(mage?2:0)],neck=add(hip,(55+raw.lift)*sin(pitch),-(55+raw.lift)*cos(pitch))
+ const legRise=typeof p.job==='string'?7:0
+ const hip=[x,-96+dy-(mage?2:0)-legRise],neck=add(hip,(55+raw.lift)*sin(pitch),-(55+raw.lift)*cos(pitch))
  const shoulderReach=min(1,Math.hypot(wx,wy)/56),lateral=max(-1,min(1,wx/40))
  const up=min(1,max(0,-wy/46)),otherUp=min(1,max(0,-oy/46))
- const shoulder=add(neck,-3.15+turn*.81+lateral*shoulderReach*3.1,8.75+raw.sway[0]-up*4.25)
- const far=add(neck,3.8-turn*.58+max(-3,min(3,ox*.061)),8.5-raw.sway[0]-otherUp*3.7)
- const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?46:44,44,-1)
- const arm=solve(shoulder,add(shoulder,wx,wy),28,28,1)
- const both=p.job==='blade'&&p.route!=='twin'&&(['crush','plunge','art_heavy'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
- const brace=(p.job==='tech'||p.route==='trapper')&&!['deploy','fall','hurt','dash'].includes(raw.clip)
- const other=solve(far,brace?add(arm[2],28*cos(angle*rad),28*sin(angle*rad)+7):both?add(arm[2],-12*cos(angle*rad),-12*sin(angle*rad)):add(far,ox,oy),26,28,1)
+ const shoulder=add(neck,-3.15+turn*.81+lateral*shoulderReach*3.1,10.25+raw.sway[0]-up*4.9)
+ const far=add(neck,3.8-turn*.58+max(-3,min(3,ox*.061)),10-raw.sway[0]-otherUp*4.5)
+ const leg=(foot,i)=>solve(add(hip,i*6,1),foot,(mage?46:44)+legRise*.49,44+legRise*.51,-1)
  const a=angle*rad,length=p.job==='tech'||p.route==='trapper'?108:p.job==='shade'?57:p.job==='saint'?79:mage?61:p.route==='heavy'?112.52:p.route==='twin'?71.78:97
+ // A long sword also needs clearance during interrupted salutes, slow steps
+ // and the change to a resting grip. Ease into the limit over eight units.
+ let grip=wy
+ if(p.inTown&&p.job==='blade'&&!p.cast&&!p.stun&&p.hp&&['idle','run'].includes(raw.clip)){
+  const limit=-6.1-shoulder[1]-sin(a)*length
+  const gap=max(0,8-Math.abs(wy-limit))
+  grip=min(wy,limit)-gap*gap/32
+ }
+ const arm=solve(shoulder,add(shoulder,wx,grip),28,28,1)
+ const both=p.job==='blade'&&p.route!=='twin'&&(['crush','plunge','art_heavy'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>28&&raw.time<44)
+ const brace=(p.job==='tech'||p.route==='trapper')&&!['deploy','fall','hurt','dash'].includes(raw.clip)
+ const other=solve(far,add(far,ox,oy),26,28,1)
  const tip=add(arm[2],cos(a)*length,sin(a)*length)
  return {...raw,job:p.job,hip,neck,arm,other,front:leg(feet[0],-1),back:leg(feet[1],1),a,tip,pitch,mage,both,brace}
 }
 // Blend only transitions. Active frames stay on the simulation clock.
 export function animate(p,clock,cache){
- const next=pose(p,clock)
+ const next=pose(p,clock),elapsed=max(0,clock-(cache.time??clock-1)),dt=min(3,elapsed)
  if(cache.last&&(cache.last.clip!==next.clip||p.cast&&next.time<cache.last.time)){
-  cache.from=cache.last;cache.at=clock
-  cache.duration=p.cast?min(4,(skills[p.cast.id]?.frames[0]??6)*.57):p.stun?1:p.dash?2:6
+  cache.from=cache.last;cache.at=clock;cache.lead=min(1,dt)
+  cache.duration=p.cast?min(!p.inTown&&cache.last.clip==='idle'?2.36:4,(skills[p.cast.id]?.frames[0]??6)*.57):p.stun?1:p.dash?2:next.clip==='idle'&&cache.last.clip==='run'?9:6
  }
  if(cache.from){
-  const t=min(1,max(0,(clock-cache.at+1)/cache.duration))
+  const t=min(1,max(0,(clock-cache.at+cache.lead)/cache.duration))
   const src=cache.from
   const start=src.v.slice()
   // Keep the shortest wrist arc on state changes, preserving authored turns.
@@ -228,12 +238,21 @@ export function animate(p,clock,cache){
   next.v=blend(start,next.v,t*t*(3-2*t))
   next.sway=blend(src.sway,next.sway,t*t*(3-2*t))
   const settleTime=t*t*(3-2*t)
-  next.feet=src.feet.map((f,i)=>blend(f,next.feet[i],settleTime))
+  next.feet=src.feet.map((f,i)=>{
+   const end=next.feet[i],q=blend(f,end,settleTime)
+   if(src.clip==='run'&&next.clip==='idle'&&!p.h){
+    // Step the loose foot back into stance. Avoid skating backwards
+    // through the planted foot at the end of a run.
+    const distance=Math.abs(end[0]-f[0]),lift=sin(PI*t)*min(1,distance/22)
+    q[1]-=lift*(f[1]<-11?3:6)
+    q[2]+=lift*(end[0]<f[0]?10:-4)
+   }
+   return q
+  })
   next.lift=src.lift+(next.lift-src.lift)*settleTime
   next.flow=src.flow+(next.flow-src.flow)*t
   if(t===1)cache.from=null
  }
- const dt=min(3,max(0,clock-(cache.time??clock-1)))
  cache.time=clock
  cache.wind=(cache.wind??next.flow)+(next.flow-(cache.wind??next.flow))*(1-.76**dt)
  next.flow=cache.wind
@@ -255,11 +274,6 @@ export function animate(p,clock,cache){
  const rest=next.clip==='idle'?1:0
  cache.stance=(cache.stance??rest)+(rest-(cache.stance??rest))*(1-.65**dt)
  rig.stance=cache.stance
- // Move through depth onto the actual hilt, including the short transition
- // in which the supporting hand is still crossing the torso.
- const goal=rig.both||rig.brace?1:0
- cache.support=(cache.support??goal)+(goal-(cache.support??goal))*(1-.46**dt)
- rig.support=cache.support
  const weight=1-(cache.stride||0)*.58
  const look=next.sway[1]+rig.pitch*(p.cast?.32:.21)-.034+sin(clock*.039)*.018*weight
  // Smooth head inertia separately from the shoulder arc but keep its root on the spine.
@@ -271,17 +285,20 @@ export function animate(p,clock,cache){
  rig.gaze-=rig.drag*.006
  const resting=p.citizen||p.inTown
  const turn=cache.side??p.face
- const nextSide=turn+(p.face-turn)*(1-(p.cast||p.dash?.24:p.citizen?.79:.71)**dt)
+ const nextSide=turn+(p.face-turn)*(1-(p.cast||p.dash?.24:p.citizen?.79:.71)**min(5,elapsed))
  cache.side=nextSide
- const target=(resting&&!p.walk?.62:.32)+(cache.depth||0)*.86+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
+ const restAngle=resting&&!p.walk?.69:.36
+ cache.angleBase=restAngle+(cache.angleBase==null?0:(cache.angleBase-restAngle)*.68**dt)
+ const target=cache.angleBase+(cache.depth||0)*.86+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
  // Keep the dominant hand on the same anatomical side through reversals.
  rig.yaw=PI/2-(PI/2-target)*nextSide
- rig.follow=(cache.follow??nextSide)
- cache.follow=rig.follow+(nextSide-rig.follow)*(1-.74**dt)
+ const follow=cache.follow??nextSide
+ rig.follow=cache.follow=follow+(nextSide-follow)*(1-.74**dt)
  rig.twist=max(-.125,min(.125,(nextSide-cache.follow)*.18-(next.v[9]||0)*.004))
- rig.sweep=(cache.sweep??next.flow)
- cache.sweep=rig.sweep+(next.flow-rig.sweep)*(1-.84**dt)
+ const sweep=cache.sweep??next.flow
+ rig.sweep=cache.sweep=sweep+(next.flow-sweep)*(1-.84**dt)
  inertia(cache,rig,p,dt)
+ articulate(cache,rig,p,dt)
  rig.tool=p.citizen&&p.job===1&&!p.away&&!p.walk
  return rig
 }

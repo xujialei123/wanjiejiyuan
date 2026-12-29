@@ -182,7 +182,7 @@ try{
   const original=CanvasRenderingContext2D.prototype.drawImage
   let rendered=false
   CanvasRenderingContext2D.prototype.drawImage=function(i,...args){
-   if(this.canvas.id==='field'&&i.width===430&&!rendered){
+   if(this.canvas.id==='field'&&(i.width===430&&i.height===328||i.width===1024&&i.height===1024||i.width===688&&i.height===525)&&!rendered){
     rendered=true;window.renderTimes.push(performance.now());queueMicrotask(()=>rendered=false)
    }
    return original.call(this,i,...args)

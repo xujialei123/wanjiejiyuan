@@ -3,6 +3,13 @@ import {spawnSync} from 'node:child_process'
 import {mkdirSync} from 'node:fs'
 mkdirSync('client/media',{recursive:true})
 const packs={
+ accents:['scale=768:768:flags=lanczos',92],
+ raiment:['scale=896:896:flags=lanczos',92],
+ // Cutout sprites sit on luminous skies and dark walls. Remove faint
+ // transparent padding before making mip-sized runtime images.
+ stations:["format=rgba,lut=a='clip((val-155)*4,0,255)',scale=1280:640:flags=lanczos",92],
+ citizens:['scale=768:384:flags=lanczos',92],
+ heraldry:['scale=640:640:flags=lanczos',88],atelier:['scale=768:768:flags=lanczos',87],
  profiles:['scale=576:768:flags=lanczos',90],observatory:['scale=1568:-2:flags=lanczos',86],
  couture:['scale=768:768:flags=lanczos',87],angles:['scale=576:768:flags=lanczos',86],
  overland:['scale=960:960:flags=lanczos',81],soil:['scale=928:928:flags=lanczos',81],

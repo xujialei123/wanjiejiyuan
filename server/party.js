@@ -1,3 +1,4 @@
+import {syncPost,advanceSide,side,post,postcard,setKit} from './post.js'
 import {archive,catalog} from '../config/codex.js'
 import {Frontier} from './frontier.js'
 import {trailhead} from '../config/wild.js'
@@ -17,7 +18,7 @@ export function partyService(log,folder,auth){
  const saves=profiles(folder)
  function persist(s){
   if(s.r.training)return
-  archive(s.bag)
+  archive(s.bag);syncPost(s.bag)
   try{
    const record={...s.p,name:s.name,playedAt:s.playedAt}
    if(s.borrowed)record.route=s.original
@@ -49,7 +50,7 @@ export function partyService(log,folder,auth){
   }
   return result.sort((a,b)=>b.time-a.time).map(q=>q.card)
  }
- const rooms=new Map(),sessions=new Map()
+ const rooms=new Map(),sessions=new Map(),postalTimes=new Map()
  const occupied=key=>[...sessions.values()].some(q=>!q.r.training&&q.key===key)
  const send=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data))}
  const wilds=new Map()
@@ -288,6 +289,47 @@ export function partyService(log,folder,auth){
    resetGate();r.stage='lobby';r.game=null;resetStreet()
    return broadcast(r)
   }
+  // Receipts, quest state, gear and currency are a single atomic save.
+  // Never publish the new bag, or notify a sender, before rename succeeds.
+  function commitPrivate(recipient,apply,wear=false){
+   const old=recipient.bag,copy=structuredClone(old)
+   let text
+   try{text=apply(copy)}catch(e){error(e.message);return false}
+   recipient.bag=copy
+   if(wear)syncGear(recipient.p,copy)
+   if(!persist(recipient)){
+    recipient.bag=old
+    if(wear)syncGear(recipient.p,old)
+    if(recipient!==s)error('投递暂时失败，请稍后重试')
+    return false
+   }
+   inventory(recipient)
+   if(text)send(recipient.ws,{type:'postNotice',text})
+   if(wear){recipient.p.ready=false;broadcast(r)}
+   return true
+  }
+  if(lobby&&m.type==='side')return commitPrivate(s,b=>side(b,m,r.area,talking,nearby))
+  if(lobby&&m.type==='post'){
+   if(m.op==='send'){
+    const recipient=r.seats.get(m.to)
+    if(!recipient?.p.online||recipient===s)return error('请重新选择同队在线旅人')
+    // Account scope also covers leaving a room or switching characters.
+    // Local guest saves have a private file id in lieu of an account.
+    const now=Date.now(),sender=s.owner??s.key
+    if(postalTimes.get(sender)>now)return error('请稍等片刻再寄明信片')
+    if(commitPrivate(recipient,b=>{
+     postcard(b.journal,p.name,r.area,m.card)
+     return p.name+' 寄来一张明信片'
+    })){
+     for(const [id,due] of postalTimes)if(due<=now)postalTimes.delete(id)
+     postalTimes.set(sender,now+30000)
+     send(s.ws,{type:'postNotice',text:'已寄给 '+recipient.p.name,sent:true})
+    }
+    return
+   }
+   return commitPrivate(s,b=>post(b,p.job,m))
+  }
+  if(!r.training&&m.type==='setKit')return commitPrivate(s,b=>setKit(b,p.job,m),m.op==='wear')
   if(lobby&&m.type==='voyage'){
    if(!talking(current(s.bag.journal)?.npc))return error('请找本章的委托人交谈')
    try{accept(s.bag,r.area,m.op,m.choice)}catch(e){return error(e.message)}
@@ -321,7 +363,7 @@ export function partyService(log,folder,auth){
    if(typeof op!=='string')return
    if(op==='pin'){
     if(m.key!==null&&(typeof m.key!=='string'||!catalog(p.job).some(x=>x.id===m.key)))return error('未知图鉴条目')
-    s.bag.target=m.key;persist(s);return inventory(s)
+    s.bag.target=m.key;if(m.key)s.bag.pinSet=null;persist(s);return inventory(s)
    }
    try{change(s.bag,p.job,op,uid,m.index)}catch(e){return error(e.message)}
    p.ready=false
@@ -384,6 +426,10 @@ export function partyService(log,folder,auth){
     for(const s of r.seats.values()){
      for(const m of r.game.drops){
       if(m.kind!=='cache')count(s.bag,-1)
+      if(!r.training&&m.elite&&!r.game.secret){
+       const text=advanceSide(s.bag,'elite',r.map)
+       if(text)send(s.ws,{type:'postNotice',text})
+      }
       const ore=harvest(s.bag,m,r.map)
       if(ore)send(s.ws,ore)
       const x=drop(s.p,s.bag,m.kind,r.map)
@@ -415,6 +461,7 @@ export function partyService(log,folder,auth){
        s.p.progress=++j.progress
        s.bag.last.unlocked=j.progress
       }
+      advanceSide(s.bag,'win',r.map)
       resolveStory(j,r.game);s.p.cleared=true;count(s.bag,r.map)
      }
      s.p.reward=s.prize||null

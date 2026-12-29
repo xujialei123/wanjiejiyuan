@@ -49,7 +49,27 @@ try{
   }
  })
  await p.screenshot({path:out+'/motion.png'})
- for(const view of ['outfits','tailored','rear','field','advanced','advanced-turn']){
+ // Inspect the exact same textured meshes at the lens resolution. A neutral
+ // camera makes cheek seams and accessories easy to compare between classes.
+ for(const side of ['profile','reverse-profile']){
+  await p.evaluate(async alternate=>{
+   const {drawModel}=await import('/client/animation/models.js'),{animate}=await import('/client/animation/rig.js')
+   const {order,pack,originalSex}=await import('/config/identity.js')
+   const c=document.querySelector('canvas').getContext('2d')
+   c.fillStyle='#283856';c.fillRect(0,0,1440,940)
+   for(let j=0;j<18;j++){
+    const i=j%6,job=order[i],row=Math.floor(j/6)
+    const p={job,look:pack(job,{body:originalSex[i]^Number(alternate)}),hp:1,face:1,h:0,combo:0,inTown:true,preview:true,detail:true,closeUp:true,lens:1}
+    const r=animate(p,48,{})
+    r.yaw=[Math.PI/2,1.02,.083][row]
+    const x=i*240,y=row*313
+    c.save();c.beginPath();c.rect(x,y,240,313);c.clip();c.translate(x+120,y+228);c.scale(5.3,5.3);c.translate(-r.neck[0]*Math.cos(r.yaw),-r.neck[1])
+    drawModel(c,r,p,false);c.restore()
+   }
+  },side==='reverse-profile')
+  await p.screenshot({path:out+'/'+side+'.png'})
+ }
+ for(const view of ['outfits','tailored','rear','field','advanced','advanced-turn','sets']){
   console.log(view,await p.evaluate(async view=>{
    const {drawModel}=await import('/client/animation/models.js'),{animate}=await import('/client/animation/rig.js')
    const {order,pack}=await import('/config/identity.js')
@@ -61,6 +81,7 @@ try{
     const job=order[j%6],side=j<6?0:1,body=side
     const look=pack(job,view==='outfits'?{body}:{body,build:j%3,hair:(j+side)%3,face:j%3,color:(j+1)%6,tone:j%4,iris:j%5,dye:(j+3)%6,dress:(j+1)%3})
     const h={job,look,preview:view!=='field',inTown:view!=='field',hp:1,h:0,face:1,signet:view==='outfits'?0:393215}
+    if(view==='sets')h.signet=(((j<7?j+9:j-6)<<28)|393215)>>>0
     if(view.startsWith('advanced')){h.route=branches(job)[side];h.look=0}
     const r=animate(h,37,{})
     r.yaw=view==='rear'?-1.03:view==='advanced-turn'?.27:1
@@ -96,6 +117,24 @@ try{
   return jobs.length+' turntables'
  }))
  await p.screenshot({path:out+'/turn.png'})
+ await p.evaluate(async()=>{
+  const {drawModel}=await import('/client/animation/models.js'),{animate}=await import('/client/animation/rig.js')
+  const c=document.querySelector('canvas').getContext('2d')
+  c.fillStyle='#182a42';c.fillRect(0,0,1440,940)
+  for(let n=0;n<24;n++){
+   c.save()
+   const x=n%6*240,y=Math.floor(n/6)*235,job=Math.floor(n/6)
+   c.beginPath();c.rect(x,y,240,235);c.clip()
+   const p={job,preview:true,citizen:true,dialogue:true,gesture:.16,away:true,hp:100,face:1,h:0,walk:false,step:0,speed:0,inTown:true}
+   if(n%6===1||n%6===4)p.feeling={jaw:.95,wide:.75,mood:.62,accent:.32}
+   const r=animate(p,40,{})
+   r.yaw=[Math.PI/2,1.14,.55,.01,-.74,-1.56][n%6]
+   c.translate(x+120,y+178);c.scale(4.1,4.1);c.translate(-r.neck[0],-r.neck[1])
+   drawModel(c,r,p,false)
+   c.restore()
+  }
+ })
+ await p.screenshot({path:out+'/residents.png'})
  await p.evaluate(async()=>{
   const {beast}=await import('/client/animation/bestiary.js')
   const c=document.querySelector('canvas').getContext('2d')

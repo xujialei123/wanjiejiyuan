@@ -79,7 +79,10 @@ try{
  phase='draft after reload'
  await select();await tap('#mage');await p.fill('#name','月落星河')
  await tap('#pickLook');await tap('#pick-body-0');await tap('#pick-hair-2')
- await tap('#pick-color-1');await tap('#pick-dye-3')
+ await visible('#closer[aria-pressed=true]')
+ await snap('portrait-hair')
+ await tap('#closer');assert.equal(await p.getAttribute('#portrait','data-detail'),'false')
+ await tap('#pick-color-1');await visible('#portrait[data-detail=true]');await tap('#pick-dye-3');await visible('#portrait[data-detail=false]')
  await p.reload();await select();await verify('mage','月落星河')
  await tap('#pickLook')
  for(const option of ['body-0','hair-2','color-1','dye-3'])assert.equal(await p.getAttribute('#pick-'+option,'aria-pressed'),'true')

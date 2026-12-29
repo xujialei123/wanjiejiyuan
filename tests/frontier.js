@@ -18,7 +18,7 @@ try{
   url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)
  }
  const executablePath=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
- browser=await chromium.launch({executablePath,headless:true})
+ browser=await chromium.launch({executablePath,headless:true,args:process.env.SOFT?['--disable-webgl']:[]})
  const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
  p.setDefaultTimeout(online?20000:10500)
  p.on('pageerror',e=>{issues.push(e.name);if(!online)console.log(e.message)})
@@ -95,7 +95,12 @@ try{
  console.log('same room and both axes retained after reload')
  await snap('resumedField')
  await p.evaluate(()=>{
-  window.frames09=[]
+  window.frames09=[];window.output09=[]
+  const render=CanvasRenderingContext2D.prototype.drawImage
+  CanvasRenderingContext2D.prototype.drawImage=function(i,...args){
+   if(this.canvas.id==='field'&&output09.length<1100&&i instanceof HTMLCanvasElement&&(i.width===1024&&i.height===1024||i.width===430&&i.height===328||i.width===688&&i.height===525))output09.push([performance.now(),i.width])
+   return render.call(this,i,...args)
+  }
   const start=performance.now()
   requestAnimationFrame(function tick(t){if(t-start<4700){window.frames09.push(t);requestAnimationFrame(tick)}})
  })
@@ -111,6 +116,15 @@ try{
   return {samples:d.length,fps:Math.round(d.length*1000/(a.at(-1)-a[0])),p95:Math.round(d[Math.floor(d.length*.95)]),pixels:document.querySelector('#field').width}
  })
  console.log('844x390 Chrome rAF walk+attack',timing)
+ const frames=await p.evaluate(()=>{
+  const a=output09.filter(([,width])=>width===1024).map(([time])=>time)
+  const d=a.slice(1).map((t,i)=>t-a[i]).sort((a,b)=>a-b)
+  return {total:output09.length,gpu:a.length,draws:a.length>1?Math.round(d.length*1000/(a.at(-1)-a[0])):0,p95:d.length?Math.round(d[Math.floor(d.length*.95)]):null}
+ })
+ console.log('Wild field actor draws',frames)
+ assert.ok(frames.total>30)
+ if(process.env.GL)assert.ok(frames.gpu>30)
+ if(process.env.SOFT)assert.equal(frames.gpu,0)
  await tap('#outpost [role=button]');await snap('chart');await tap('#outpost canvas:not(.radar)')
  await p.setViewportSize({width:390,height:844});await snap('portrait')
  await p.setViewportSize({width:844,height:390})

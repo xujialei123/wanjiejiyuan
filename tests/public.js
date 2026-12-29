@@ -13,7 +13,10 @@ export async function verifyClient(p){
  if(process.env.CHECK_CLIENT==='1'){
   await p.waitForSelector('#net.online')
   const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
-  for(const path of ['client/main.js','client/ui/forge.css','client/ui/roster.css','client/media/profiles.webp','client/media/observatory.webp']){
+  for(const path of ['client/main.js','client/ui/forge.css','client/ui/roster.css','client/media/profiles.webp','client/media/observatory.webp',
+   'client/ui/post.css','client/ui/sets.css','client/media/raiment.webp','client/media/accents.webp',
+   'client/media/atelier.webp','client/media/citizens.webp','client/media/stations.webp','client/media/heraldry.webp','client/media/post0.mp3','client/media/post15.mp3',
+   'client/media/reply0.mp3','client/media/reply15.mp3']){
    const response=await p.request.get(publicGame+path)
    assert.equal(response.status(),200)
    const digest=hash(await response.body())

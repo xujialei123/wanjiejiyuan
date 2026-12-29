@@ -3,12 +3,13 @@ const {min,max,round}=Math
 const dyes=swatches.dye.map(x=>parseInt(x.slice(1),16)||0)
 const colors=swatches.color.map(x=>parseInt(x.slice(1),16)||0)
 const eyes=swatches.iris.map(x=>parseInt(x.slice(1),16)||0)
-const skin=[0xe4aa89,0xe6a57b,0xbe7850,0x84442f]
+const skin=[0xf8c19e,0xf2ae82,0xd78f66,0x9d573c]
 const guides=[
  [106,150,81,109,130],[101,150,75,111,125],[100,149,74,111,125],
  [106,147,81,106,129],[104,152,80,113,128],[102,147,77,107,126],
  [104,155,79,115,128],[105,156,79,115,128],[100,156,76,115,124],
- [106,149,81,111,131],[105,151,80,109,129],[101,150,77,108,124]
+ [106,149,81,111,131],[105,151,80,109,129],[101,150,77,108,124],
+ [114,150,90,113,136,12],[103,139,79,98,126,17],[97,149,72,105,121,13],[96,150,73,114,118,12]
 ]
 export {guides}
 const profiles=new Map()
@@ -21,7 +22,7 @@ export function appearance(p){
  const base=design(p.job,look)
  const width=[1,.94,1.083][base.build]
  const heavy=p.job==='saint'||p.job==='tech'
- const build=base.body?[12.35+heavy*1.35,8.35+heavy*.7,15.3,5.25]:[15.4+heavy*1.25,10.6+heavy*.75,14.4,6.42]
+ const build=base.body?[12.55+heavy*.84,8.63+heavy*.44,15.12,5.13]:[14.45+heavy*1.31,10.62+heavy*.75,15.18,6.28]
  spec={...base,id:face,width,bodySize:build.map(n=>n*width),hairColor:colors[base.color],
   jewel:dyes[base.dye],neckSkin:skin[base.tone],irisColor:eyes[base.iris]}
  if(profiles.size>=96)profiles.delete(profiles.keys().next().value)
@@ -46,6 +47,69 @@ export function dyeFabric(data,index){
   const lum=.3*r+.47*g+.23*b
   const result=tint(r,g,b,rgb,index===5?.86:.77,lum)
   data[i]=result[0];data[i+1]=result[1];data[i+2]=result[2]
+ }
+}
+// The fronts contain hair and flat jewellery outside the original facial
+// contour. Extend the cheek albedo for the 3D cheek and jaw returns so
+// jewellery is only drawn on the ear mesh. Derive colour from the tinted
+// skin on each side of the nose. Keep icons, eye whites and lip UVs intact.
+export function cheekReturn(data,spec){
+ const [cx,lip,,eye]=guides[spec.id]
+ const stop=lip+32
+ for(const sign of [-1,1]){
+  const tone=[0,0,0]
+  let count=0
+  for(let y=eye+14;y<eye+22;y++)for(let x=14;x<24;x++){
+   const k=4*(y*192+cx+x*sign)
+   if(data[k+3]<164||data[k]<data[k+1]+7||data[k]<data[k+2]+9||data[k]<106)continue
+   for(let c=0;c<3;c++)tone[c]+=data[k+c]
+   count++
+  }
+  if(!count)continue
+  for(let c=0;c<3;c++)tone[c]/=count
+  for(let y=eye+4;y<=stop;y++){
+   const d=y-eye
+   const outer=max(6,38.2-.468*d-.192*max(0,d-21))
+   const centre=min(1,(d-4)*.118)
+   for(let x=Math.floor(outer-6);x<81;x++){
+    const k=4*(y*192+cx+x*sign)
+    let fade=min(1,max(0,(x-outer+5)/9))*centre
+    fade=fade*fade*(3-2*fade)
+    const shade=1-.118*min(1,x/65)**2-.091*min(1,max(0,d-25)/34)
+    for(let c=0;c<3;c++){
+     const target=tone[c]*shade+(c===0?3:c===2?2:0)
+     data[k+c]+=fade*(target-data[k+c])
+    }
+    data[k+3]+=fade*(255-data[k+3])
+   }
+  }
+ }
+}
+// Cache a small section of each iris with a raised limbal arc. The source
+// controls the eye colour, eyelid and lash shapes, including for custom dyes.
+// Indirect sky light catches under the iris and a smaller glint sits above it.
+export function eyeshine(pixels,spec){
+ const [,,left,centre,right]=guides[spec.id]
+ const origin=new Uint8ClampedArray(pixels)
+ const feminine=spec.body===1
+ for(const x of [left,right]){
+  const y=centre+(spec.id===4?1:0),radius=feminine?6.55:6.23
+  for(let t=-14;t<=14;t++)for(let d=-18;d<=18;d++){
+   const k=((y+t)*192+x+d)*4
+   const edge=max(0,min(1,(18-Math.abs(d))*.22))
+   const u=t*(1-(feminine?.206:.188)*edge*min(1,(14-Math.abs(t))*.153))
+   const i=(Math.floor(u)+y)*768+(x+d)*4,f=u-Math.floor(u)
+   const arc=(d/radius)**2+((t-.85)/6.43)**2
+   const w=max(0,min(1,1.58-arc*1.52))
+   const glow=w*min(1,max(0,t*.32))
+   const glint=max(0,1-((d+2.55)**2+(t+.91)**2)*.34)
+   const fleck=max(0,1-((d-2.95)**2+(t-3.1)**2)*.68)
+   for(let c=0;c<3;c++){
+    const v=origin[i+c]+(origin[i+c+768]-origin[i+c])*f
+    const light=v+(c===0?10:c===1?13:17)*glow-.182*(v-22)*w*min(1,max(0,-t*.54))
+    pixels[k+c]=mix(light+(255-light)*(glint*.72+fleck*.47))
+   }
+  }
  }
 }
 export function shadeHead(pixels,spec,back){

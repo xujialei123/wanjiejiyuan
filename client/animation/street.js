@@ -1,3 +1,4 @@
+import {flying,stone,pavement,basin,workbench,station} from './stations.js'
 import {horizon} from './horizon.js'
 import {actor,art} from './actors.js'
 import {star,glow,seal} from './astral.js'
@@ -17,6 +18,7 @@ function line(c,a,b,x,y,width,color){
  c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke()
 }
 export function airship(c,t){
+ if(art.stations.naturalWidth)return flying(c,art.stations,t)
  c.save();c.scale(.79,.79);c.rotate(.04*sin(t))
  for(const s of [-1,1]){
   line(c,s*51,6,s*26,54,2,night)
@@ -47,6 +49,7 @@ function mill(c,t){
  dot(c,0,0,13,13,'#6e4542',gold);dot(c,0,0,6,6,gold);c.restore()
 }
 function fountain(c,x,t){
+ if(art.stations.naturalWidth)return basin(c,art.stations,x,t)
  c.save();c.translate(x,493)
  dot(c,0,1,116,24,'#1d224791')
  dot(c,0,-11,110,24,'#887562',gold);dot(c,0,-21,112,23,'#eee4c6',night);dot(c,0,-21,101,17,'#248aaf',sky)
@@ -63,6 +66,7 @@ function fountain(c,x,t){
  c.restore()
 }
 function pillar(c,x,t,area){
+ if(art.stations.naturalWidth)return stone(c,art.stations,x,t,area)
  const base=['#364572','#773827','#215649','#442258'][area]
  c.save();c.translate(x,0)
  c.fillStyle=night;c.fillRect(-21,0,42,491)
@@ -83,7 +87,15 @@ function wing(c,x,y,u){
  }
  c.restore()
 }
-export function street(c,area,cam,now,story,cheap){
+export function walkersInView(now,cam){
+ const list=[]
+ for(let i=0;i<3;i++){
+  const u=(now*.091+i*1330)%6300,px=280+Math.min(u,6300-u)
+  if(px>=cam-100&&px<=cam+1380)list.push({i,u,px})
+ }
+ return list
+}
+export function street(c,area,cam,now,story,cheap,task,walkers=walkersInView(now,cam),plan=null){
  const bg=art[districts[area]],remote=art[['harbor','frontier','grove','rift'][area]]
  c.fillStyle='#192e50';c.fillRect(cam,0,1280,720)
  const t=now*.001
@@ -100,6 +112,7 @@ export function street(c,area,cam,now,story,cheap){
    c.restore()
   }
  }
+ if(cam<1460&&cam>-180)pavement(c,bg,remote,area)
  if(cam>1340)eastern(c,area,cam,t)
  if(area===1){
   c.save();c.translate(2170,177);mill(c,t);c.restore()
@@ -116,32 +129,34 @@ export function street(c,area,cam,now,story,cheap){
  }else for(let j=0;j<6;j++)wing(c,cam+(t*97+j*41+2350-cam*.25)%1690-180,129+24*sin(t+j)+j*10,8*t+j)
  for(const k of [1280,2560])if(Math.abs(k-cam-640)<760)pillar(c,k,t,area)
  for(const x of [853,2980])if(Math.abs(x-cam-640)<790)fountain(c,x,t)
+ station(c,art.stations,area,t,cam,task)
+ if(art.stations.naturalWidth&&cam>473&&cam<1890)workbench(c,art.stations,t)
  for(let i=0;i<33;i++){
   const a=(i*41+now*.026)%520,b=cam+i*41+Math.sin(a*.025)*32
   if(area===2){c.save();c.translate(b,a);c.rotate(a*.034);dot(c,0,0,6,2.4,'#ffcae5');c.restore()}
   else if(i%2)star(c,b,487-a,3+i%5,area===3?'mage':'gold',i+t)
  }
- for(const i of cheap?[0,2]:[0,1,2]){
-  const u=(t*91+i*1330)%6300,px=280+Math.min(u,6300-u)
-  if(px<cam-100||px>cam+1380)continue
+ for(const {i,u,px} of walkers){
   c.save();c.translate(px,522+12*i);c.scale(.73,.73)
   dot(c,0,0,55,10,'#18163466')
-  actor(c,{id:'street'+i,job:['blade','mage','shade'][i],hp:1,walk:true,stroll:true,travel:u/.73,x:0,z:0,h:0,face:u>3150?-1:1,stun:0,dash:0,dodge:0},now,now*.06,true)
+  actor(c,{id:'street'+i,job:['blade','mage','shade'][i],hp:1,walk:true,stroll:true,travel:u/.73,x:0,z:0,h:0,face:u>3150?-1:1,stun:0,dash:0,dodge:0},now,now*.06,true,plan)
   c.restore()
  }
 }
-export function resident(c,n,x,now,p,heroX){
+export function resident(c,n,x,now,p,heroX,plan=null){
  const job=n===1,cycle=now*60/86000%1
  const face=p.speed>.01?p.face:Math.abs(heroX-x)<175&&!job?(heroX>x?1:-1):p.face
  c.save();c.translate(x,p.y)
  dot(c,0,0,45,9,'#17133265')
  c.scale(.88,.88)
- actor(c,{id:'citizen'+n,job:n,citizen:true,step:p.step,speed:p.speed,away:p.away,greet:Math.abs(heroX-x)<175,x:0,z:0,h:0,hp:1,walk:p.speed>.05,face,dash:0,dodge:0,stun:0},now,now*.06,true)
+ actor(c,{id:'citizen'+n,job:n,citizen:true,step:p.step,speed:p.speed,away:p.away,greet:Math.abs(heroX-x)<175,x:0,z:0,h:0,hp:1,walk:p.speed>.05,face,dash:0,dodge:0,stun:0},now,now*.06,true,plan)
  c.restore()
  if(job){
   c.save();c.translate(1760,446)
-  poly(c,'#29364b',gold,45,13,107,13,93,29,79,31,96,66,47,66,59,32)
-  line(c,56,12,99,12,6,'#ffd891')
+  if(!art.stations.naturalWidth){
+   poly(c,'#29364b',gold,45,13,107,13,93,29,79,31,96,66,47,66,59,32)
+   line(c,56,12,99,12,6,'#ffd891')
+  }else c.translate(-3,-24)
   const spark=(cycle-.55+1)%1
   if(p.speed<.05&&!p.away&&spark<.35)for(let i=0;i<8;i++)star(c,72+sin(i*17)*spark*166,11-spark*(212+60*cos(i))+400*spark*spark,6-13*spark,'fire',i+spark*8)
   c.restore()

@@ -1,4 +1,5 @@
 import {hairMap} from './visage.js'
+import {combs,fringe} from './hairpins.js'
 const {cos,sin,min,PI}=Math
 const gold=0xf2c375
 // Roots use exactly the same neck transform as the skull. The first joints
@@ -9,25 +10,59 @@ export function hairstyle(m,r,spec,pivot,pal,low){
  const t=r.clock*.054,ct=cos(pivot.twist),st=sin(pivot.twist)
  const C=cos(pivot.a),S=sin(pivot.a)
  function root(x,y,z){
+  const size=pivot.size||1
+  x*=size*.944;y=(y+5)*size*.957-5;z*=size*.955
   const u=x*ct-z*st
   return [pivot.x+u*C-y*S,pivot.y+u*S+y*C,z*ct+x*st]
  }
  const map=hairMap(spec),base=spec.hairColor||pal[2],gem=pal[4]
  const small=low?5:8
+ const role=id%6
+ combs(m,r,spec,root,gem,low)
+ if(!low&&map)fringe(m,r,spec,root,map,base)
  const toss=(r.toss||0),left=(r.flow*.38+(r.sweep??r.flow)*.62)
+ // The undercut overlaps the collar at the occiput and gets shorter
+ // towards the temples. The ear and the near sideburn share the skull.
+ if(map){
+  const n=low?3:7
+  for(let i=0;i<n;i++){
+   const k=i/(n-1)*2-1,q=Math.abs(k),d=sin(9.4*k+t)*.56
+   const reach=role===3?-.8:role===0?.45:0
+   const h=-8.05+q*1.82+reach+d
+   const strip=[[...root(-10,-19,8.7*k),3.64,3.54],[...root(-10.6,-14,8.8*k),3.46,3.71],
+    [...root(-9.45,-11,8.36*k),2.71,2.95],[...root(-8.1-d,-8.92+q*1.07,8.06*k),1.61,1.98],
+    [...root(-9.45-d,h,7.53*k),.12,.15]]
+   cloth(strip,map,low?4:6,false,1.45-k*.56,base)
+  }
+  if(!low)for(const s of [-1,1]){
+   const ear=(x,y,z,w,h=w)=>[...root(x-1.11,y-.09,s*(z-1.31)),w,h]
+   cloth([ear(1.7,-18.48,12.87,.39),ear(1.75,-17.29,13.42,2.22,1.48),
+    ear(2.42,-14.51,13.51,2.02,1.37),ear(2.74,-11.92,12.7,1.18,.92),ear(2.88,-11.5,12.26,.15)],m.softSkin(spec.neckSkin),8,true)
+   const warm=spec.tone>1?0x9d543a:0xdf8f74
+   loft([ear(2.91,-14.1,14.71,.19),ear(2.13,-15.74,15.08,.46),ear(1.4,-16.69,14.77,.21)],warm,5)
+   loft([ear(3.55,-13.21,14.13,.14),ear(3.01,-13.72,14.81,.55),ear(2.51,-14.72,15,.35)],warm,5)
+   if(!body&&role===0){
+    const v=root(1.44,-11.75,s*12.12)
+    ball(...v,.87,.82,1,gold,6)
+    m.crystal(...root(1.62,-12.15,s*12.99),.63,0xe63c47,r.clock)
+   }
+  }
+ }
  // The two visible sides have slightly different contours. Keep the end of
  // each side lock out of the eyes when turning the head during a salute.
  if(!low)for(const s of [-1,1]){
   const long=body||id===7||id===8
   const w=sin(t+s)*.71+r.drag*.08-toss*.17
-  const strand=[[...root(1,-29,s*9),2.7,1.8],[...root(4,-23,s*13),3.7,2.1],
-    [...root(5,-18,s*13.4),2.34,1.8],[...root(4+w*.55,-13,s*13.1),1.9,1.05],
-    [...root(6+w-(long?3:7),long?-5.7+s*1.1:-10,s*12.7),.12,.13]]
+  const strand=[[...root(2.6,-29,s*9.5),2.7,1.8],[...root(7.44,-23,s*12.98),3.37,2.14],
+    [...root(8.56,-18.51,s*12.76),1.86,1.49],[...root(7.79+w*.55,-15.22,s*12.18),1.42,1.16],
+    [...root(8.46+w-(long?1.3:2.34),long?-7+s*1.1:-11.64,s*11.41),.12,.13]]
   cloth(strand,map,small,false,s*.6,base)
   if(body||id===10){
-   const [x,y,z]=root(.7,-11,s*13.1),dx=sin(t*1.6+s)*.58+r.drag*.13
-   loft([[x,y,z,.95],[x+.3,y+1,z+s*.4,1.36],[x+dx,y+4.5,z+s*.4,.39]],gold,6)
-   ball(x+dx,y+5.25,z+s*.4,1.1,1.66,1.1,gem,6)
+   const [x,y,z]=root(2.27,-11.83,s*12.46),dx=sin(t*1.6+s)*.58+r.drag*.13
+   ball(x,y,z,1.06,1.12,1,gold,7)
+   loft([[x,y,z,.26],[x+dx*.6,y+2.86,z+s*.47,.35],[x+dx,y+3.86,z+s*.55,.72]],gold,6)
+   m.crystal(x+dx,y+4.14,z+s*.49,1.05,gem,r.clock)
+   loft([[x+dx,y+4.58,z+s*.49,.72],[x+dx*1.38,y+6.32,z+s*.51,.11]],gem,7)
   }
  }
  if(!hair){
@@ -38,11 +73,11 @@ export function hairstyle(m,r,spec,pivot,pal,low){
    // nape. Stagger them around the head to avoid a band across the crown.
    for(let i=0;i<9;i++){
     const f=i/8*2-1,w=Math.abs(f),z=f*12.7
-    const peak=-35.4+8.9*w*w,flip=sin(t*.72+i)*.4+r.drag*.07
-    const long=1.6*Math.max(0,sin(i*12.9))
-    const a=[[...root(5,peak+5,z*.8),2.9,3.8],[...root(.7,peak+.9,z*.91),2.46,3.35],
-     [...root(-5,peak-.27+1.35*sin(i*8.15),z),1.85,3.1],[...root(-11,peak+2.55+flip,z*1.04),1.21,1.98],
-     [...root(-15.9-long,peak+4.4-2.65*cos(5.2*i)+flip,z*1.11),.04,.04]]
+    const peak=-34.55+9.04*w*w+.7*sin(i*3.75),flip=sin(t*.72+i)*.45+r.drag*.07
+    const long=2.84*Math.max(0,sin(i*12.9))
+    const a=[[...root(5,peak+5,z*.8),2.9,3.8],[...root(.7,peak+1.39,z*.91),2.36,3.31],
+     [...root(-5,peak+.45+1.16*sin(i*8.15),z),1.64,2.36],[...root(-11,peak+2.55+flip,z*1.04),1.21,1.98],
+     [...root(-16.9-long,peak+5.4-3.21*cos(5.2*i)+flip,z*1.21),.04,.04]]
     cloth(a,map,6,false,i,base)
    }
    return

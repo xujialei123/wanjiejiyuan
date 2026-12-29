@@ -25,7 +25,7 @@ try{
   const {wardrobe,loadArt}=await import('/client/animation/actors.js')
   const {jobs,skills,branches,routes}=await import('/config/game.js')
   const {cast}=await import('/config/cast.js')
-  const {performancePose}=await import('/client/animation/balance.js')
+  const {performancePose,facing,portraitAngle}=await import('/client/animation/balance.js')
   const {expression}=await import('/client/audio/dialogue.js')
   const {star,glow,seal,clamp}=await import('/client/animation/astral.js')
   const {airship}=await import('/client/animation/street.js')
@@ -56,7 +56,7 @@ try{
      me.feeling=u>=0&&u<seconds?expression(id,u,id==='mage'||id==='tech'?.78:-.22):null
      me.salute=(me.salute||0)+(performancePose(id,f)-(me.salute||0))*(1-Math.exp(-40/65))
      r=animate(me,60*(t+2),cache)
-     r.yaw=.92+.032*sin(t*1.8)+.032*(me.feeling?.accent||0)+.17*me.salute+.14*cos(pos*PI*2)
+     r.yaw=portraitAngle(me,facing[id],t*1000)+.075*cos(pos*PI*2)
     }
     if(quick&&!test)continue
     c.save()

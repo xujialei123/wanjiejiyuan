@@ -6,9 +6,14 @@ import {cast} from '../config/cast.js'
 import {speech} from '../config/speech.js'
 import {jobs} from '../config/game.js'
 import {performancePose} from '../client/animation/balance.js'
-test('the 52 voice files, production receipts and time-aligned articulation match',()=>{
+test('the 84 voice files, production receipts and time-aligned articulation match',()=>{
  const data=JSON.parse(readFileSync(new URL('../docs/voice-manifest.json',import.meta.url)))
- assert.equal(data.length,52)
+ assert.equal(data.length,84)
+ for(let i=0;i<16;i++){
+  const a=cast['post'+i],b=cast['reply'+i]
+  assert.equal(a.who,b.who)
+  assert.notEqual(a.words,b.words)
+ }
  assert.deepEqual(data.map(x=>x.id).sort(),Object.keys(cast).sort())
  assert.deepEqual(Object.keys(speech).sort(),Object.keys(cast).sort())
  for(const {id,mp3,reference,model,seconds} of data){

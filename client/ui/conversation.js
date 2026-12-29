@@ -13,9 +13,9 @@ export function converse(pane,n,initial){
  const canvas=pane.querySelector('.speaker canvas')
  if(!canvas)return
  const c=canvas.getContext('2d')
- if(session?.n!==n){
+ if(session?.n!==n||session.initial!==initial){
   endConversation()
-  session={n,rig:{},last:0}
+  session={n,initial,rig:{},last:0}
   say(initial)
  }
  const active=session
@@ -26,7 +26,7 @@ export function converse(pane,n,initial){
   if(document.hidden||now-active.last<(talking()?39:83))return
   active.last=now
   const key=talking(),speaks=cast[key]?.who===n
-  const feeling=speaks?expression(key,undefined,key.startsWith('hi')?[.9,.86,-.42,-.34][n]:-.46):expression('',0,.18)
+  const feeling=speaks?expression(key,undefined,key.startsWith('hi')?[.9,.86,-.42,-.34][n]:key.startsWith('reply')?[.66,.84,.18,.52][n]:-.46):expression('',0,.18)
   const p={job:n,preview:true,citizen:true,hp:1,h:0,walk:false,step:0,speed:0,away:true,dialogue:true,gesture:.21+.21*Math.sin(now*.003),nod:feeling.accent,face:1,inTown:true,feeling}
   const r=animate(p,now*.06,active.rig)
   r.yaw=.75+.06*Math.sin(now*.001);r.gaze+=.05*feeling.accent

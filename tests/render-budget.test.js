@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {frameBudget,remotePaints} from '../client/animation/budget.js'
+import {frameBudget,remotePaints,crowdPaints} from '../client/animation/budget.js'
 test('a background tab or a single long frame does not lower visual quality',()=>{
  const estimate=frameBudget()
  for(const dt of [0,16,70,16,17,1000,16,33,16,33,15,16])assert.equal(estimate(dt),0)
@@ -18,6 +18,16 @@ test('expensive scenes ease down quickly and detailed rendering recovers gradual
  assert.equal(q,1)
  for(let i=0;i<300;i++)q=estimate(16)
  assert.equal(q,0)
+})
+test('a touch party can start at medium, recover to full or keep a cheaper tier',()=>{
+ const estimate=frameBudget()
+ assert.equal(estimate(800,true),1)
+ for(let i=0;i<288;i++)estimate(16)
+ assert.equal(estimate(16),0)
+ assert.equal(estimate(800,true),1)
+ for(let i=0;i<5;i++)estimate(45)
+ assert.equal(estimate(800,true),2)
+ assert.equal(frameBudget()(800),0)
 })
 test('remote shading keeps a fair turn for each hero at 30 Hz including simultaneous casts',()=>{
  const players=[0,1,2,3,4].map(id=>({id,face:1,walk:true,cast:{id:'spark'}}))
@@ -40,4 +50,26 @@ test('a newly cast skill is prioritised over idle allies',()=>{
  const players=[0,1,2,3].map(id=>({id,face:1,cast:id===3?{id:'slash'}:null}))
  const cache=new Map(players.map(p=>[p.id,{drawn:p.id===3?90:15,face:1}]))
  assert.deepEqual([...remotePaints(players,0,100,2,cache,2,()=>true)],[3])
+})
+test('street repaint slots rotate and exclude pedestrians outside the camera',()=>{
+ const group=[['visitor',1],['smith',1],['ally',2],['flower',0],['captain',0]]
+ for(const [quality,hz] of [[2,30],[1,45],[0,60]]){
+  const tracks=new Map(group.map(([id])=>[id,{drawn:0}]))
+  tracks.set('outside',{drawn:0})
+  const totals=new Map(group.map(([id])=>[id,0]))
+  let worst=0
+  for(let i=1;i<=hz*6;i++){
+   const time=i*1000/hz,chosen=crowdPaints(group,time,tracks,quality,true)
+   assert.ok(!chosen.has('outside'))
+   assert.ok(chosen.size<=(quality===2?2:3))
+   for(const id of chosen){
+    worst=Math.max(worst,time-tracks.get(id).drawn)
+    tracks.get(id).drawn=time
+    totals.set(id,totals.get(id)+1)
+   }
+  }
+  assert.ok(worst<=170,'a street actor waited '+worst+'ms')
+  assert.ok(Math.min(...totals.values())>=34)
+  assert.ok(totals.get('ally')>=totals.get('flower'))
+ }
 })

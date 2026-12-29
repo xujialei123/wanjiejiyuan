@@ -1,3 +1,4 @@
+import {recordSets} from './collections.js'
 import {slots,sets,weapons} from './armory.js'
 import {regalia,gearNames} from './wild.js'
 import {branches,routes,stages} from './game.js'
@@ -28,6 +29,7 @@ export function archive(b){
  if(Array.isArray(b.journal?.claims))for(const id of b.journal.proof||[]){
   if(!b.journal.claims.includes(id)&&Object.hasOwn(relics,id))seen['r'+id]=Math.max(5,seen['r'+id]??0)
  }
+ recordSets(b)
 }
 export function catalog(job){
  const rows=[]

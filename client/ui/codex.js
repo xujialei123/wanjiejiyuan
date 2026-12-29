@@ -1,3 +1,5 @@
+import {paintSets} from './sets.js'
+import {familyOf} from '/config/collections.js'
 import {catalog,imprint,sourceLabel} from '/config/codex.js'
 import {denLimit} from '/config/hunt.js'
 import {emblem} from '../animation/treasure.js'
@@ -9,6 +11,11 @@ const groups=['全部','专属','圣物','界域','通用','秘藏']
 export const bookTab=target=>({group:'全部',mode:0,slot:-1,choice:target,term:''})
 const button=(key,value,label,active='')=>'<button type="button" data-'+key+'="'+value+'" class="'+active+'">'+label+'</button>'
 export function paintBook(pane,model,bag,hero,session,dispatch,close,back,inspect){
+ const repaint=()=>paintBook(pane,model,bag,hero,session,dispatch,close,back,inspect)
+ if(Number.isInteger(model.set))return paintSets(pane,model,bag,hero,dispatch,close,back,inspect,id=>{
+  Object.assign(model,bookTab(id),{set:null,part:null,only:false})
+  repaint()
+ })
  const job=hero.job,rows=catalog(job),seen=bag.codex||{}
  const collected=r=>Object.hasOwn(seen,r.id)
  const count=group=>rows.filter(r=>group==='全部'||r.group===group)
@@ -27,7 +34,7 @@ export function paintBook(pane,model,bag,hero,session,dispatch,close,back,inspec
   const part=count(g)
   return button('group',g,g+' <small>'+part.filter(collected).length+'/'+part.length+'</small>',model.group===g?'picked':'')
  }).join('')
- pane.innerHTML='<header class="bookTop"><strong>装备图鉴</strong><span>'+jobs[job].name+'</span><b>✦ '+done+' / '+rows.length+'</b><progress aria-label="收集进度" value="'+done+'" max="'+rows.length+'"></progress>'+button('book','back','包裹')+button('book','close','关闭')+'</header>'+
+ pane.innerHTML='<header class="bookTop"><strong>装备图鉴</strong><span>'+jobs[job].name+'</span><b>✦ '+done+' / '+rows.length+'</b><progress aria-label="收集进度" value="'+done+'" max="'+rows.length+'"></progress>'+button('book','sets','套装图鉴','bookSets')+button('book','back','包裹')+button('book','close','关闭')+'</header>'+
  '<div class="bookNav">'+groupButtons+'</div><div class="bookBody"><div class="bookList"><div class="bookFilter">'+
  '<input type="search" aria-label="查找装备" maxlength="24" placeholder="名称、套装或怪物">'+
  '<select aria-label="部位筛选">'+['全部部位',...slots].map((s,i)=>'<option value="'+(i-1)+'">'+s+'</option>').join('')+'</select>'+
@@ -62,6 +69,7 @@ export function paintBook(pane,model,bag,hero,session,dispatch,close,back,inspec
    '<h4>获取途径　·　'+sourceLabel(r)+'</h4><p>'+r.source+'</p>'+
    (r.hunt!=null?'<p class="gold">本角色保底还需 '+(denLimit-(bag.huntPity?.[r.hunt]||0))+' 次讨伐 · 请预留背包空间</p>':'')+
    (why?'<p class="blocked">未开放　'+why+'</p>':canGo?'':'<p>返回城镇后，队长可带队前往。</p>')+
+   (familyOf(r)>=0?button('book','family','查看套装与缺件　›','seeSet'):'')+
    '<h4>'+r.family+(family.length>1?'　'+family.filter(collected).length+' / '+family.length:'')+'</h4><p>'+r.detail+'</p>'+
    (family.length>1?'<div class="bookSet">'+family.map(q=>button('item',q.id,(collected(q)?'✓ ':'')+(q.group==='圣物'?'圣物':slots[q.slot]),q.id===r.id?'picked':collected(q)?'known':'')).join('')+'</div>':'')
   detail.onclick=e=>{
@@ -84,6 +92,12 @@ export function paintBook(pane,model,bag,hero,session,dispatch,close,back,inspec
   const b=e.target.closest('button')
   if(!b)return
   const {group,item,book}=b.dataset
+  if(book==='sets'||book==='family'){
+   const family=familyOf(rows.find(q=>q.id===model.choice)||{id:''})
+   model.set=book==='family'?family:bag.pinSet??(family>=0?family:0)
+   model.part=book==='family'?rows.find(q=>q.id===model.choice)?.slot:null
+   return repaint()
+  }
   if(book==='close')return close()
   if(book==='back')return back()
   if(book==='reset'||group){

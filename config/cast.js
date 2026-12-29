@@ -1,3 +1,4 @@
+import {errands} from './errands.js'
 import {chapters,endings} from './voyage.js'
 import {quests,residents} from './realms.js'
 import {chronicle} from './expedition.js'
@@ -24,3 +25,5 @@ chapters.forEach((q,i)=>{
  ][j]))
 })
 endings.forEach((v,i)=>cue('end'+i,4,v[1],'像在给久别的朋友读信，释然，最后一句留有余味。'))
+for(const q of errands)cue('post'+q.id,q.npc,q.intro,q.direction)
+for(const q of errands)cue('reply'+q.id,q.npc,q.answer,q.delivery)

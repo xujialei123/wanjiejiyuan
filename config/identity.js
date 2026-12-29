@@ -47,13 +47,31 @@ export function faceIndex(job,look){
  const id=order.indexOf(job)
  return id<0?-1:id+6*(safeLook(look)&1)
 }
+// Bits 28..31 encode an active set. In a tie prefer the permanent
+// regional family. 8 identifies the profession's two heirlooms.
+export function setMark(bag){
+ const parts=[0,0,0,0,0,0,0,0]
+ for(const x of bag.items){
+  if(!x||!x.uid||bag.worn[x.slot]!==x.uid)continue
+  if(x.set>=0&&x.set<=2)parts[x.set]++
+  if(x.origin!=null)parts[3+x.origin]++
+  if(x.lineage)parts[7]++
+ }
+ let code=0
+ for(let i=0;i<7;i++){
+  const n=parts[i]
+  if(n>=6)code=9+i
+  else if(n>=4&&code<8)code=i+1
+ }
+ return code||(parts[7]>=2?8:0)
+}
 // The signet contains a visible equipment mask and the weapon's actual tier
 // and enhancement. Inventory contents never need to leave the owner.
 export function signet(bag){
  if(!bag?.worn||!bag.items)return 0
  const mask=bag.worn.reduce((v,id,i)=>id?v|(1<<i):v,0)
  const w=bag.items.find(x=>x.uid===bag.worn[0])
- return mask|(w?(w.tier&7)<<12|Math.min(31,w.level||0)<<15:0)|huntingMark(bag)
+ return (mask|(w?(w.tier&7)<<12|Math.min(31,w.level||0)<<15:0)|huntingMark(bag)|setMark(bag)<<28)>>>0
 }
 export function nickname(value){
  if(typeof value!=='string')return ''

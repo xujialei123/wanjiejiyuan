@@ -322,5 +322,5 @@ export function drawModel(ctx,r,p,low){
   }
   ball(hx+3.45,hy-2.2,tip+s*3.9,1.9,2.95,1.7,glove,7)
  }
- m.end(ctx)
+ m.end(ctx,p.frame)
 }

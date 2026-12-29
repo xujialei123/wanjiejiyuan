@@ -8,7 +8,7 @@ import {randomUUID,randomInt} from 'node:crypto'
 import {createBag,change,syncGear,drop,harvest} from './armory.js'
 import {migrate,quest,count,certify,redeem} from './journal.js'
 import {towns,gateX,regionFor,quests,trial,endless} from '../config/realms.js'
-import {profiles} from './progress.js'
+import {profiles,nickname} from './progress.js'
 import {routes,jobs,rules} from '../config/game.js'
 import {Dungeon} from '../core/dungeon.js'
 export function partyService(log,folder,auth){
@@ -16,8 +16,27 @@ export function partyService(log,folder,auth){
  function persist(s){
   if(s.r.training)return
   archive(s.bag)
-  try{saves.save(s.key,s.borrowed?{...s.p,route:s.original}:s.p,s.bag)}
-  catch(e){log('save-error',e.message);send(s.ws,{type:'error',text:'写入存档失败，请检查磁盘'})}
+  try{
+   const record={...s.p,name:s.name,playedAt:s.playedAt}
+   if(s.borrowed)record.route=s.original
+   saves.save(s.key,record,s.bag)
+   return true
+  }catch(e){log('save-error',e.message);send(s.ws,{type:'error',text:'写入存档失败，请检查磁盘'});return false}
+ }
+ // Only this authenticated connection sees the roster. Loading it must never
+ // allocate empty characters or disclose IDs, inventory or save keys.
+ function roster(owner){
+  if(!owner||!auth?.heroFiles)return []
+  const result=[]
+  for(const {job,file} of auth.heroFiles(owner)){
+   if(!Object.hasOwn(jobs,job))continue
+   try{
+    const {data}=saves.open(file,job,true)
+    if(data.bag||data.name||data.gear||data.cleared)
+     result.push({job,name:nickname(data.name),time:data.playedAt||0})
+   }catch(e){log('profile-read-error',e.name)}
+  }
+  return result.sort((a,b)=>b.time-a.time).map(({job,name})=>({job,name}))
  }
  const rooms=new Map(),sessions=new Map()
  const send=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data))}
@@ -44,7 +63,7 @@ export function partyService(log,folder,auth){
  function bind(s,ws){
   if(s.ws&&s.ws!==ws){s.ws.seat=null;s.ws.close(4001)}
   s.ws=ws;ws.seat=s;s.p.online=true;s.taps=new Set();s.seq=0;s.p.ack=0;s.p.ackTick=0;s.r.inputs.set(s.p.id,[])
-  send(ws,{type:'identity',id:s.p.id,token:s.token,job:s.p.job,save:s.r.training||s.owner?null:s.key})
+  send(ws,{type:'identity',id:s.p.id,token:s.token,job:s.p.job,name:s.name,training:s.r.training,save:s.r.training||s.owner?null:s.key})
   inventory(s);broadcast(s.r)
  }
  function resetInput(r,p){
@@ -75,13 +94,18 @@ export function partyService(log,folder,auth){
     if(!r)return error('房间号无效，请确认连接的是同一台主机')
     if(r.training||r.exam||r.stage!=='lobby'||r.players.length>=rules.party)return error('队伍已满或已进入副本')
    }
-   const name=typeof m.name==='string'?m.name.replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,10):''
-   const p={id:randomUUID().slice(0,8),name:name||'旅者'+(r.players.length+1),job:m.job,ready:false,pity:0}
+   if(typeof m.name==='string'&&m.name.trim()&&!nickname(m.name))return error('请用文字、数字、下划线或短横线取名')
    const owner=ws.account?.id
    if(auth?.enabled&&!owner)return error('请重新登录')
-   const stored=owner?auth.fileFor(owner,m.job):m.save
-   const {key,data}=saves.open(stored,m.job,!!owner)
-   const {bag=createBag(p.job,data.gear),...profile}=data
+   const stored=owner?auth.fileFor(owner,m.job,!r.training):m.save
+   let opened
+   try{opened=saves.open(stored,m.job,!!owner)}catch(e){
+    log('profile-read-error',e.name);return error('读取角色失败，请稍后重试')
+   }
+   const {key,data}=opened
+   const {name:previous,playedAt,bag=createBag(m.job,data.gear),...profile}=data
+   const name=nickname(m.name)||nickname(previous)
+   const p={id:randomUUID().slice(0,8),name:name||'旅者'+(r.players.length+1),job:m.job,ready:false,pity:0}
    if(!r.training){
     if([...sessions.values()].some(q=>!q.r.training&&q.key===key))return error('这个角色已在房间中，请先退出原房间或等待重连席位释放')
     Object.assign(p,profile)
@@ -94,9 +118,11 @@ export function partyService(log,folder,auth){
    }
    if(!r.training)archive(bag)
    syncGear(p,bag)
-   const s={r,p,key,bag,owner,token:randomUUID()}
+   const s={r,p,key,bag,owner,ws,name,playedAt:Date.now(),token:randomUUID()}
+   // Save only after the room and progress checks pass. Never acknowledge
+   // a new name until its atomic write succeeds, even on an existing save.
+   if(!r.training&&!persist(s))return
    if(m.type==='create'){rooms.set(r.code,r);log('create',r.code)}
-   if(!r.training&&!data.bag)persist(s)
    r.host??=p.id;r.players.push(p);r.seats.set(p.id,s);sessions.set(s.token,s)
    bind(s,ws);return
   }
@@ -339,5 +365,5 @@ export function partyService(log,folder,auth){
   const valid=[...sessions.values()].filter(s=>s.owner===owner&&!s.p.online&&s.until>=Date.now())
   return (valid.find(s=>!s.r.training)||valid[0])?.token
  }
- return {message,close,step,pending}
+ return {message,close,step,pending,roster}
 }

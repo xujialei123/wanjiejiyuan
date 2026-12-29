@@ -18,9 +18,11 @@ export function accounts(folder,displace=()=>{}){
  const get=db.prepare('SELECT * FROM accounts WHERE name=?')
  const hero=db.prepare('SELECT file FROM heroes WHERE account=? AND job=?')
  const own=db.prepare('INSERT INTO heroes(account,job,file) VALUES(?,?,?)')
- function fileFor(id,job){
+ const files=db.prepare('SELECT job,file FROM heroes WHERE account=? ORDER BY rowid DESC')
+ const heroFiles=id=>files.all(id)
+ function fileFor(id,job,create=true){
   const found=hero.get(id,job)
-  if(found)return found.file
+  if(found||!create)return found?.file
   const file=randomUUID()
   own.run(id,job,file)
   return file
@@ -116,5 +118,5 @@ export function accounts(folder,displace=()=>{}){
   processForm(req,res,path).catch(()=>{if(!res.headersSent&&!res.destroyed){res.writeHead(500);res.end()}})
   return true
  }
- return {enabled,active,user,permitted,handle,fileFor}
+ return {enabled,active,user,permitted,handle,fileFor,heroFiles}
 }

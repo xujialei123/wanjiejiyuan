@@ -138,7 +138,7 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
 #journey details{border-top:1px solid #334767;padding:10px 0}#journey summary{cursor:pointer;color:#a8e8ed}
 @media (orientation:portrait){.touch .harbor .plot{position:relative;inset:auto;margin:8px 14px 0;padding:10px;font-size:15px}.thread{font-size:12px}}
 
-[data-scene=select] #portrait{touch-action:none;cursor:grab;z-index:2;filter:none;right:5px}
+[data-scene=select] #portrait{touch-action:none;cursor:grab;z-index:2;filter:none;top:0;right:3px}
 [data-scene=select] #portrait:active{cursor:grabbing}
 [data-scene=select] .actions{z-index:3}
 @media (orientation:portrait){.touch [data-scene=select] #portrait{right:50%}}
@@ -187,4 +187,26 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
  .touch [data-scene=select] h2{display:flex;align-items:center;justify-content:space-between;font-size:clamp(20px,7vw,30px)}
  .touch [data-scene=select] .replays{gap:4px;margin-left:4px}
  .touch [data-scene=select] .replays button{min-width:60px;font-size:12px;padding:8px 6px;letter-spacing:0}
+}
+[data-scene=select] .nameField{width:572px;position:relative;margin:8px 0}
+[data-scene=select] .nameField label{display:flex;align-items:center;gap:12px;width:auto;margin:0;font-size:17px}
+[data-scene=select] #nameHint{color:#c6d6ee;letter-spacing:0;font-size:16px}
+[data-scene=select] .picks small.heroName{display:block;color:#ffdb93;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+[data-scene=select] #useOldName{position:absolute;right:5px;bottom:4px;padding:7px 12px;color:#ffdb93;font-size:18px;letter-spacing:0;background:#1f3651}
+@media (orientation:portrait){
+ .touch [data-scene=select] .nameField{width:100%}
+ .touch [data-scene=select] .nameField label{font-size:14px;letter-spacing:0;gap:7px}
+ .touch [data-scene=select] #nameHint{font-size:12px}
+ .touch [data-scene=select] #useOldName{bottom:4px;padding:5px 8px;font-size:13px}
+ .touch [data-scene=select] .picks button{overflow:hidden}
+}
+.poseHint{display:none}
+@media (orientation:portrait){
+ .touch [data-scene=select] #portrait{top:calc(var(--top) + 68px);clip-path:inset(0 0 6% 0)}
+ .touch [data-scene=select] .poseHint{display:block;position:absolute;left:0;top:calc(var(--top) + 68px + clamp(117.5px,23.5dvh,244.4px));width:100%;text-align:center;pointer-events:none;color:#fce0a7;font-size:12px}
+ .touch [data-scene=select] h2{margin-bottom:calc(18px + clamp(125px,25dvh,260px))}
+ .touch [data-scene=select] .actions:has(#practice){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .touch [data-scene=select] .actions:has(#enter){grid-template-columns:1fr 2fr}
+ .touch [data-scene=select] .actions #enter{grid-column:auto}
+ .touch [data-scene=select] .actions button{letter-spacing:1px}
 }

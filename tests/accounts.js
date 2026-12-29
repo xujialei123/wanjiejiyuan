@@ -34,12 +34,19 @@ try{
  }
  const a=await open(true)
  const login=async(p,user,pass)=>{await p.fill('#name',user);await p.fill('#password',pass);await p.tap('#submit')}
- const hero=async p=>{await p.waitForSelector('#net.online');await p.tap('#go');await p.tap('#mage');await p.tap('#create');await p.waitForSelector('#port');await p.tap('#cut')}
+ const hero=async (p,expected='',set='')=>{
+  await p.waitForSelector('#net.online');await p.tap('#go')
+  if(expected)assert.ok(await p.isVisible('#mage.chosen'))
+  await p.tap('#mage');assert.equal(await p.inputValue('#name'),expected)
+  if(set)await p.fill('#name',set)
+  await p.tap('#create');await p.waitForSelector('#port');await p.tap('#cut')
+  assert.equal(await p.innerText('.location h2'),set||expected||'旅者1')
+ }
  phase='register'
  assert.equal((await a.request.get(url+'client/main.js')).status(),401)
  await a.tap('#register');await a.screenshot({path:out+'/registration.png'})
  if(!online)await a.check('#legacy')
- await login(a,name,password);await hero(a)
+ await login(a,name,password);await hero(a,'','海上星灯')
  if(!online)assert.equal(a.bag.dust,731)
  await a.tap('#gearBag');await a.locator('[data-op=wear]').tap();await a.waitForSelector('[data-op=remove]')
  await a.locator('[data-op=close]').tap();await a.tap('#leave');await a.tap('#logout');await a.waitForSelector('#register')
@@ -47,7 +54,7 @@ try{
  phase='device login'
  const b=await open(false)
  await login(b,name,password+'wrong');await b.waitForSelector('#hint:text("不正确")')
- await login(b,name,password);await hero(b);assert.equal(b.bag.worn[0],1)
+ await login(b,name,password);await hero(b,'海上星灯');assert.equal(b.bag.worn[0],1)
  if(!online)assert.equal(b.bag.dust,731)
  phase='device takeover'
  const original=b.state
@@ -60,6 +67,8 @@ try{
  await c.waitForSelector('#port')
  assert.equal(c.state.code,original.code);assert.equal(c.state.players[0].id,original.players[0].id)
  assert.equal(c.bag.worn[0],1)
+ assert.equal(c.state.players[0].name,'海上星灯')
+ assert.equal(await c.innerText('.location h2'),'海上星灯')
  assert.equal((await b.request.get(url+'session')).status(),401)
  await b.tap('#proceed');await b.waitForSelector('#register')
  await c.tap('#gearBag');await c.waitForSelector('#forge[open]')

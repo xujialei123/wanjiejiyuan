@@ -25,7 +25,7 @@ const auth=accounts(folder,prior=>{
 const login=()=>createReadStream('client/login.html')
 const http=createServer((req,res)=>{
  const path=req.url.split('?')[0]
- if(path==='/health')return res.end('wanjie-0.11.0')
+ if(path==='/health')return res.end('wanjie-0.11.1')
  if(auth.handle(req,res,path))return
  if(!['/client/media/cover.webp','/client/game.webmanifest','/client/media/app192.png','/client/media/app512.png'].includes(path)&&!permitted(req)){
   if(path==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return login().pipe(res)}
@@ -68,10 +68,10 @@ net.on('connection',(ws,req)=>{
  if(!auth.active(ws.account)){ws.close();return}
  if(ws.account){
   const resume=ws.account.transfer&&party.pending(ws.account.id)
-  ws.send(JSON.stringify({type:'account',name:ws.account.name,replaced:ws.account.replaced,takeover:!!resume}))
+  ws.send(JSON.stringify({type:'account',name:ws.account.name,heroes:party.roster(ws.account.id),replaced:ws.account.replaced,takeover:!!resume}))
   ws.account.transfer=ws.account.replaced=false
   if(resume)party.message(ws,{type:'resume',token:resume})
- }
+ }else ws.send(JSON.stringify({type:'local'}))
  ws.alive=true;ws.on('pong',()=>{ws.alive=true})
  let count=0,start=Date.now()
  ws.on('error',e=>log('socket',e.message))

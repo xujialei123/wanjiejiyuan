@@ -182,7 +182,7 @@ function renderer(scale){
    }
   }
  }
- function end(target){
+ function end(target,frame){
   const L=max(1,floor(l)-2),R=min(W-2,ceil(r)+2),T=max(1,floor(t)-2),B=min(H-2,ceil(b)+2)
   if(L>=R||T>=B)return
   for(let Y=T;Y<=B;Y++){
@@ -195,6 +195,7 @@ function renderer(scale){
    }
   }
   ctx.putImageData(pixels,0,0,L-1,T-1,R-L+3,B-T+3)
+  if(frame)frame(target,L/scale-205,T/scale-302,(R+1)/scale-205,(B+1)/scale-302)
   target.drawImage(canvas,L,T,R-L+1,B-T+1,L/scale-205,T/scale-302,(R-L+1)/scale,(B-T+1)/scale)
  }
  return {begin,loft,cloth,ball,face,surface,end}

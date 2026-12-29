@@ -1,3 +1,4 @@
+import {previewFrame} from './framing.js'
 import {performancePose} from './balance.js'
 import {progressVoice} from '../audio/dialogue.js'
 import {talking,expression} from '../audio/dialogue.js'
@@ -77,7 +78,7 @@ export function actor(c,p,time,clock,throttle=false){
 }
 export function preview(job){
  const canvas=document.querySelector('#portrait'),c=canvas.getContext('2d')
- const cache={},me={job,hp:1,h:0,face:1,inTown:true,preview:true,combo:0}
+ const cache={},me={job,hp:1,h:0,face:1,inTown:true,preview:true,combo:0,frame:previewFrame()}
  let dressed=false
  wardrobe.then(()=>{dressed=true})
  let yaw=.92,goal=yaw,drag=null,cast=-1e4,last=0,moved=0
@@ -103,26 +104,24 @@ export function preview(job){
   last=now
   yaw+=(goal-yaw)*(1-Math.exp(-delta/43))
   if(!dressed){
-   c.clearRect(0,0,580,600);c.fillStyle='#ffdfa8';c.font='20px "Microsoft YaHei"';c.textAlign='center'
-   c.fillText('✦　正在装配衣甲　✦',254,310);return
+   c.clearRect(0,0,canvas.width,canvas.height);c.fillStyle='#ffdfa8';c.font='20px "Microsoft YaHei"';c.textAlign='center'
+   c.fillText('✦　正在装配衣甲　✦',279,332);return
   }
   canvas.dataset.ready='true'
   const id=job==='blade'&&me.combo===2?'stab':jobs[job].skills[0]
-  const t=(now-cast)*.046
-  me.cast=t<skills[id].end?{id,t}:null
+  const t=(now-cast-100)*.046
+  me.cast=t>=0&&t<skills[id].end?{id,t}:null
   const speaking=talking()===job
   const cue=speaking?performancePose(job,progressVoice()):0
   me.salute=(me.salute||0)+(cue-(me.salute||0))*(1-Math.exp(-delta/65))
   me.feeling=speaking?expression(job,undefined,job==='mage'||job==='tech'?.78:-.22):null
   const r=animate(me,now*.06,cache)
   r.yaw=yaw+.032*Math.sin(now*.0018)+.032*(me.feeling?.accent||0)+.17*me.salute
-  c.clearRect(0,0,580,600);c.save();c.translate(254,514)
-  c.fillStyle='#06102c77';c.beginPath();c.ellipse(0,5,111,18,0,0,Math.PI*2);c.fill()
-  const k=2.36-(me.cast?.15*Math.sin(Math.PI*t/skills[id].end):0)
-  c.scale(k,k)
+  c.clearRect(0,0,canvas.width,canvas.height);c.save()
+  me.frame.prepare(id,t,skills[id].end,r.yaw,delta)
   drawModel(c,r,me,false);c.restore()
   c.font='18px "Microsoft YaHei"';c.fillStyle='#ffdfa8';c.textAlign='center'
-  c.fillText('左右拖动旋转　·　轻点试招',258,589)
+  c.fillText('左右拖动旋转　·　轻点试招',283,645)
  }
  requestAnimationFrame(paint)
 }

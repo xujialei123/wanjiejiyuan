@@ -1,3 +1,4 @@
+import {acceptHero,clearSelection,loadHeroes,loaded,submittedName} from './ui/characters.js'
 import {say,silence} from './audio/dialogue.js'
 import {playFilm,stopFilm,filmOwner} from './ui/cinema.js'
 import {ask,retreat,cancelPrompt,reconnecting,connected} from './ui/prompt.js'
@@ -29,7 +30,7 @@ for(let i=0;i<56;i++){
  dot.style.cssText='top:'+Math.random()*110+'%;left:'+Math.random()*100+'%;animation-delay:-'+Math.random()*9+'s'
  $('#dust').append(dot)
 }
-let id,ws,state,job=Object.hasOwn(jobs,localStorage.job)?localStorage.job:'blade',shopping=false,join=false,solo=false,timer
+let id,ws,state,job='blade',waitingForNames=false,shopping=false,join=false,solo=false,timer
 const held=new Set()
 function release(){held.clear();pad.reset();if(state?.stage==='fight'&&ws.readyState===1)sync()}
 addEventListener('pause-input',release)
@@ -58,7 +59,6 @@ function connect(){
  endpoint.protocol=location.protocol==='https:'?'wss:':'ws:'
  ws=new WebSocket(endpoint)
  ws.onopen=()=>{
-  $('#net').className='online';$('#net').textContent='星港已连接'
   if(sessionStorage.seat){recovering=true;send('resume',{token:sessionStorage.seat})}
   else {connected();recovering=false}
  }
@@ -66,7 +66,7 @@ function connect(){
   silence()
   stopFilm()
   if(event.code===4002){
-   clearTimeout(retry);sessionStorage.removeItem('seat');recovering=false
+   clearTimeout(retry);sessionStorage.removeItem('seat');clearSelection();recovering=false
    cancelPrompt();connected();held.clear();pad.reset();closeBag()
    $('#net').className='';$('#net').textContent='已在其他设备登录'
    await ask('账号已在其他设备登录','本设备已下线。新设备可以继续操作角色。若不是你本人登录，请尽快联系管理员。','返回登录',false,true)
@@ -86,6 +86,14 @@ function connect(){
  }
  ws.onmessage=e=>{
   const msg=JSON.parse(e.data)
+  if(msg.type==='account'||msg.type==='local'){
+   // An expiring seat can still produce a reset after the account arrives.
+   // Keep the preferred slot even when resume fails.
+   job=loadHeroes(msg)
+   if(!state&&!recovering&&!msg.takeover&&(waitingForNames||$('#name')))select(join,job,$('#code')?.value||'')
+   waitingForNames=false
+   $('#net').className='online';$('#net').textContent='星港已连接'
+  }
   if(msg.type==='account'){
    filmOwner(msg.name)
    if(msg.takeover){recovering=true;takingOver=msg.replaced}
@@ -96,12 +104,15 @@ function connect(){
    btn.onclick=async()=>{
     try{
      if(!(await fetch('logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).ok)throw Error()
-     sessionStorage.removeItem('seat');localStorage.removeItem('explorer');location.replace('./')
+     sessionStorage.removeItem('seat');clearSelection();localStorage.removeItem('explorer');location.replace('./')
     }catch{notify('退出失败，请重新尝试')}
    }
    if(sessionStorage.claimCount!=null){notify('已绑定 '+sessionStorage.claimCount+' 个旧角色');sessionStorage.removeItem('claimCount')}
   }
-  if(msg.type==='identity'){local=prediction();id=msg.id;sessionStorage.seat=msg.token;if(msg.save)localStorage['save_'+msg.job]=msg.save}
+  if(msg.type==='identity'){
+   local=prediction();id=msg.id;sessionStorage.seat=msg.token
+   job=msg.job;acceptHero(msg)
+  }
   if(msg.type==='fieldNotice')notify(msg.text)
   if(msg.type==='walk')receiveWalker(msg)
   if(msg.type==='ore')events([{...msg,by:id,face:1,h:0}],id)
@@ -161,10 +172,14 @@ document.addEventListener('click',async event=>{
  if(btn==='titleVoice'||btn==='jobVoice'){say(btn==='titleVoice'?'start':job,true);return}
  if(btn==='audio'){toggle();if(muted)silence();soundIcon();return}
  tone('click')
- const name=$('#name')?.value??localStorage.explorer??''
+ const name=submittedName(job,$('#name')?.value||'')
  const code=$('#code')?.value.trim()||''
- if(btn==='go'||btn==='join'){join=btn==='join';select(join,job,name,'');say('start')}
- if(Object.hasOwn(jobs,btn)){job=btn;select(join,job,name,code);say(job)}
+ if(btn==='go'||btn==='join'){
+  join=btn==='join';say('start')
+  if(loaded())select(join,job,'')
+  else{waitingForNames=true;notify('正在同步角色…')}
+ }
+ if(Object.hasOwn(jobs,btn)){job=btn;select(join,job,code);say(job)}
  if(btn==='back'){silence();home()}
  if(btn.startsWith('path_')){send('route',{id:btn.slice(5)||null});return}
  if(btn==='gearBag'||btn==='pursuit')openBag(state.players.find(q=>q.id===id),send,state,btn==='pursuit')
@@ -174,7 +189,6 @@ document.addEventListener('click',async event=>{
   if(!target.isConnected||state)return
   shopping=btn==='prepare'
   if(btn==='enter'&&!/^\d{6}$/.test(code))return notify('请输入六位房间号')
-  localStorage.job=job;localStorage.explorer=name
   solo=btn==='practice';send(btn==='enter'?'join':'create',{job,name,code,save:localStorage['save_'+job],training:btn==='practice'})
  }
  if((btn==='start'||btn==='ready')&&state?.outdoor){

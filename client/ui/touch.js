@@ -23,9 +23,9 @@ export function controller(sync,command){
  const stick=$('#stick'),knob=$('#stick i'),pointers=new Map()
  const actions=[...root.querySelectorAll('[data-move]')]
  const nav=[...root.querySelectorAll('.switches button')]
- let current
+ let current,bounds
  function stickAt(e){
-  const r=stick.getBoundingClientRect(),rx=e.clientX-r.left-r.width/2,ry=e.clientY-r.top-r.height/2
+  const r=bounds??stick.getBoundingClientRect(),rx=e.clientX-r.left-r.width/2,ry=e.clientY-r.top-r.height/2
   const d=Math.hypot(rx,ry),q=Math.min(1,r.width*.36/Math.max(1,d))
   knob.style.transform='translate('+rx*q+'px,'+ry*q+'px)'
   const aim=[]
@@ -38,6 +38,7 @@ export function controller(sync,command){
  function down(e){
   const el=e.currentTarget
   if(el===stick&&[...pointers.values()].some(p=>p.el===stick))return
+  if(el===stick)bounds=stick.getBoundingClientRect()
   e.preventDefault();el.setPointerCapture(e.pointerId)
   const k=el.dataset.move
   pointers.set(e.pointerId,{el,keys:el===stick?stickAt(e):[k==='jump'?' ':k]})
@@ -74,11 +75,12 @@ export function controller(sync,command){
   else command('route',{id:branches(current.job)[i-1]||null})
  })
  const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
+ const label=actions.map(btn=>btn.querySelector('span')),reading=actions.map(btn=>btn.querySelector('b'))
  function update(s,id){
   const p=s.players.find(q=>q.id===id),g=s.game,job=jobs[p.job],spec=routes[p.route]
   current=p
   const slots=barSkills(p),boss=g.mobs.find(a=>a.kind==='gate')
-  $('.switches').hidden=!g.training
+  if($('.switches').hidden!==!g.training)$('.switches').hidden=!g.training
   nav.slice(0,3).forEach((el,i)=>{
    const kind=branches(p.job)[i-1]||null
    set(el,routes[kind]?.name||'基础');el.classList.toggle('chosen',kind===(p.route||null))
@@ -92,12 +94,12 @@ export function controller(sync,command){
   set($('.touchHelp'),!p.hp?'已倒下，等待队友':g.training?(spec?.tip.replaceAll('X',skills[spec.skill].name)||(p.job==='blade'?'挑星命中后跳跃，再接空中普攻':'冰环冻结后，灼界引爆')):'避开红色区域，击破守卫韧性')
   actions.forEach((btn,i)=>{
    const s=skills[slots[i]]
-   btn.hidden=i===3&&!s
+   if(i===3&&btn.hidden!==!s)btn.hidden=!s
    const cd=i===4?p.dodge:p.cd[i]||0
-   set(btn.querySelector('span'),i===0?'普攻':i===4?'闪避':i===5?'跳跃':s?.name||'')
-   set(btn.querySelector('b'),cd&&i!==0?(Math.ceil(cd/6)/10).toFixed(1):'')
+   set(label[i],i===0?'普攻':i===4?'闪避':i===5?'跳跃':s?.name||'')
+   set(reading[i],cd&&i!==0?(Math.ceil(cd/6)/10).toFixed(1):'')
    btn.classList.toggle('low',!!s&&s.cost>p.mp)
-   btn.setAttribute('aria-label',btn.querySelector('span').textContent)
+   if(btn.getAttribute('aria-label')!==label[i].textContent)btn.setAttribute('aria-label',label[i].textContent)
   })
  }
  return {keys:()=>[...pointers.values()].flatMap(p=>p.keys),reset,update}

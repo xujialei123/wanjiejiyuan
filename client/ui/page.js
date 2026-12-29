@@ -10,7 +10,7 @@ export function scene(id,html=''){
 }
 export function home(){
  scene('home','<div class="hero"><div class="emblem">'+star+'</div><h1>万界纪元</h1><div class="rule">EPOCH OF REALMS</div>'+
- button('go','开始冒险','primary')+button('join','加入队伍')+'</div><div class="footer">序章　/　星河边境　　 ·　　 ALPHA  0.2</div>')
+ button('go','开始冒险','primary')+button('join','加入队伍')+'</div><div class="footer">序章　/　星河边境　　 ·　　 ALPHA  0.2.1</div>')
 }
 export function select(join,job,name,code){
  const picks=Object.entries(jobs).map(([k,j])=>button(k,'<strong>'+j.name+'</strong><small>'+j.style+'</small>',job===k?'chosen':'')).join('')

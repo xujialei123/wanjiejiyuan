@@ -2,8 +2,24 @@ import {art,actor} from './animation/actors.js'
 import {text,bar,hud} from './ui/hud.js'
 import {paintFx,tremor} from './vfx.js'
 import {rules,monsters} from '/config/game.js'
-const c=document.querySelector('#field').getContext('2d')
-let camera=0,last=0
+const c=document.querySelector('#field').getContext('2d',{alpha:false})
+const portrait=matchMedia('(orientation:portrait)')
+let camera=0,last=0,focus=null,quality=0,sample=0,slow=0,fast=0
+// Downscale only after sustained missed frames. The logical viewport, HUD
+// coordinates and combat simulation are independent of backing resolution.
+function adapt(elapsed){
+ if(elapsed>250){sample=slow=fast=0;return}
+ if(elapsed>26)slow++
+ if(++sample<48)return
+ fast=slow<3?fast+1:0
+ const next=slow>=12?Math.min(2,quality+1):fast>=6?Math.max(0,quality-1):quality
+ sample=slow=0
+ if(next===quality)return
+ quality=next;fast=0
+ const scale=[1,.8,.65][quality]
+ c.canvas.width=1280*scale;c.canvas.height=720*scale
+ c.setTransform(scale,0,0,scale,0,0)
+}
 function floor(){
  const grad=c.createLinearGradient(0,350,0,622)
  grad.addColorStop(0,'#b1cefb2e');grad.addColorStop(.24,'#52699824');grad.addColorStop(1,'#0c1a4291')
@@ -15,10 +31,15 @@ function floor(){
 export function render(s,id,time){
  const p=s.players.find(q=>q.id===id),g=s.game
  const target=Math.max(0,Math.min(rules.width-1280,p.x-593))
- camera=time-last>250?target:camera+(target-camera)*.13;last=time
- if(document.body.classList.contains('touch')){
+ const elapsed=time-last
+ adapt(elapsed)
+ camera=elapsed>250?target:camera+(target-camera)*(1-.87**(elapsed*.06));last=time
+ if(portrait.matches&&document.body.classList.contains('touch')){
   const center=Math.min(908,Math.max(372,p.x-camera+p.face*120))
-  c.canvas.style.setProperty('--focus',center/1280*100+'%')
+  if(focus!==Math.round(center)){
+   focus=Math.round(center)
+   c.canvas.style.setProperty('--focus',focus/1280*100+'%')
+  }
  }
  c.fillStyle='#112447';c.fillRect(0,0,1280,720)
  if(art.vista.naturalWidth)c.drawImage(art.vista,-camera*.14,-90,1360,765)
@@ -35,7 +56,7 @@ export function render(s,id,time){
  }
  const labels=[]
  for(const a of [...s.players,...g.mobs].sort((a,b)=>a.z-b.z)){
-  if(!a.job&&!a.hp)continue
+  if(!a.job&&!a.hp||a.x-camera < -310||a.x-camera>1590)continue
   const x=a.x,y=480+a.z,mine=a.id===id
   c.save();c.translate(x,y)
   c.fillStyle='#06102688';c.beginPath();c.ellipse(0,0,a.kind==='gate'?98:54,13,0,0,7);c.fill()
@@ -43,7 +64,7 @@ export function render(s,id,time){
   c.translate(0,-a.h)
   if(!mine&&Math.abs(a.x-p.x)<64&&Math.abs(a.z-p.z)<39&&a.z>=p.z)c.globalAlpha=.6
   if(a.flash>3)c.filter='brightness(2.1)'
-  actor(c,a,time,g.tick);c.filter='none'
+  actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3))
   if(a.kind!=='gate')labels.push({a,mine,x,y:y-a.h-(a.job?191:a.kind==='wing'?141:178)})
   c.restore()
  }

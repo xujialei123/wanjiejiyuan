@@ -1,7 +1,10 @@
 #pad,[hidden]{display:none!important}
 .touch{--left:max(12px,env(safe-area-inset-left));--right:max(12px,env(safe-area-inset-right));--bottom:max(10px,env(safe-area-inset-bottom));--top:max(8px,env(safe-area-inset-top));-webkit-tap-highlight-color:transparent;-webkit-user-select:none;overscroll-behavior:none}
-.touch input{font-size:20px;-webkit-user-select:text}
+.touch input{font-size:max(20px,calc(16px / var(--scale)));-webkit-user-select:text}
 .touch button{touch-action:manipulation}
+.touch #page{touch-action:pan-y pinch-zoom}
+.touch [data-scene=fight] #page{touch-action:none}
+.touch #stick i{will-change:transform}
 .touch [data-scene=fight]~#pad{display:block!important;position:fixed;inset:0;pointer-events:none;color:#fff4da;touch-action:none;-webkit-touch-callout:none;--unit:clamp(43px,min(7.5vw,14.2dvh),70px);font:13px -apple-system,"Microsoft YaHei",sans-serif}
 .touch [data-scene=fight]{width:100%;height:100%;top:0;left:0;transform:none;touch-action:none}
 .touch [data-scene=fight] #sky,.touch [data-scene=fight] #dust{display:none}
@@ -56,7 +59,7 @@
  .touch #tools button{width:39px;height:39px;font-size:21px}
  .touch #net{font-size:11px;bottom:var(--bottom);right:12px}
  .touch #notice{width:max-content;max-width:90%;font-size:14px;top:55px}
- .touch [data-scene=home] #sky{background:linear-gradient(0deg,#020a20 3%,#06142dd9 26%,#09183514 76%),url(../art/cover.png) 82% center/cover}
+ .touch [data-scene=home] #sky{background:linear-gradient(0deg,#020a20 3%,#06142dd9 26%,#09183514 76%),url(../media/cover.webp?v=021) 82% center/cover}
  .touch .hero{width:100%;left:0;top:auto;bottom:calc(var(--bottom) + 58px)}
  .touch .emblem{height:54px}
  .touch .emblem img{width:52px}

@@ -28,24 +28,23 @@ export function resetActors(){tracks.clear()}
 export const art={}
 for(const id of ['vista','blade','mage','enemies','bridge']){
  const img=new Image()
- img.src='client/art/'+id+'.png'
+ img.decoding='async'
+ img.fetchPriority=id==='bridge'||id==='enemies'?'low':'auto'
+ img.src='client/media/'+id+'.webp?v=021'
  art[id]=img
 }
 // Source rect, pivot x from sheet origin, foot baseline.
-const playerFrames={
- blade:[[10,0,470,490,262,459],[515,0,470,490,780,446],[1040,0,480,455,1280,405],
- [8,512,465,510,260,996],[485,520,538,502,732,965],[1030,510,490,514,1260,991]],
- mage:[[10,0,470,490,248,450],[525,0,462,475,782,421],[1032,0,490,408,1285,365],
- [5,520,468,500,240,987],[485,515,539,507,731,982],[1030,440,488,584,1292,986]]
-}
+const portraits={blade:[10,0,470,490,262,459],mage:[10,0,470,490,248,450]}
 const creatures={
  wing:[0,0,596,578,255,484,.226],shell:[623,0,620,560,920,525,.297],
  prism:[0,600,470,640,272,1190,.222],gate:[471,590,783,664,963,1204,.415]
 }
 function sprite(c,img,[x,y,w,h,px,py],s){
- if(img.naturalWidth)c.drawImage(img,x,y,w,h,(x-px)*s,(y-py)*s,w*s,h*s)
+ if(!img.naturalWidth)return
+ const ratio=img===art.enemies?img.naturalWidth/1254:1
+ c.drawImage(img,x*ratio,y*ratio,w*ratio,h*ratio,(x-px)*s,(y-py)*s,w*s,h*s)
 }
-export function actor(c,p,time,clock){
+export function actor(c,p,time,clock,throttle=false){
  const wave=Math.sin(time*.005+p.x*.03)
  c.save()
  if(p.job){
@@ -60,7 +59,13 @@ export function actor(c,p,time,clock){
   c.scale(p.face,1)
   trail(c,p,rig)
   if(!p.hp)c.globalAlpha*=.65
-  c.drawImage(assemble(cache,p,rig,clock),-205,-302)
+  // Reuse the most recent costume between remote animation samples.
+  // Position, facing and trails still update on every paint.
+  if(!throttle||!cache.layer||time-cache.drawn>=31||p.dash||cache.action!==p.cast?.id){
+   assemble(cache,p,rig,clock)
+   cache.drawn=time;cache.action=p.cast?.id
+  }
+  c.drawImage(cache.layer.canvas,-205,-302)
  }else{
   c.scale(-p.face,1)
   const rect=creatures[p.kind]
@@ -80,5 +85,5 @@ export function actor(c,p,time,clock){
 export async function preview(id){
  await art[id].decode()
  const c=document.querySelector('#portrait')?.getContext('2d')
- if(c){c.clearRect(0,0,580,600);c.save();c.translate(290,520);sprite(c,art[id],playerFrames[id][0],1.13);c.restore()}
+ if(c){c.clearRect(0,0,580,600);c.save();c.translate(290,520);sprite(c,art[id],portraits[id],1.13);c.restore()}
 }

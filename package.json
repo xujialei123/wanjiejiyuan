@@ -1,7 +1,7 @@
 {
   "name": "wanjie-era",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -11,6 +11,7 @@
     "build": "node tools/build.js",
     "test": "node --test tests/*.test.js",
     "smoke": "node tests/browser.js",
+    "latency": "node tests/latency.js --delay",
     "mobile": "node tests/mobile.js"
   },
   "dependencies": {

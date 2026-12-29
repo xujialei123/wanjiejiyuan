@@ -1,0 +1,15 @@
+// Runtime texture packing. Preserve all original PNG sheets in client/art.
+import {spawnSync} from 'node:child_process'
+import {mkdirSync} from 'node:fs'
+mkdirSync('client/media',{recursive:true})
+const packs={
+ blade:['crop=496:496:0:0',88],mage:['crop=496:496:0:0',88],
+ bridge:['scale=1540:254:flags=lanczos',80],enemies:['scale=752:752:flags=lanczos',89],
+ cover:['scale=1472:-2:flags=lanczos',82],vista:['scale=1360:-2:flags=lanczos',80]
+}
+for(const [id,[filter,q]] of Object.entries(packs)){
+ const r=spawnSync(process.env.FFMPEG||'ffmpeg',['-v','error','-y','-i','client/art/'+id+'.png','-vf',filter,
+  '-frames:v','1','-c:v','libwebp','-quality',String(q),'-compression_level','5','client/media/'+id+'.webp'],
+ {windowsHide:true,stdio:'inherit'})
+ if(r.status!==0)throw r.error||Error(id+' failed')
+}

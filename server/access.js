@@ -28,7 +28,7 @@ export function admit(req,res){
  })
 }
 export const login=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>万界纪元 · 私测</title>
-<style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:radial-gradient(ellipse at top,#193f60,#050e20);color:#fff3dc;font:16px sans-serif}form{width:min(82vw,370px);text-align:center}h1{font:700 56px KaiTi,serif;color:#ffdf9c;margin:18px 0}small{color:#ffda8b;letter-spacing:5px}input,button{box-sizing:border-box;width:100%;padding:14px;font:inherit;border:1px solid #d6bc8b;margin-top:16px;background:#091831;color:white}button{background:#ffdf9c;color:#152642;cursor:pointer}p{color:#ceddf7}</style>
+<style>html,body,button,input{touch-action:manipulation}body{margin:0;display:grid;place-items:center;min-height:100dvh;background:radial-gradient(ellipse at top,#193f60,#050e20);color:#fff3dc;font:16px sans-serif}form{width:min(82vw,370px);text-align:center}h1{font:700 56px KaiTi,serif;color:#ffdf9c;margin:18px 0}small{color:#ffda8b;letter-spacing:5px}input,button{box-sizing:border-box;width:100%;padding:14px;font:inherit;border:1px solid #d6bc8b;margin-top:16px;background:#091831;color:white}button{background:#ffdf9c;color:#152642;cursor:pointer}p{color:#ceddf7}</style>
 <form><small>✦　星河边境　✦</small><h1>万界纪元</h1><p>请输入私测邀请码</p><input type="password" aria-label="邀请码" placeholder="邀请码" autocomplete="off" required><button>进入星港</button></form>
 <script>
 const input=document.querySelector('input'),p=document.querySelector('p')

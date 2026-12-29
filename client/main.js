@@ -1,3 +1,5 @@
+import {guardGestures} from './ui/gestures.js'
+import {prediction} from './animation/prediction.js'
 import {controller,touch} from './ui/touch.js'
 import {branches} from '/config/game.js'
 import {home,select,lobby,scene} from './ui/page.js'
@@ -6,6 +8,8 @@ import {receive,frameState,resetPlayback} from './animation/playback.js'
 import {resetActors} from './animation/actors.js'
 import {events,clearFx} from './vfx.js'
 import {muted,unlock,tone,toggle} from './audio/sound.js'
+guardGestures()
+let local=prediction(),lastPad=0,uiDirty=false
 const $=s=>document.querySelector(s)
 function resize(){document.documentElement.style.setProperty('--scale',Math.min(innerWidth/1280,innerHeight/720))}
 resize();addEventListener('resize',resize)
@@ -47,16 +51,22 @@ function connect(){
  }
  ws.onmessage=e=>{
   const msg=JSON.parse(e.data)
-  if(msg.type==='identity'){id=msg.id;sessionStorage.seat=msg.token;if(msg.save)localStorage['save_'+msg.job]=msg.save}
+  if(msg.type==='identity'){local=prediction();id=msg.id;sessionStorage.seat=msg.token;if(msg.save)localStorage['save_'+msg.job]=msg.save}
   if(msg.type==='error'){solo=false;notify(msg.text)}
   if(msg.type==='reset'){sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
   if(msg.type!=='state')return
   const enter=state?.stage!==msg.stage
+  const restart=!enter&&msg.stage==='fight'&&msg.game.tick<state.game.tick
   state=msg
   if(msg.stage==='fight'){
-   if(enter){scene('fight');clearFx();resetPlayback();resetActors();held.clear()}
-   pad.update(msg,id)
-   receive(msg,performance.now());events(msg.game.events,id)
+   if(enter||restart){
+    scene('fight');clearFx();resetPlayback();resetActors();held.clear();pad.reset();lastPad=0
+    local=prediction()
+   }
+   const now=performance.now()
+   local.receive(msg.players.find(q=>q.id===id),msg.game.tick,now)
+   uiDirty=true
+   receive(msg,now);events(msg.game.events,id)
   }else{
    held.clear();pad.reset()
    if(solo){solo=false;send('start')}
@@ -88,10 +98,13 @@ document.addEventListener('click',event=>{
  }
  if(['ready','start','leave','equip'].includes(btn))send(btn)
 })
-const sync=()=>send('keys',{keys:[...new Set([...held,...pad.keys()])]})
+function sync(){
+ const keys=[...new Set([...held,...pad.keys()])]
+ send('keys',{keys,seq:local.input(keys,performance.now())})
+}
 const map={KeyA:'a',KeyW:'w',KeyD:'d',KeyS:'s',Space:' ',KeyJ:'j',KeyK:'k',KeyL:'l',KeyX:'x',ShiftLeft:'shift',ShiftRight:'shift'}
 function key(e){
- if(state?.stage!=='fight'||e.repeat)return
+ if(state?.stage!=='fight'||e.repeat||ws.readyState!==1)return
  if(e.code==='Escape'&&e.type==='keydown'){
   leaveFight()
   return
@@ -112,5 +125,17 @@ function key(e){
 addEventListener('keydown',key);addEventListener('keyup',key)
 addEventListener('blur',release)
 setInterval(()=>{if((held.size||pad.keys().length)&&state?.stage==='fight'&&ws.readyState===1)sync()},400)
-function frame(t){if(state?.stage==='fight')render(frameState(t),id,t);requestAnimationFrame(frame)}
+let lastDraw=0
+function frame(t){
+ requestAnimationFrame(frame)
+ if(state?.stage!=='fight'||document.hidden||t-lastDraw<10)return
+ lastDraw=t
+ const now=performance.now()
+ if(touch&&uiDirty&&(!lastPad||now-lastPad>=49)){
+  pad.update(state,id);lastPad=now;uiDirty=false
+ }
+ const view=frameState(now)
+ const players=view.players.map(p=>p.id===id?local.paint(state.players.find(q=>q.id===id),now):p)
+ render({...view,players},id,now)
+}
 requestAnimationFrame(frame)

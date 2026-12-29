@@ -13,7 +13,7 @@ export function partyService(log,folder){
  const send=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data))}
  function broadcast(r){
   const payload=JSON.stringify({type:'state',code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
-  for(const s of r.seats.values())if(s.p.online&&s.ws.readyState===1&&s.ws.bufferedAmount<150000)s.ws.send(payload)
+  for(const s of r.seats.values())if(s.p.online&&s.ws.readyState===1&&(s.ws.bufferedAmount<18000||r.stage!=='fight'))s.ws.send(payload)
  }
  function leave(s){
   const {r,p}=s
@@ -26,9 +26,14 @@ export function partyService(log,folder){
  }
  function bind(s,ws){
   if(s.ws&&s.ws!==ws){s.ws.seat=null;s.ws.close()}
-  s.ws=ws;ws.seat=s;s.p.online=true;s.taps=new Set();s.r.inputs.set(s.p.id,[])
+  s.ws=ws;ws.seat=s;s.p.online=true;s.taps=new Set();s.seq=0;s.p.ack=0;s.p.ackTick=0;s.r.inputs.set(s.p.id,[])
   send(ws,{type:'identity',id:s.p.id,token:s.token,job:s.p.job,save:s.r.training?null:s.key})
   broadcast(s.r)
+ }
+ function resetInput(r,p){
+  const s=r.seats.get(p.id)
+  s.taps.clear();r.inputs.set(p.id,[])
+  s.seq=p.ack=p.ackTick=0
  }
  function message(ws,m){
   const error=text=>send(ws,{type:'error',text})
@@ -65,6 +70,7 @@ export function partyService(log,folder){
    if(r.stage==='fight'&&Array.isArray(m.keys)){
     const keys=m.keys.slice(0,9).filter(k=>['w','a','s','d',' ','shift','j','k','l','x'].includes(k))
     for(const k of keys)if(!r.inputs.get(p.id).includes(k))s.taps.add(k)
+    if(Number.isSafeInteger(m.seq)&&m.seq>0)s.seq=m.seq
     r.inputs.set(p.id,keys)
     s.last=Date.now()
    }
@@ -73,19 +79,19 @@ export function partyService(log,folder){
   if(m.type==='route'&&(r.training||r.stage!=='fight'&&p.cleared)){
    if(m.id!==null&&(typeof m.id!=='string'||!Object.hasOwn(routes,m.id)||routes[m.id].job!==p.job))return error('这条路线不属于当前职业')
    p.route=m.id;p.ready=false
-   if(r.training){r.inputs.set(p.id,[]);r.game=new Dungeon(r.players,true)}
+   if(r.training){resetInput(r,p);r.game=new Dungeon(r.players,true)}
    else persist(s)
    return broadcast(r)
   }
   if(m.type==='resetPractice'&&r.training){
-   r.inputs.set(p.id,[]);r.game=new Dungeon(r.players,true);return broadcast(r)
+   resetInput(r,p);r.game=new Dungeon(r.players,true);return broadcast(r)
   }
   if(r.stage==='fight')return
   if(m.type==='equip'&&p.reward){p.gear=p.reward;p.reward=null;persist(s)}
   else if(m.type==='ready'&&p.id!==r.host)p.ready=!p.ready
   else if(m.type==='start'&&p.id===r.host){
    if(r.players.some(q=>!q.online||q.id!==r.host&&!q.ready))return error('请等待队员就绪')
-   for(const q of r.players){q.ready=false;r.inputs.set(q.id,[])}
+   for(const q of r.players){q.ready=false;resetInput(r,q)}
    r.game=new Dungeon(r.players,r.training);r.stage='fight';log('start',r.code,r.players.length)
   }else return error('当前无法执行此操作')
   broadcast(r)
@@ -108,6 +114,9 @@ export function partyService(log,folder){
    const frame=new Map(r.inputs)
    for(const s of r.seats.values())if(s.taps.size){
     frame.set(s.p.id,[...frame.get(s.p.id),...s.taps]);s.taps.clear()
+   }
+   for(const s of r.seats.values())if(s.seq!==s.p.ack){
+    s.p.ack=s.seq;s.p.ackTick=r.game.tick+1
    }
    r.game.step(frame)
    if(r.game.result){

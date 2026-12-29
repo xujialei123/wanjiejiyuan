@@ -1,11 +1,13 @@
+import {receiveWalker,setEmitter} from './ui/harbor.js'
+import {acceptBag,openBag,closeBag,bagError} from './ui/armory.js'
 import {guardGestures} from './ui/gestures.js'
 import {prediction} from './animation/prediction.js'
 import {controller,touch} from './ui/touch.js'
-import {branches} from '/config/game.js'
+import {jobs,branches} from '/config/game.js'
 import {home,select,lobby,scene} from './ui/page.js'
 import {render} from './world.js'
 import {receive,frameState,resetPlayback} from './animation/playback.js'
-import {resetActors} from './animation/actors.js'
+import {resetActors,loadArt} from './animation/actors.js'
 import {events,clearFx} from './vfx.js'
 import {muted,unlock,tone,toggle} from './audio/sound.js'
 guardGestures()
@@ -18,7 +20,7 @@ for(let i=0;i<56;i++){
  dot.style.cssText='top:'+Math.random()*110+'%;left:'+Math.random()*100+'%;animation-delay:-'+Math.random()*9+'s'
  $('#dust').append(dot)
 }
-let id,ws,state,job=localStorage.job==='mage'?'mage':'blade',join=false,solo=false,timer
+let id,ws,state,job=Object.hasOwn(jobs,localStorage.job)?localStorage.job:'blade',shopping=false,join=false,solo=false,timer
 const held=new Set()
 function release(){held.clear();pad.reset();if(state?.stage==='fight'&&ws.readyState===1)sync()}
 function leaveFight(){
@@ -34,6 +36,7 @@ function send(type,data={}){
  if(ws.readyState===1)ws.send(JSON.stringify({type,...data}))
  else notify('服务器断开，正在重新连接')
 }
+setEmitter(send)
 function connect(){
  const endpoint=new URL('room',location.href)
  endpoint.protocol=location.protocol==='https:'?'wss:':'ws:'
@@ -52,15 +55,21 @@ function connect(){
  ws.onmessage=e=>{
   const msg=JSON.parse(e.data)
   if(msg.type==='identity'){local=prediction();id=msg.id;sessionStorage.seat=msg.token;if(msg.save)localStorage['save_'+msg.job]=msg.save}
-  if(msg.type==='error'){solo=false;notify(msg.text)}
-  if(msg.type==='reset'){sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
+  if(msg.type==='walk')receiveWalker(msg)
+  if(msg.type==='drop')events([{...msg,type:'loot',by:id,face:1,h:0}],id)
+  if(msg.type==='bag')acceptBag(msg.bag)
+  if(msg.type==='error'){solo=shopping=false;if(!bagError(msg.text))notify(msg.text)}
+  if(msg.type==='reset'){closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
   if(msg.type!=='state')return
+  if(msg.stage==='lobby'||msg.map===1)loadArt('harbor')
+  if(msg.map===1)loadArt('inferno')
+  if(msg.players.some(p=>!['blade','mage'].includes(p.job)))loadArt('heroes')
   const enter=state?.stage!==msg.stage
   const restart=!enter&&msg.stage==='fight'&&msg.game.tick<state.game.tick
   state=msg
   if(msg.stage==='fight'){
    if(enter||restart){
-    scene('fight');clearFx();resetPlayback();resetActors();held.clear();pad.reset();lastPad=0
+    closeBag();scene('fight');clearFx();resetPlayback();resetActors();held.clear();pad.reset();lastPad=0
     local=prediction()
    }
    const now=performance.now()
@@ -70,7 +79,7 @@ function connect(){
   }else{
    held.clear();pad.reset()
    if(solo){solo=false;send('start')}
-   else lobby(msg,id)
+   else {lobby(msg,id);if(shopping){shopping=false;openBag(msg.players.find(q=>q.id===id),send)}}
   }
  }
 }
@@ -88,15 +97,18 @@ document.addEventListener('click',event=>{
  const code=$('#code')?.value.trim()||''
  if(btn==='full'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>notify('请用浏览器的全屏功能'));return}
  if(btn==='go'||btn==='join'){join=btn==='join';select(join,job,name,'')}
- if(btn==='blade'||btn==='mage'){job=btn;select(join,job,name,code)}
+ if(Object.hasOwn(jobs,btn)){job=btn;select(join,job,name,code)}
  if(btn==='back')home()
  if(btn.startsWith('path_')){send('route',{id:btn.slice(5)||null});return}
- if(['create','enter','solo','practice'].includes(btn)){
+ if(btn==='map0'||btn==='map1')send('map',{map:+btn.at(-1)})
+ if(btn==='gearBag')openBag(state.players.find(q=>q.id===id),send)
+ if(['create','enter','solo','practice','prepare'].includes(btn)){
+  shopping=btn==='prepare'
   if(btn==='enter'&&!/^\d{6}$/.test(code))return notify('请输入六位房间号')
   localStorage.job=job;localStorage.explorer=name
   solo=btn==='solo'||btn==='practice';send(btn==='enter'?'join':'create',{job,name,code,save:localStorage['save_'+job],training:btn==='practice'})
  }
- if(['ready','start','leave','equip'].includes(btn))send(btn)
+ if(['ready','start','leave','equip','town'].includes(btn))send(btn)
 })
 function sync(){
  const keys=[...new Set([...held,...pad.keys()])]

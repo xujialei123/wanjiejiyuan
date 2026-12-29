@@ -1,0 +1,45 @@
+import {jobs} from './game.js'
+export function rating(job,g){
+ const hp=jobs[job].hp+(g?.life||0)
+ if(!g)return 700+hp
+ return Math.round(700+hp+g.atk*13+(g.haste||0)*9+(g.poise||0)*4+(g.star||0)*5+(g.classMod?90:0)+(g.sets||[]).reduce((s,n)=>s+Math.min(3,Math.floor(n/2))*55,0))
+}
+export const slots=['武器','头盔','上衣','下装','肩甲','手套','鞋子','项链','戒指Ⅰ','戒指Ⅱ','特殊Ⅰ','特殊Ⅱ']
+export const qualities=['普通','优秀','稀有','精良','史诗','传说','神话','远古']
+export const colors=['#d0d6df','#81f9bb','#78cfff','#bf98fa','#ffa775','#ffd361','#ff8294','#8dfff5']
+export const weapons={blade:'星刃',mage:'法杖',soul:'契环',tech:'铳炮',shade:'钩刃',saint:'圣锤'}
+export const classMods={blade:'剑气扩展纵深并追斩',mage:'火术引燃并延时爆裂',soul:'灵兽协击追加一击',tech:'炮火追加贯穿脉冲',shade:'引爆印记可连锁',saint:'治疗溢出转化为盾'}
+export const sets=[
+ {name:'破晓',theme:'强袭',two:'技能伤害 +10%',four:'每次主动攻击命中追加一道余波',six:'对破韧目标伤害再增 30%'},
+ {name:'流光',theme:'连携',two:'基础冷却缩短 12%',four:'主动技能消耗降低 20%',six:'职业特性生效，普攻额外回复 6'},
+ {name:'磐星',theme:'守御',two:'生命 +55',four:'受击减伤 18%',six:'每次主动技能命中获得 8 点护盾'}
+]
+export const affixes=['强攻','坚毅','迅捷','破甲','凝星']
+export const gems=['赤曜 · 攻击','苍玉 · 生命','紫晶 · 破韧']
+export const enchants=['锋锐 · 攻击','守护 · 生命','灵巧 · 冷却']
+export const weights={common:[41,29,15,8,4,2,1,0],elite:[10,23,26,20,12,6,2,1],boss:[0,7,23,25,23,14,6,2]}
+export function value(item){
+ const level=item.level||0,k=item.roll||0
+ return {atk:item.atk+level+(item.affix===0?k:0)+(item.gem===0?3:0)+(item.enchant===0?2:0),
+ life:item.life+level*3+(item.affix===1?k*6:0)+(item.gem===1?20:0)+(item.enchant===1?14:0),
+ haste:(item.affix===2?k:0)+(item.enchant===2?3:0),poise:(item.affix===3?k*2:0)+(item.gem===2?8:0),star:item.affix===4?k:0}
+}
+export function equipped(bag){
+ return bag.worn.map(id=>bag.items.find(x=>x.uid===id))
+}
+export function totals(bag){
+ const out={atk:0,life:0,poise:0,haste:0,star:0,sets:[0,0,0],classMod:false,quality:-1}
+ for(const x of equipped(bag)){
+  if(!x)continue
+  for(const [key,n] of Object.entries(value(x)))out[key]+=n
+  if(x.set>=0)out.sets[x.set]++
+  if(x.slot===0){out.classMod=true;out.quality=x.tier}
+ }
+ if(out.sets[1]>=2)out.haste+=12
+ if(out.sets[1]>=6)out.classMod=true
+ if(out.sets[2]>=2)out.life+=55
+ out.haste=Math.min(38,out.haste)
+ return out
+}
+export const costs={enhance:3,enchant:3,gem:4,roll:2,reforge:5}
+export const capacity=84

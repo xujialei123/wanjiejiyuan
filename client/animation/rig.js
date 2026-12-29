@@ -1,3 +1,4 @@
+import {skills} from '../../config/game.js'
 import {clips,sample,guard,focus} from './clips.js'
 const {cos,sin,PI,hypot,atan2,min,max,sqrt}=Math
 export const rad=PI/180
@@ -18,16 +19,17 @@ function stride(phase){
 export function clipName(p){
  if(!p.hp)return 'fall'
  if(p.stun)return 'hurt'
- if(p.dash||p.dodge>34&&!p.cast)return p.job==='blade'?'dash':'blink'
+ if(p.dash||p.dodge>34&&!p.cast)return ['blade','shade','tech','saint'].includes(p.job)?'dash':'blink'
  if(p.cast){
   if(p.cast.id==='stab')return 'thrust'
   if(p.cast.id==='slash')return p.cast.air?'aerial':['cut','reverse','thrust'][p.combo]
-  return p.cast.id
+  return skills[p.cast.id]?.clip||p.cast.id
  }
  return p.h?'jump':p.walk?'run':'idle'
 }
 export function pose(p,clock){
- const mage=p.job==='mage',idle=mage?focus:guard
+ const mage=p.job==='mage'||p.job==='soul',idle=p.job==='tech'?[0,6,9,25,24,7,48,20,9,3]:
+  p.job==='shade'?[0,12,23,-25,40,141,42,19,13,-4]:p.job==='saint'?[0,5,4,8,41,-48,42,16,6,-3]:mage?focus:guard
  const phase=(p.travel||0)/148,cycle=phase*PI*2,run=sin(cycle),breathe=sin(clock*.052)
  let v=[...idle],clip=clipName(p),time=0
  if(clips[clip]){
@@ -44,6 +46,10 @@ export function pose(p,clock){
   v[1]+=breathe*1.8;v[2]+=breathe*1.5;v[3]+=breathe*2;v[5]+=sin(clock*.052-.65)*4
   if(p.land){v[1]+=p.land*1.6;v[2]+=p.land*1.3}
  }
+ if(p.job==='tech'&&(clip==='run'||clip==='jump')){v[3]=16;v[4]=27;v[5]=12+run*5;v[6]=47;v[7]=30}
+ if(p.block&&!p.cast){v[1]+=9;v[2]+=12;v[6]=52;v[7]=4}
+ if(p.job==='shade'&&clip==='run')v[2]+=15
+ if(p.job==='saint'&&clip==='run')v[5]=155+14*run
  let feet=[[-21-v[8],-10,0],[22+v[8],-10,0]]
  if(clip==='run')feet=[stride(phase),stride(phase+.5)]
  if(p.cast&&!p.h&&p.hp){
@@ -65,16 +71,16 @@ export function pose(p,clock){
 }
 export function skeleton(p,raw){
  const {v,feet}=raw,[x,dy,lean,wx,wy,angle,ox,oy,,turn]=v
- const mage=p.job==='mage',pitch=lean*rad
+ const mage=p.job==='mage'||p.job==='soul',pitch=lean*rad
  const hip=[x,-87+dy-(mage?3:0)],neck=add(hip,49*sin(pitch),-49*cos(pitch))
  const shoulder=add(neck,-6+turn,8),far=add(neck,7-turn*.4,7)
  const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?42:40,40,-1)
  const arm=solve(shoulder,add(shoulder,wx,wy),27,29,1)
  const both=!mage&&p.route!=='twin'&&(['crush','plunge'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
  const other=solve(far,both?add(arm[2],-12*cos(angle*rad),-12*sin(angle*rad)):add(far,ox,oy),26,28,1)
- const a=angle*rad,length=mage?61:p.route==='heavy'?112.52:p.route==='twin'?71.78:97
+ const a=angle*rad,length=p.job==='tech'?108:p.job==='shade'?57:p.job==='saint'?79:mage?61:p.route==='heavy'?112.52:p.route==='twin'?71.78:97
  const tip=add(arm[2],cos(a)*length,sin(a)*length)
- return {...raw,hip,neck,arm,other,front:leg(feet[0],-1),back:leg(feet[1],1),a,tip,pitch,mage}
+ return {...raw,job:p.job,hip,neck,arm,other,front:leg(feet[0],-1),back:leg(feet[1],1),a,tip,pitch,mage}
 }
 // Blend only transitions. Active frames stay on the simulation clock.
 export function animate(p,clock,cache){

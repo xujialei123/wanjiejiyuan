@@ -16,8 +16,8 @@ export function profiles(folder){
    }
    return {key:randomUUID(),data:{job,cleared:false,route:null,gear:null,pity:0}}
   },
-  save(key,p){
-   const {job,cleared,route,gear,pity}=p,data={job,cleared,route,gear,pity}
+  save(key,p,bag){
+   const {job,cleared,route,gear,pity}=p,data={job,cleared,route,gear,pity,...(bag?{bag}:{})}
    if(!folder){memory.set(key,data);return}
    const file=join(folder,key+'.json')
    writeFileSync(file+'.tmp',JSON.stringify(data))

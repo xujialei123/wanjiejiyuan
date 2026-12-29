@@ -1,4 +1,4 @@
-import {jobs,skills,monsters,routes,barSkills} from '/config/game.js'
+import {stages,branches,finisher,jobs,skills,monsters,routes,barSkills} from '/config/game.js'
 export function text(c,s,x,y,n=16,color='#fff',align='center',family='Microsoft YaHei'){
  c.save();c.fillStyle=color;c.textAlign=align;c.font='bold '+n+'px '+family
  c.shadowColor='#03081f';c.shadowBlur=5;c.shadowOffsetY=2;c.fillText(s,x,y);c.restore()
@@ -11,9 +11,9 @@ export function bar(c,x,y,width,h,fraction,color){
 }
 export function hud(c,s,p){
  if(document.body.classList.contains('touch')){
-  if(p.cast?.id==='crush'&&p.cast.t===11){
-   text(c,'蓄力 '+Math.round(100*p.cast.charge/45)+'%',640,215,32,gold)
-   bar(c,530,233,220,10,p.cast.charge/45,'#ffb84c')
+  if(p.cast&&skills[p.cast.id].charge&&p.cast.t===11){
+   text(c,'蓄力 '+Math.round(100*p.cast.charge/skills[p.cast.id].charge)+'%',640,215,32,gold)
+   bar(c,530,233,220,10,p.cast.charge/skills[p.cast.id].charge,'#ffb84c')
   }
   return
  }
@@ -22,7 +22,7 @@ export function hud(c,s,p){
  text(c,'✦  '+p.name+'   /   '+(routes[p.route]?.name||j.name),38,47,18,gold,'left')
  bar(c,40,59,252,13,p.hp/p.max,'#ec5766');bar(c,40,84,252,9,p.mp/100,'#39c9df')
  text(c,p.hp+' / '+p.max,286,71,13,'white','right')
- text(c,j.resource+'  '+p.mp,286,94,12,'white','right')
+ text(c,(p.ward?'盾 '+p.ward+'   ':'')+(p.job==='tech'?'热量 '+p.heat+'   ':'')+j.resource+'  '+p.mp,286,94,12,'white','right')
  let y=138
  for(const q of s.players)if(q.id!==p.id){
   text(c,q.name+(q.online?'':' · 已断开'),40,y,15,'#fff','left')
@@ -33,23 +33,23 @@ export function hud(c,s,p){
   text(c,'星港练习场',1240,47,24,gold,'right','KaiTi')
   text(c,'R  重置目标　 ·　 Esc  离开',1240,75,15,'#fff','right')
   c.fillStyle='#061631cc';c.fillRect(340,20,600,94)
-  text(c,'0  基础　　 1  '+(base?'破军武者':'元素灾厄')+'　　 2  '+(base?'星影剑舞':'星界咏者'),640,47,18,gold)
-  text(c,p.riposte?'极限闪避 · J 反击':(p.star===100&&!p.route?'星能已满 · 按 V 释放'+skills[j.ultimate].name+'　｜　':'')+(routes[p.route]?.tip||(base?'K → 空格 → 空中 J → L 坠星斩':'K 冻结敌人后，按 L 引爆冰印。')),640,75,15)
+  text(c,'0  基础　　 1  '+routes[branches(p.job)[0]].name+'　　 2  '+routes[branches(p.job)[1]].name,640,47,18,gold)
+  text(c,p.riposte?'极限闪避 · J 反击':(p.star===100&&!p.route?'星能已满 · 按 V 释放'+skills[finisher(p)].name+'　｜　':'')+(routes[p.route]?.tip||j.tip||(base?'K → 空格 → 空中 J → L 坠星斩':'K 冻结敌人后，按 L 引爆冰印。')),640,75,15)
   text(c,(routes[p.route]?.passive||'按数字键试用转职')+'　　 总伤害 '+p.damage+'　　 最高连击 '+p.best,640,100,14,'#9bfbf2')
  }else{
-  text(c,'星门试炼　/　0'+(g.wave+1)+'　',1254,46,21,gold,'right','KaiTi')
-  text(c,boss?'击败星门守卫':'消灭守军   '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length,1234,75,16,'white','right')
+  text(c,stages[g.map||0].name+'　/　0'+(g.wave+1)+'　',1254,46,21,gold,'right','KaiTi')
+  text(c,boss?g.map?'避开熔岩喷发':'击败星门守卫':'消灭守军   '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length,1234,75,16,'white','right')
  }
  if(p.hits>1){
   text(c,p.hits+'  HIT',1234,153,34,gold,'right','Georgia')
   bar(c,1118,164,116,3,p.comboWindow/80,'#ffd688')
  }
- if(p.cast?.id==='crush'&&p.cast.t===11){
-  text(c,p.cast.charge===45?'满蓄 · 震岳':'蓄力中',640,531,20,gold)
-  bar(c,545,543,190,7,p.cast.charge/45,'#ffb84c')
+ if(p.cast&&skills[p.cast.id].charge&&p.cast.t===11){
+  text(c,p.cast.charge===skills[p.cast.id].charge?'满蓄 · '+skills[p.cast.id].name:'蓄力中',640,531,20,gold)
+  bar(c,545,543,190,7,p.cast.charge/skills[p.cast.id].charge,'#ffb84c')
  }
  if(boss){
-  text(c,monsters.gate.name+'    '+(boss.phase===1?'Ⅰ':'Ⅱ'),640,47,24,gold,'center','KaiTi')
+  text(c,stages[g.map||0].boss+'    '+(boss.phase===1?'Ⅰ':'Ⅱ'),640,47,24,gold,'center','KaiTi')
   bar(c,390,60,500,13,boss.hp/boss.max,'#dc4357')
   bar(c,390,81,500,5,boss.poise/monsters.gate.poise,'#edc269')
   text(c,boss.break?'破韧！集中攻击':boss.phase===2?'狂暴 · 留意震地':'击破金色韧性条',640,111,15,gold)
@@ -59,19 +59,20 @@ export function hud(c,s,p){
  text(c,'W A S D　移动换线　　 空格　跳跃',36,674,16,'#e1ebff','left')
  text(c,g.training?'练习模式　 ·　 不消耗装备':p.route?'X  转职技　 ·　 Esc  离开':'红色预警区可跳避　 ·　 Esc  离开',1240,674,15,'#e1ebff','right')
  const ready=p.star>=100
- text(c,p.riposte?'极限闪避  ·  J 反击':'V   '+skills[j.ultimate].name+'   '+(ready?'就绪':p.star+'%'),640,581,17,p.riposte?'#85fffb':ready?gold:'#f4dcff')
+ text(c,p.riposte?'极限闪避  ·  J 反击':'V   '+skills[finisher(p)].name+'   '+(ready?'就绪':p.star+'%'),640,581,17,p.riposte?'#85fffb':ready?gold:'#f4dcff')
  bar(c,497,592,286,4,p.star/100,ready?'#ffe89a':'#ab83ff')
  const cards=barSkills(p).map(k=>skills[k]).concat({name:'闪避',cost:0,cd:52})
  cards.forEach((v,i)=>{
   const dodge=i===cards.length-1
-  const x=591+(i-(cards.length-1)/2)*111,cool=dodge?p.dodge:p.cd[i],low=p.mp<v.cost
+  const cost=Math.ceil(v.cost*(p.gear?.sets?.[1]>=4?.8:1))
+  const x=591+(i-(cards.length-1)/2)*111,cool=dodge?p.dodge:p.cd[i],low=p.mp<cost
   c.fillStyle='#0a1a34ee';c.fillRect(x,617,98,80)
   c.strokeStyle=cool||low?'#8590ab':gold;c.strokeRect(x,617,98,80)
   c.fillStyle=cool?'#495a7bba':'#1f476287'
   c.fillRect(x,617,98,cool?80*cool/v.cd:31)
   text(c,cool?(Math.ceil(cool/6)/10).toFixed(1):dodge?'Shift':'JKLX'[i],x+49,640,20,cool?'white':gold,'center','Georgia')
   text(c,i===0&&p.riposte?'反击':i===2&&p.job==='blade'&&p.h?'坠星斩':v.name,x+49,670,18,low?'#abb5cb':'white')
-  text(c,i===0?'回复 +14':dodge?'短暂无敌':'消耗 '+v.cost,x+49,689,12,low?'#ff8b89':j.color)
+  text(c,i===0?'回复 +14':dodge?'短暂无敌':'消耗 '+cost,x+49,689,12,low?'#ff8b89':j.color)
  })
  if(!p.hp)text(c,'已倒下　·　等待队友完成试炼',640,260,26,gold)
 }

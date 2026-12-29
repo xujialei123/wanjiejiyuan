@@ -1,4 +1,5 @@
 import {randomUUID,randomInt} from 'node:crypto'
+import {createBag,change,syncGear,drop} from './armory.js'
 import {profiles} from './progress.js'
 import {routes,jobs,rules} from '../config/game.js'
 import {Dungeon} from '../core/dungeon.js'
@@ -6,13 +7,16 @@ export function partyService(log,folder){
  const saves=profiles(folder)
  function persist(s){
   if(s.r.training)return
-  try{saves.save(s.key,s.p)}
+  try{saves.save(s.key,s.p,s.bag)}
   catch(e){log('save-error',e.message);send(s.ws,{type:'error',text:'写入存档失败，请检查磁盘'})}
  }
  const rooms=new Map(),sessions=new Map()
  const send=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data))}
+ function inventory(s){
+  if(!s.r.training)send(s.ws,{type:'bag',bag:s.bag})
+ }
  function broadcast(r){
-  const payload=JSON.stringify({type:'state',code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
+  const payload=JSON.stringify({type:'state',map:r.map,code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
   for(const s of r.seats.values())if(s.p.online&&s.ws.readyState===1&&(s.ws.bufferedAmount<18000||r.stage!=='fight'))s.ws.send(payload)
  }
  function leave(s){
@@ -28,7 +32,7 @@ export function partyService(log,folder){
   if(s.ws&&s.ws!==ws){s.ws.seat=null;s.ws.close()}
   s.ws=ws;ws.seat=s;s.p.online=true;s.taps=new Set();s.seq=0;s.p.ack=0;s.p.ackTick=0;s.r.inputs.set(s.p.id,[])
   send(ws,{type:'identity',id:s.p.id,token:s.token,job:s.p.job,save:s.r.training?null:s.key})
-  broadcast(s.r)
+  inventory(s);broadcast(s.r)
  }
  function resetInput(r,p){
   const s=r.seats.get(p.id)
@@ -49,7 +53,7 @@ export function partyService(log,folder){
    if(m.type==='create'){
     let code
     do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
-    r={code,training:m.training===true,stage:'lobby',seats:new Map(),players:[],inputs:new Map()}
+    r={code,map:0,training:m.training===true,stage:'lobby',seats:new Map(),players:[],inputs:new Map()}
     rooms.set(code,r);log('create',code)
    }else{
     r=rooms.get(m.code)
@@ -59,8 +63,14 @@ export function partyService(log,folder){
    const name=typeof m.name==='string'?m.name.replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,10):''
    const p={id:randomUUID().slice(0,8),name:name||'旅者'+(r.players.length+1),job:m.job,ready:false,pity:0}
    const {key,data}=saves.open(m.save,m.job)
-   if(!r.training)Object.assign(p,data)
-   const s={r,p,key,token:randomUUID()}
+   const {bag=createBag(p.job,data.gear),...profile}=data
+   if(!r.training){
+    if([...sessions.values()].some(q=>q.key===key))return error('这个角色已在房间中，请先退出原房间或等待重连席位释放')
+    Object.assign(p,profile)
+   }
+   syncGear(p,bag)
+   const s={r,p,key,bag,token:randomUUID()}
+   if(!r.training&&!data.bag)persist(s)
    r.host??=p.id;r.players.push(p);r.seats.set(p.id,s);sessions.set(s.token,s)
    bind(s,ws);return
   }
@@ -87,12 +97,37 @@ export function partyService(log,folder){
    resetInput(r,p);r.game=new Dungeon(r.players,true);return broadcast(r)
   }
   if(r.stage==='fight')return
-  if(m.type==='equip'&&p.reward){p.gear=p.reward;p.reward=null;persist(s)}
+  if(m.type==='walk'&&r.stage==='lobby'){
+   if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||Date.now()-s.walk<70)return
+   s.walk=Date.now()
+   const pos={type:'walk',id:p.id,x:Math.max(68,Math.min(1210,m.x)),y:Math.max(505,Math.min(649,m.y)),face:m.face<0?-1:1}
+   for(const q of r.seats.values())if(q!==s)send(q.ws,pos)
+   return
+  }
+  if(m.type==='map'&&r.host===p.id&&(m.map===0||m.map===1)){
+   r.map=m.map;for(const q of r.players)q.ready=false
+   return broadcast(r)
+  }
+  if(m.type==='town'&&r.host===p.id&&r.stage!=='lobby'){
+   r.stage='lobby';r.game=null;for(const q of r.players)q.ready=false
+   return broadcast(r)
+  }
+  if((m.type==='armory'||m.type==='equip'&&p.reward)&&!r.training){
+   const quick=m.type==='equip',op=quick?'wear':m.op,uid=quick?p.reward.uid:m.uid
+   if(typeof op!=='string')return
+   try{change(s.bag,p.job,op,uid,m.index)}catch(e){return error(e.message)}
+   p.ready=false
+   if(p.reward?.uid===uid&&(op==='wear'||op==='salvage'))p.reward=null
+   syncGear(p,s.bag);persist(s);inventory(s)
+  }
   else if(m.type==='ready'&&p.id!==r.host)p.ready=!p.ready
   else if(m.type==='start'&&p.id===r.host){
    if(r.players.some(q=>!q.online||q.id!==r.host&&!q.ready))return error('请等待队员就绪')
    for(const q of r.players){q.ready=false;resetInput(r,q)}
-   r.game=new Dungeon(r.players,r.training);r.stage='fight';log('start',r.code,r.players.length)
+   for(const seat of r.seats.values()){
+    seat.bag.found=[];seat.bag.last={dust:0,recycled:0};seat.prize=null
+   }
+   r.game=new Dungeon(r.players,r.training,r.map);r.stage='fight';log('start',r.code,r.players.length)
   }else return error('当前无法执行此操作')
   broadcast(r)
  }
@@ -119,9 +154,24 @@ export function partyService(log,folder){
     s.p.ack=s.seq;s.p.ackTick=r.game.tick+1
    }
    r.game.step(frame)
+   if(r.game.drops.length){
+    for(const s of r.seats.values()){
+     for(const m of r.game.drops){
+      const x=drop(s.p,s.bag,m.kind,r.map)
+      if(m.kind==='gate')s.prize=x
+      if(x)send(s.ws,{type:'drop',x:m.x,z:m.z,name:x.name,tier:x.tier})
+     }
+     persist(s)
+    }
+    r.game.drops.length=0
+   }
    if(r.game.result){
     r.stage=r.game.result
-    if(r.stage==='won')for(const s of r.seats.values()){s.p.cleared=true;persist(s)}
+    for(const s of r.seats.values()){
+     if(r.stage==='won')s.p.cleared=true
+     s.p.reward=s.prize||null
+     persist(s);inventory(s)
+    }
     log('finish',r.code,r.stage)
    }
    if(r.game.tick%2===0||r.game.result)broadcast(r)

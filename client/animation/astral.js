@@ -1,13 +1,17 @@
+import {skills} from '/config/game.js'
 // Original vector effects. Reuse radial gradients and engraved seals across
 // all casts. Time is in seconds or normalized to [0,1], never render frames.
 const {PI,sin,cos,min,max}=Math,tau=PI*2
 export const clamp=t=>max(0,min(1,t))
 export const palette={
+ jade:['#063955','#20eaac','#eeffcd'],blood:['#550834','#ff215c','#ffdfbb'],
  ice:['#1450c5','#35e6ff','#deffff'],fire:['#a11c46','#ff7928','#fff5ac'],
  blade:['#2037bb','#18cfff','#edffff'],mage:['#511ab4','#c47bff','#ffdbff'],
  gold:['#b34517','#ffc047','#fffcd6'],void:['#331186','#7750ff','#ffe7ca']
 }
 export function school(k,i,route){
+ const fx=skills[k]?.fx
+ if(fx)return ({shadow:'blood',arrow:'blood',beam:'blade',gun:'gold',jade:'jade',storm:i===1?'ice':'fire',heal:'jade',holy:'gold',earth:'gold',void:'void'})[fx]||'blade'
  if(k==='storm')return i===1?'ice':'fire'
  if(['supernova','vortex'].includes(k))return 'void'
  if(k==='flare')return 'fire'

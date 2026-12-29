@@ -1,0 +1,119 @@
+[data-scene=select] .view{top:42px}
+[data-scene=select] h2{margin:6px 0 11px;font-size:46px}
+[data-scene=select] .picks{display:grid;grid-template-columns:repeat(3,184px);gap:10px;margin:12px 0}
+[data-scene=select] .picks button{min-width:0;padding:13px 15px}
+[data-scene=select] .picks strong{font-size:23px;margin-bottom:3px}
+[data-scene=select] .picks small{font-size:14px}
+[data-scene=select] label{width:572px;margin:8px 0}
+[data-scene=select] input{width:100%;margin-top:5px;padding:10px 15px}
+[data-scene=select] .moves{width:600px;line-height:1.55;margin-top:12px}
+[data-scene=select] .actions{bottom:42px;gap:8px}
+[data-scene=select] .actions button{min-width:118px}
+#forge{padding:0;width:min(1140px,96vw);height:min(712px,96dvh);max-width:98vw;max-height:98dvh;color:#f8efd9;background:linear-gradient(142deg,#152f50,#0c1932 50%,#16152d);border:1px solid #c8a772;box-shadow:0 12px 56px #000b;font:15px "Microsoft YaHei",sans-serif;touch-action:manipulation}
+#forge[open]{display:flex;flex-direction:column}
+#forge::backdrop{background:#020817d4}
+#forge header,#forge footer{display:flex;align-items:center;gap:14px;padding:12px 22px;background:#071426a3;color:#ffdd9c}
+#forge header strong{font:bold 27px KaiTi,serif}
+#forge header b{margin-left:auto}
+#forge footer{font-size:13px;min-height:36px;padding:7px 20px}
+#forge .parts{display:grid;grid-template-columns:1fr .93fr 1.15fr;min-height:0;flex:1;overflow:auto;touch-action:pan-y}
+#forge section{padding:15px 19px;min-width:0;border-left:1px solid #acced029;overflow-y:auto;scrollbar-width:thin;touch-action:pan-y}
+#forge section:nth-child(2){display:flex;flex-direction:column}
+#forge .profile{display:flex;align-items:center;gap:12px;background:linear-gradient(95deg,#223d63,#24476622);margin-bottom:11px;line-height:1.55}
+.profile strong{font-size:17px;color:#ffdf9a}
+.profile canvas{width:74px;height:74px;border-radius:4px;background:radial-gradient(ellipse at bottom,#786851,#0b1429)}
+#forge h4{margin:0 0 12px;font-size:17px}
+#forge button,#forge select{letter-spacing:0;border-radius:4px;padding:8px 11px;font-size:14px;min-height:36px;touch-action:manipulation}
+#forge select{min-width:0;background:#0d1d39;color:#fff4db;border:1px solid #49648d}
+#forge button.picked{background:#513c36;border-color:#ffc765}
+#forge .gearSlots,#forge .attributes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#forge .gearSlots button{display:flex;flex-direction:column;align-items:start;gap:2px;min-height:50px;padding:6px 8px}
+#forge small{font-size:12px;line-height:1.25;color:#acbdd6}
+#forge p{font-size:14px;line-height:1.65;margin:10px 0}
+#forge .total,#forge em,.bonuses .on{color:#7ef7d8;font-style:normal}
+#forge .minus{color:#ff8494}
+#forge .gold,.attributes b{color:#ffda8b}
+#forge .templates>div,#forge .craft,.forgeBtns{display:flex;align-items:center;gap:6px;margin:6px 0}
+#forge .craft select,.forgeBtns button{flex:1}
+#forge .templates button{min-height:27px;padding:4px 12px}
+#forge .stock{overflow:auto;min-height:0;flex:1;scrollbar-width:thin;touch-action:pan-y}
+#forge .relic{display:flex;width:100%;align-items:center;border-left:3px solid var(--tier);margin:7px 0;text-align:left;gap:12px;color:var(--tier);padding:11px 9px}
+#forge .relic small,.bonuses span{display:block}
+#forge .relic i{font:23px Georgia}
+#forge .relic em{margin-left:auto;font-size:12px}
+#forge h3{margin:6px 0 10px;font-size:22px}
+#forge .attributes{padding:11px 0;border-block:1px solid #596681;margin-top:14px}
+.bonuses{color:#bbcadc}
+@media (max-width:980px){
+ #forge .parts{grid-template-columns:1fr .94fr 1.08fr}
+ #forge section{padding:12px 8px}
+ #forge header{padding:7px 12px}
+ #forge button,#forge select{padding:7px;font-size:13px}
+ #forge .attributes{grid-template-columns:1fr 1fr;font-size:12px}
+ #forge .profile{font-size:13px;gap:6px}
+ #forge .profile canvas{width:59px;height:64px}
+}
+[data-scene=lobby] #net.online{display:none}
+.harbor{position:absolute;inset:0;background:#0b152d}
+#port{display:block;width:100%;height:100%;touch-action:none}
+.harbor .location,.harbor .dispatch,.harbor .crewList,.harbor .portActions,.harbor .walkTip,.harbor .stop{position:absolute}
+.harbor .location,.harbor .dispatch,.harbor .crewList{background:linear-gradient(112deg,#06162deb,#142337c9);box-shadow:0 6px 26px #07142f46;border:1px solid #e6c99492;padding:16px 21px}
+.harbor .location{top:24px;left:34px;width:263px}
+.harbor h2{font-size:30px;margin:6px 0}
+.harbor b{color:#ffe0a6}
+.harbor .crewList{top:24px;left:312px;width:343px}
+.harbor .number{font-size:22px;letter-spacing:4px}
+.harbor .crew{display:flex;align-items:center;font-size:15px;gap:12px}
+.harbor .crew b{margin-left:auto}
+.harbor .crew span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:118px}
+.harbor .dispatch{top:94px;right:35px;width:355px}
+.dispatch p{margin:8px 0;color:#dfeafa;font-size:15px}
+.dispatch>div:first-of-type{display:flex;gap:7px;margin:10px 0}
+.dispatch button{flex:1;padding:9px 5px}
+.dispatch button.picked{color:#ffe3a2;border-color:#ffc457;background:#54381e}
+.dispatch.focus{border-color:#ffdc8c;box-shadow:0 0 25px #ffe0aa}
+#forgePoint,#portal{top:46%;font:700 21px KaiTi;background:#10152ddb;color:#ffe4a0;border:1px solid #ffd490}
+#forgePoint{left:10%}
+#portal{right:7%;top:58%}
+.portActions{right:40px;bottom:60px;display:flex;gap:10px}
+.walkTip{left:25px;bottom:29px;font-size:15px;background:#0d162cb8;padding:8px 14px}
+@media (orientation:portrait){
+ .touch [data-scene=lobby] #page{padding:0!important}
+ .touch .harbor{position:relative;min-height:100%;display:flex;flex-direction:column;padding-bottom:58px}
+ .touch #port{height:auto;aspect-ratio:16/9;margin-top:71px}
+ .touch .harbor .location{top:0;left:0;padding:12px 15px;height:71px;width:100%;border:0}
+ .touch .harbor .location small{display:none}
+ .touch .harbor h2{font-size:21px;margin:0 0 3px}
+ .touch .harbor .crewList,.touch .harbor .dispatch,.touch .harbor .portActions{position:relative;inset:auto;width:auto;margin:8px 14px 0;padding:10px 13px}
+ .touch .harbor .portActions{display:grid;grid-template-columns:1fr 1fr;padding:0;gap:7px}
+ .touch .portActions button{font-size:15px;padding:13px 3px}
+ .touch .portActions button:last-child{grid-column:1/-1}
+ .touch .harbor .walkTip{display:none}
+ .touch #forgePoint,.touch #portal{top:calc(71px + 17vw);font:13px "Microsoft YaHei";padding:7px}
+ .touch .harbor .crew{font-size:13px}
+ .touch .harbor .dispatch button{font-size:14px}
+ .touch .harbor .dispatch p{font-size:13px}
+}
+@media (max-width:740px){
+ #forge .parts{display:block}
+ #forge header{gap:7px;font-size:13px}
+ #forge header strong{font-size:21px}
+ #forge header span{display:none}
+ #forge section{overflow:visible;padding:13px}
+ #forge .stock{max-height:35dvh;flex:auto}
+ #forge .templates{display:flex;gap:7px}
+ #forge .templates>div{flex:1;flex-direction:column}
+ #forge .attributes{grid-template-columns:1fr 1fr}
+}
+@media (orientation:portrait){
+ .touch [data-scene=select] .view{top:auto}
+ .touch [data-scene=select] h2{font-size:30px;margin-bottom:clamp(125px,25dvh,260px)}
+ .touch [data-scene=select] .picks{grid-template-columns:repeat(3,1fr);gap:5px}
+ .touch [data-scene=select] .picks button{padding:10px 3px;text-align:center}
+ .touch [data-scene=select] .picks strong{font-size:clamp(14px,4vw,20px)}
+ .touch [data-scene=select] .picks small{font-size:10px}
+ .touch [data-scene=select] label,.touch [data-scene=select] .moves{width:100%}
+ .touch [data-scene=select] .actions{bottom:auto}
+ .touch [data-scene=select] .actions button{min-width:0}
+ .touch [data-scene=select] .actions button:last-child{grid-column:1/-1}
+}

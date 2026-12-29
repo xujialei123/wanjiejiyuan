@@ -28,9 +28,9 @@ try{
   }
  }))
  await p.goto(url);await p.waitForSelector('#net.online')
- await p.tap('#go');await p.tap('#mage');await p.tap('#create');await wait(()=>state?.stage==='lobby')
+ await p.tap('#go');await p.tap('#soul');await p.tap('#create');await wait(()=>state?.stage==='lobby')
  const send=(w,type,data={})=>w.send(JSON.stringify({type,...data}))
- for(const job of ['blade','mage','mage']){
+ for(const job of ['tech','shade','saint']){
   const w=new WebSocket(url.replace('http:','ws:')+'/room')
   peers.push(w);await once(w,'open')
   send(w,'join',{job,code:state.code});send(w,'ready')

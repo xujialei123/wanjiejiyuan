@@ -23,5 +23,5 @@ export function frameState(now){
  if(delta<=0||delta>6)return s
  const t=Math.max(0,Math.min(1,(now-arrived)*.06/delta))
  const blend=(old,list)=>list.map(v=>tween(old.find(x=>x.id===v.id),v,t))
- return {...s,players:blend(before.players,s.players),game:{...b,tick:mix(a.tick,b.tick,t),mobs:blend(a.mobs,b.mobs)}}
+ return {...s,players:blend(before.players,s.players),game:{...b,tick:mix(a.tick,b.tick,t),units:blend(a.units||[],b.units||[]),mobs:blend(a.mobs,b.mobs)}}
 }

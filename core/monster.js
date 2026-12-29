@@ -33,7 +33,14 @@ export function think(g,m,targets){
      g.emit('perfect',p,0,p.id)
     }
     if(p.safe||p.h>83||Math.abs(p.x-w.x)>w.rx||Math.abs(p.z-w.z)>w.rz)continue
-    const damage=d.damage+(m.phase===2?10:0)
+    if(p.block){
+     p.riposte=55;p.mark=m.x;p.star=Math.min(100,p.star+20)
+     g.emit('格挡',p,0,p.id);continue
+    }
+    let damage=Math.ceil((d.damage+(m.phase===2?10:0))*(p.gear?.sets?.[2]>=4?.82:1))
+    const absorbed=Math.min(p.ward||0,damage)
+    p.ward-=absorbed;damage-=absorbed
+    if(!damage){g.emit('护盾',p,0,p.id);continue}
     const armored=p.cast?.id==='crush'&&p.cast.t>=7&&p.cast.t<=18
     if(armored){const reduced=Math.ceil(damage*.45);p.hp=Math.max(0,p.hp-reduced);p.flash=6;g.emit('hurt',p,reduced,p.id);continue}
     p.hp=Math.max(0,p.hp-damage);p.cast=null;p.stun=12;p.safe=28;p.flash=9

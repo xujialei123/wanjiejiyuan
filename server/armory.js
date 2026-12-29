@@ -1,0 +1,84 @@
+import {affixes,capacity,costs,sets,slots,totals,weapons,weights} from '../config/armory.js'
+export function generate(bag,job,source='boss',random=Math.random,template){
+ let n=random()*100
+ let tier=weights[source].findIndex(x=>(n-=x)<0)
+ if(source==='boss'&&!template){
+  if(bag.dry>=4)tier=Math.max(tier,5)
+  bag.dry=tier>=5?0:bag.dry+1
+ }
+ const slot=template?.slot??Math.floor(random()*slots.length)
+ const set=template?.set??Math.floor(random()*3)
+ tier=template?.tier??tier
+ const base=1+Math.floor(tier/2)
+ const x={uid:++bag.serial,slot,set,tier,level:0,atk:slot===0?base+3:base,life:base*(slot>0&&slot<7?5:3),
+  affix:Math.floor(random()*affixes.length),roll:1+Math.floor(random()*(2+tier*.55)),gem:-1,enchant:-1}
+ x.name=sets[set].name+'·'+(slot===0?weapons[job]:slots[slot])
+ return x
+}
+export function createBag(job,legacy){
+ const b={items:[],worn:Array(12).fill(0),presets:[null,null,null],serial:0,dust:24,dry:0,found:[]}
+ if(legacy){
+  const x={...legacy,uid:++b.serial,slot:10,tier:3,level:0,affix:-1,set:-1,roll:0,gem:-1,enchant:-1}
+  b.items.push(x);b.worn[10]=x.uid
+ }
+ // A starter weapon and two pieces from each family for trying builds.
+ for(const [slot,set] of [[0,0],[1,0],[5,1],[6,1],[2,2],[4,2]]){
+  const x=generate(b,job,'common',Math.random,{slot,set,tier:1})
+  b.items.push(x)
+ }
+ return b
+}
+export function syncGear(p,b){
+ const kit=totals(b)
+ const first=b.items.find(x=>b.worn.includes(x.uid))
+ p.gear=first?{...kit,name:first.name+' 等 '+b.worn.filter(Boolean).length+' 件'}:null
+}
+function deposit(b,x){
+ if(b.items.length>=capacity){b.dust+=x.tier+2;return false}
+ b.items.push(x);b.found.push(x.uid);return true
+}
+export function drop(p,b,kind,map,random=Math.random){
+ const boss=kind==='gate',elite=kind==='prism'
+ const dust=(boss?5:elite?2:1)+(map===1?1:0)
+ b.last.dust+=dust;b.dust+=dust
+ if(!boss&&random()>=(elite?.72:.24))return
+ const x=generate(b,p.job,boss?'boss':elite?'elite':'common',random)
+ if(!deposit(b,x)){b.last.recycled++;return}
+ return x
+}
+export function change(b,job,op,uid,index){
+ const fail=msg=>{throw Error(msg)}
+ if(op==='store'||op==='load'){
+  if(!Number.isInteger(index)||index<0||index>=3)fail('方案编号无效')
+  if(op==='store')b.presets[index]=b.worn.slice()
+  else if(b.presets[index])b.worn=b.presets[index].slice()
+  else fail('请先保存方案')
+  return
+ }
+ const x=b.items.find(q=>q.uid===uid)
+ if(!x)fail('装备不存在')
+ if(op==='wear'){b.worn[x.slot]=uid;return}
+ if(op==='remove'){if(b.worn[x.slot]===uid)b.worn[x.slot]=0;return}
+ if(op==='lock'){x.lock=!x.lock;return}
+ if(op==='salvage'){
+  if(x.lock||b.worn.includes(uid)||b.presets.some(a=>a?.includes(uid)))fail('已收藏、已穿戴或方案中的装备不能分解')
+  b.dust+=2+x.tier+x.level;b.items.splice(b.items.indexOf(x),1)
+  b.found=b.found.filter(id=>id!==uid);return
+ }
+ if(!Object.hasOwn(costs,op))fail('无效操作')
+ if(b.dust<costs[op])fail('星砂不足，挑战试炼可获得')
+ if(op==='enhance'){
+  if(x.level>=10)fail('已强化至上限')
+  x.level++
+ }else if(op==='roll'){
+  x.affix=(x.affix+1+Math.floor(Math.random()*4))%5
+  x.roll=1+Math.floor(Math.random()*(3+x.tier*.6))
+ }else{
+  if(!Number.isInteger(index)||index<0||index>=3)fail('请选择属性')
+  const prop=op==='reforge'?'set':op
+  if(x[prop]===index)fail('已具备该属性')
+  x[prop]=index
+  if(prop==='set')x.name=sets[index].name+'·'+(x.slot===0?weapons[job]:slots[x.slot])
+ }
+ b.dust-=costs[op]
+}

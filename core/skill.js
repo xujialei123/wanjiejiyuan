@@ -1,4 +1,5 @@
-import {jobs,barSkills,skills,rules} from '../config/game.js'
+import {deploy} from './companions.js'
+import {jobs,finisher,barSkills,skills,rules} from '../config/game.js'
 import {limit} from './character.js'
 export function inBox(p,m,s){
  const dx=(m.x-p.x)*p.face
@@ -6,6 +7,16 @@ export function inBox(p,m,s){
 }
 export function strike(g,p,m,s,scale=1){
  if(m.hp<=0)return
+ const kit=p.gear,sets=kit?.sets||[0,0,0],extra=kit?.classMod
+ const marks=m.seals?.[p.id]||0
+ if(s.mark){m.seals??={};m.seals[p.id]=Math.min(5,marks+1)}
+ const pop=s.detonate&&marks>0
+ if(pop){delete m.seals[p.id];scale*=1+marks*.24;g.emit('破印',m,0,p.id)}
+ if(p.route==='nightblade'&&p.face===m.face)scale*=1.4
+ if(p.blessing)scale*=1.15
+ if(sets[0]>=2&&s.cost)scale*=1.1
+ if(sets[0]>=6&&m.break)scale*=1.3
+ if(extra&&p.job==='mage'&&s.burn){m.ember=24;m.igniter=p.id}
  const react=s.burn&&m.ice>0
  if(react){
   m.ice=0
@@ -18,7 +29,7 @@ export function strike(g,p,m,s,scale=1){
  m.hp=Math.max(0,m.hp-dmg)
  const boss=m.kind==='gate'
  if(!m.break){
-  m.poise=Math.max(0,m.poise-s.poise*(p.route==='heavy'?1.5:1))
+  m.poise=Math.max(0,m.poise-s.poise*(1+(kit?.poise||0)/100)*(p.route==='heavy'?1.5:1))
   if(!m.poise){m.break=boss?130:57;m.warn=null;g.emit('破韧',m)}
  }
  m.flash=7
@@ -26,23 +37,38 @@ export function strike(g,p,m,s,scale=1){
   if(s.pull){
    m.x=limit(m.x*.28+(p.x+p.face*s.pull)*.72,45,rules.width-45)
    m.z+=(p.z-m.z)*.74;m.warn=null
-  }else m.x=limit(m.x+p.face*9,45,rules.width-45)
+  }else if(!s.assist)m.x=limit(m.x+p.face*9,45,rules.width-45)
   if(s.lift){m.vy=s.lift;m.warn=null}
   if(s.freeze){m.ice=s.freeze;m.warn=null}
-  m.stun=6
+  if(!s.assist)m.stun=6
  }else if(s.freeze)m.ice=45
+ if(!s.assist){
  if(p.cast&&!s.bolt)p.cast.hit=true
- if(!s.ultimate)p.star=Math.min(100,p.star+(react?23:s.counter?14:s.cost?10:12))
- if(!s.cost&&!s.ultimate)p.mp=Math.min(100,p.mp+14)
+ if(sets[2]>=6)p.ward=Math.min(160,p.ward+8)
+ if(p.fusion&&p.route==='union')p.hp=Math.min(p.max,p.hp+4)
+ if(!s.ultimate)p.star=Math.min(100,p.star+(kit?.star||0)+(react?23:s.counter?14:s.cost?10:12))
+ if(!s.cost&&!s.ultimate)p.mp=Math.min(100,p.mp+(sets[1]>=6?20:14))
+ }
  const fin=s.ultimate&&p.cast?.t>=s.frames.at(-1)
- const weight=fin||s===skills.crush||s===skills.plunge||react?3:s===skills.stab||s.counter||s===skills.rise?2:1
- if(!s.bolt)p.stop=fin?8:s.ultimate||s===skills.dance?1:s===skills.crush||s===skills.plunge?6:s===skills.stab?5:3
+ const weight=fin||pop||s.burst||s===skills.rail||s===skills.judgment||s===skills.crush||s===skills.plunge||react?3:s===skills.stab||s.counter||s===skills.rise?2:1
+ if(!s.bolt&&!s.assist)p.stop=fin?8:s===skills.rail?7:s===skills.hammer?4:s===skills.fang||s===skills.shot?1:s.ultimate||s===skills.dance?1:s===skills.crush||s===skills.plunge?6:s===skills.stab?5:3
  m.impact=p.face*weight
- g.emit(react?'融爆':'hit',m,dmg,p.id,{weight,dir:p.face,element:s.burn?'fire':s.freeze?'ice':p.job,fin:!!fin})
+ g.emit(react?'融爆':'hit',m,dmg,p.id,{weight,dir:p.face,element:s.burn?'fire':s.freeze?'ice':jobs[p.job].element||({tech:'gold',shade:'blood',soul:'jade',saint:'gold'}[p.job]||p.job),fin:!!fin})
  if(!m.hp)g.emit('death',m)
+ if(s.assist)return
+ const echo=sets[0]>=4||extra&&((p.job==='blade'&&s===skills.slash)||(p.job==='tech'&&s.vent))
+ if(echo&&m.hp){
+  g.emit('echo',m,0,p.id)
+  strike(g,p,m,{power:Math.ceil(s.power*.25),poise:3,assist:true})
+ }
+ if(pop&&extra)for(const other of g.mobs||[])if(other!==m&&other.hp&&Math.abs(other.x-m.x)<240){
+  g.emit('link',m,0,p.id,{tx:other.x,ty:other.z-other.h,kind:'trap'})
+  strike(g,p,other,{power:marks*10,poise:10,assist:true})
+ }
 }
 export function playSkill(g,p,keys){
  const old=p.cast,job=jobs[p.job]
+ const price=s=>Math.ceil(s.cost*(p.gear?.sets?.[1]>=4?.8:1))
  if(p.buffer)keys=[p.buffer.key,...keys]
  const ultimate=keys.includes('v')&&p.star>=100
  const counter=keys.includes('j')&&p.riposte>0
@@ -53,17 +79,19 @@ export function playSkill(g,p,keys){
   (old.id==='slash'&&!old.air&&keys.includes('k')&&!p.cd[1]&&p.mp>=15))
  if(!old||cancel){
   const ids=barSkills(p)
-  const i=ultimate||counter?-1:[3,2,1,0].find(i=>ids[i]&&keys.includes('jklx'[i])&&!p.cd[i]&&p.mp>=skills[ids[i]].cost)
+  const i=ultimate||counter?-1:[3,2,1,0].find(i=>ids[i]&&keys.includes('jklx'[i])&&!p.cd[i]&&p.mp>=price(skills[ids[i]]))
   if(i===undefined)return
   if(i===0){p.combo=p.chain?(p.combo+1)%3:0;p.chain=53}
   const air=!!(p.h||p.vy)
-  const id=ultimate?job.ultimate:counter?job.counter:
+  const id=ultimate?finisher(p):counter?job.counter:
     i===2&&air&&p.job==='blade'?'plunge':!i&&p.job==='blade'&&p.combo===2&&!air?'stab':ids[i],s=skills[id]
   const speed=!i&&p.route==='twin'?1.5:1
   if(ultimate){p.star=0;p.safe=Math.max(p.safe,s.end);g.emit('awaken',p,0,p.id,{skill:id})}
   else if(counter){p.face=Math.sign(p.mark-p.x)||p.face;p.riposte=0;p.safe=Math.max(15,p.safe)}
-  else p.cd[i]=Math.ceil(s.cd/speed)
-  p.buffer=null;p.mp-=s.cost
+  else p.cd[i]=Math.ceil(s.cd/speed*(1-(p.gear?.haste||0)/100))
+  p.buffer=null;p.mp-=price(s)
+  if(s.heat)p.heat=Math.min(100,p.heat+s.heat)
+  if(s.vent){p.vent=p.heat;p.heat=0}
   p.cast={id,t:0,hit:false,air,speed,charge:0,ultimate:!!s.ultimate}
  }
  const a=p.cast,s=skills[a.id]
@@ -85,13 +113,15 @@ export function playSkill(g,p,keys){
  const index=s.frames.findIndex(frame=>prev<frame&&frame<=a.t)
  if(index>=0){
   g.emit(a.id,p,index,p.id,{combo:p.combo,route:p.route,charge:a.charge})
-  const segment=s===skills.storm&&index===1?{...s,freeze:65,burn:false}:s
+  if(index===0)deploy(g,p,s)
+  const segment=s===skills.storm&&index===1||s.elements&&index===0?{...s,freeze:65,burn:false}:s
+  const boost=s.vent?1+(p.vent||0)*(p.route==='cannon'?.009:.006):1
   const factor=s.ultimate?(index===s.frames.length-1?s.finish:1):s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1
   if(s.bolt)g.bolts.push({x:p.x,z:p.z,h:p.h,face:p.face,left:s.reach,owner:p.id})
   else for(const m of g.mobs){
-   if(!inBox(p,m,s))continue
+   if(!inBox(p,m,p.gear?.classMod&&p.job==='blade'?{...s,depth:s.depth+35}:s))continue
    if(s===skills.vortex&&index===2&&Math.abs(m.x-(p.x+p.face*s.pull))>126)continue
-   strike(g,p,m,segment,factor)
+   strike(g,p,m,segment,factor*boost)
   }
  }
  if(a.t>=s.end)p.cast=null

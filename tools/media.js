@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process'
 import {mkdirSync} from 'node:fs'
 mkdirSync('client/media',{recursive:true})
 const packs={
+ inferno:['scale=752:752:flags=lanczos',83],harbor:['null',83],heroes:['null',76],
  blade:['crop=496:496:0:0',88],mage:['crop=496:496:0:0',88],
  bridge:['scale=1540:254:flags=lanczos',80],enemies:['scale=752:752:flags=lanczos',89],
  cover:['scale=1472:-2:flags=lanczos',82],vista:['scale=1360:-2:flags=lanczos',80]

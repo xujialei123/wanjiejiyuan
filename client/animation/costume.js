@@ -1,4 +1,5 @@
 // Hand-authored costume pieces. Local +Y points down the bone.
+import {colors} from '../../config/armory.js'
 import {rad} from './rig.js'
 const ink='#18162f',dark='#191932',steel='#3a3b5f',gold='#e4ac52',light='#fff1b1',white='#fffbf6',silk='#d3cfe8',skin='#ffddb7'
 const paths=new Map()
@@ -33,8 +34,31 @@ function ribbon(c,root,len,width,drop,phase,color,shadow,trim,flow){
  c.fillStyle=shadow;c.fill()
  c.beginPath();strip(-width*.4);c.strokeStyle=trim;c.lineWidth=.9;c.stroke()
 }
+const costume={
+ soul:['#086456','#54e6b6','#164f40'],tech:['#172743','#e68a26','#964922'],
+ shade:['#210f25','#ad193d','#21172d'],saint:['#1b397b','#fcf8f2','#e1a74f']
+}
+const heads={soul:[267,0,124,138,328,124,.386],tech:[893,0,118,101,949,94,.47],shade:[370,584,144,118,443,688,.424],saint:[892,560,190,144,1024,691,.372]}
 function cloak(c,r){
  const {flow,clock,mage,neck,hip}=r,t=clock*.092
+ const suit=costume[r.job]
+ if(suit){
+  const [base,cloth,hair]=suit
+  const tank=r.job==='tech',hunter=r.job==='shade'
+  ribbon(c,hip,65+44*flow,34,64-52*flow,t,base,dark,gold,flow)
+  ribbon(c,hip,46+45*flow,24,57-32*flow,t+1,cloth,base,gold,flow)
+  if(tank){
+   c.save();c.translate(...neck);c.rotate(r.pitch)
+   paint(c,'M-12 1 L-39 3 -46 15 -42 51 -17 54 -9 36Z',base,gold,2)
+   paint(c,'M-38 10 L-27 8 -31 40 -42 40Z','#35ceff',gold,2)
+   paint(c,'M-29 1 L-21 -10 -10 -7 -12 23 -24 27Z',steel,gold,2);c.restore()
+  }else{
+   ribbon(c,neck,82+65*flow,hunter?19:12,31-58*flow,t,cloth,base,gold,flow)
+   ribbon(c,neck,64+55*flow,12,17-49*flow,t+1,cloth,dark,white,flow)
+   if(!hunter)for(let i=0;i<3;i++)ribbon(c,[neck[0]-10,neck[1]-22],72+flow*30+i*10,13,28+11*i-52*flow,t*.85+i,hair,i===0?cloth:base,light,flow)
+  }
+  return
+ }
  const length=53+56*flow
  ribbon(c,hip,length+16,27,64-49*flow,t-.7,mage?'#562f85':steel,dark,gold,flow)
  ribbon(c,hip,length,36,51-50*flow,t,mage?'#743ca3':white,mage?'#3e275d':silk,light,flow)
@@ -48,7 +72,7 @@ function cloak(c,r){
  }
 }
 function leg(c,r,b,f,far){
- const mage=r.mage
+ const mage=r.mage||r.job==='shade'||r.job==='tech'
  bone(c,b[0],b[1])
  paint(c,'M-9 -4 Q-14 3 -8 24 L-6 41 Q0 47 7 41 L10 8 Q11 -8 -9 -4Z',mage?'#31264c':'#f3c9af')
  paint(c,'M-10 -3 L-10 13 8 10 10 -2Z',mage?'#39275a':dark)
@@ -87,6 +111,16 @@ function body(c,r,p){
  paint(c,'M-6 -56 L5 -56 6 -44 -7 -44Z',skin)
  paint(c,'M-12 -52 Q-5 -45 11 -49 L10 -42 Q-4 -38 -14 -45Z',mage?'#4c2865':'#c11937')
  paint(c,'M-11 -50 Q-3 -45 9 -47',null,mage?gold:'#ff655c',1.5)
+ if(costume[p.job]){
+  const [base,cloth]=costume[p.job]
+  paint(c,'M-14 -42 L-7 -49 4 -37 14 -45 16 -29 10 -16 11 -8 -9 -6 -16 -22Z',base,gold,1.3)
+  paint(c,'M-14 -41 L4 -32 14 -42 13 -31 5 -19 -3 -20Z',cloth,gold)
+  paint(c,'M-9 -4 L10 -6 15 15 6 36 -11 17Z',base,gold)
+  paint(c,'M-6 -4 L-18 25 -31 33 -23 10Z',cloth,gold)
+  gem(c,5,-27,4,light)
+  if(p.job==='saint')paint(c,'M-8 -36 L-41 -50 -32 -37 -43 -39 -27 -28 -33 -28 -12 -18Z',white,gold)
+  if(p.job==='shade')paint(c,'M-16 -57 L12 -52 13 -39 0 -33 -16 -42Z',cloth,ink)
+ }
  if(p.route){paint(c,'M-9 -39 L-22 -46 -15 -31 -5 -24Z',gold);gem(c,-13,-36,3,'#40eefc')}
  c.restore()
 }
@@ -95,7 +129,11 @@ function head(c,r,img){
  c.save();c.translate(...r.neck);c.rotate(r.pitch*.24-.045+(r.clip==='hurt'?-.23:0))
  // Original profile art is a rigid head attachment, in source-atlas coordinates.
  if(img.naturalWidth){
-  if(mage){
+  if(heads[r.job]){
+   const [x,y,w,h,px,py,s]=heads[r.job]
+   c.scale(s,s);c.translate(-px,-py)
+   c.drawImage(img,x,y,w,h,x,y,w,h)
+  }else if(mage){
    c.translate(-248*.475,-95*.475);c.scale(.475,.475)
    c.clip(new Path2D('M196 9 H298 V94 L268 96 246 88 221 103 196 89Z'))
    c.drawImage(img,192,6,109,102,192,6,109,102)
@@ -130,9 +168,53 @@ function grip(c,b,mage){
  paint(c,'M0 -4 L5 -3 M1 -1 L6 0 M1 2 L5 3',null,mage?'#bf8460':steel,1)
  c.restore()
 }
+function arsenal(c,r,p,back){
+ if(!costume[p.job])return false
+ const [base,cloth]=costume[p.job],tint=colors[p.gear?.quality]||light
+ if(p.job==='soul'){
+  paint(c,'M-14 -2 L48 -4 48 4 -14 2Z',gold,light)
+  c.translate(46,0);c.rotate(r.clock*.05)
+  for(let i=0;i<6;i++){
+   c.rotate(Math.PI/3)
+   paint(c,'M-12 -17 L0 -31 10 -17 16 -12 10 -10 0 -17Z',gold,light)
+  }
+  c.strokeStyle=gold;c.lineWidth=4;c.beginPath();c.arc(0,0,18,0,7);c.stroke()
+  gem(c,0,0,10,p.fusion?'#ff8b38':cloth)
+ }else if(p.job==='tech'||p.route==='trapper'){
+  if(p.route==='cannon')c.scale(1.05,1.27)
+  paint(c,'M-23 -10 L-7 -14 17 -16 34 -13 45 -7 104 -8 112 -1 106 9 44 10 29 17 2 17 -8 9 -26 9Z',base,gold,1.7)
+  paint(c,'M15 -15 L59 -12 50 -5 26 -6 20 9 11 11 2 -3Z',cloth,gold)
+  paint(c,'M35 -3 L108 -3 102 2 32 2Z',p.heat>70?'#ff6921':'#57efff',null)
+  paint(c,'M73 -10 L92 -10 98 -6 73 -6Z M89 6 H107 L101 12 86 12Z',gold)
+  gem(c,12,0,8,'#48ffff')
+  if(p.route==='trapper')paint(c,'M62 0 L40 -21 54 -41 50 -23 82 0 50 23 54 41 40 21Z',cloth,tint)
+ }else if(p.job==='shade'){
+  paint(c,'M-10 -2 H10 L13 -11 20 -6 Q52 -6 62 25 Q41 6 19 6 L13 12 10 2 H-10Z',cloth,'#ffb9cf',1.3)
+  paint(c,'M15 -4 Q38 -4 54 16 L23 3Z',base,tint)
+  gem(c,15,0,5,'#ff4379')
+ }else if(back){
+  c.rotate(2.8-r.v[2]*.008)
+  paint(c,'M0 -43 L26 -28 25 4 17 28 0 49 -20 27 -26 -27Z',base,light,2.4)
+  paint(c,'M0 -36 L21 -25 19 5 0 41 -17 14 -22 -23Z',white,gold,2)
+  paint(c,'M0 -29 L5 -6 20 0 6 5 0 34 -6 5 -19 0 -5 -5Z',gold,base)
+  gem(c,0,1,7,base)
+ }else{
+  paint(c,'M-18 -3 H85 V3 H-18Z',base,gold,2)
+  c.translate(72,0)
+  for(let i=0;i<8;i++){c.rotate(Math.PI/4);paint(c,'M-8 -9 L0 -27 9 -8Z',gold,light)}
+  gem(c,0,0,13,light);gem(c,0,0,7,base)
+ }
+ return true
+}
 function weapon(c,r,p,back){
  c.save();c.translate(...(back?r.other:r.arm)[2]);c.rotate(back?(r.clip==='dance'&&r.v[6]>35?.06:-2.8+r.v[2]*.008):r.a)
  const mage=r.mage
+ if(p.gear?.classMod){
+  c.save();c.rotate(r.clock*.07)
+  for(let j=0;j<3;j++){c.rotate(Math.PI*2/3);gem(c,0,-23,4,colors[p.gear.quality]||light)}
+  c.restore()
+ }
+ if(arsenal(c,r,p,back)){c.restore();return}
  paint(c,'M-17 -2 L16 -3 16 3 -17 2Z',dark,gold)
  gem(c,-16,0,3,mage?'#ca79fe':'#40eeff')
  if(mage){
@@ -168,10 +250,16 @@ export function drawRig(c,r,p,img){
  cloak(c,r)
  leg(c,r,r.back,r.feet[1],true)
  arm(c,r,r.other,false)
- if(p.route==='twin')weapon(c,r,p,true)
+ if(p.route==='twin'||p.job==='shade'&&p.route!=='trapper'||p.job==='saint')weapon(c,r,p,true)
  grip(c,r.other,r.mage)
  leg(c,r,r.front,r.feet[0],false)
  body(c,r,p);head(c,r,img)
- arm(c,r,r.arm,true);weapon(c,r,p,false);grip(c,r.arm,r.mage)
+ arm(c,r,r.arm,true)
+ if(costume[p.job]){
+  c.save();c.translate(...r.arm[0]);c.rotate(r.pitch)
+  paint(c,'M-15 0 L-8 -12 4 -14 15 2 8 9 -12 6Z',costume[p.job][0],gold,1.6)
+  gem(c,0,-3,5,costume[p.job][1]);c.restore()
+ }
+ weapon(c,r,p,false);grip(c,r.arm,r.mage)
  c.restore()
 }

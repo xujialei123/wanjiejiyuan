@@ -15,8 +15,8 @@ function assemble(cache,p,rig,clock){
  const slot=cache.layer??=surface()
  const q=slot.context
  q.clearRect(-205,-302,430,328)
- drawRig(q,rig,p,art[p.job])
- if((p.dash||p.cast&&['dance','eclipse','reprisal','nova'].includes(p.cast.id)&&p.cast.t<33)&&(!cache.ghosts.length||clock-cache.ghosts.at(-1).at>2)){
+ drawRig(q,rig,p,art[p.job]||art.heroes)
+ if((p.dash||p.cast&&['dance','eclipse','reprisal','nova','ambush','ambit','ult_nightblade','ult_twin','night'].includes(p.cast.id)&&p.cast.t<33)&&(!cache.ghosts.length||clock-cache.ghosts.at(-1).at>2)){
   const image=cache.pool.pop()||surface()
   image.context.clearRect(-205,-302,430,328)
   image.context.drawImage(slot.canvas,-205,-302)
@@ -26,22 +26,30 @@ function assemble(cache,p,rig,clock){
 }
 export function resetActors(){tracks.clear()}
 export const art={}
-for(const id of ['vista','blade','mage','enemies','bridge']){
+export function loadArt(id){
+ if(!art[id].src)art[id].src='client/media/'+id+'.webp?v=040'
+ return art[id]
+}
+for(const id of ['vista','blade','mage','enemies','bridge','heroes','harbor','inferno']){
  const img=new Image()
  img.decoding='async'
- img.fetchPriority=id==='bridge'||id==='enemies'?'low':'auto'
- img.src='client/media/'+id+'.webp?v=021'
+ img.fetchPriority=id==='heroes'||id==='harbor'||id==='bridge'||id==='enemies'?'low':'auto'
+ if(!['heroes','harbor','inferno'].includes(id))img.src='client/media/'+id+'.webp?v=021'
  art[id]=img
 }
 // Source rect, pivot x from sheet origin, foot baseline.
-const portraits={blade:[10,0,470,490,262,459],mage:[10,0,470,490,248,450]}
+const portraits={soul:[0,0,590,581,306,569],tech:[622,0,632,582,931,573],shade:[0,583,620,670,308,1220],saint:[637,563,617,690,955,1231],blade:[10,0,470,490,262,459],mage:[10,0,470,490,248,450]}
+const foundry={
+ wing:[0,0,600,569,263,495,.245],shell:[602,82,652,428,936,499,.325],
+ prism:[40,573,481,530,291,1062,.26],gate:[524,550,730,658,890,1188,.446]
+}
 const creatures={
  wing:[0,0,596,578,255,484,.226],shell:[623,0,620,560,920,525,.297],
  prism:[0,600,470,640,272,1190,.222],gate:[471,590,783,664,963,1204,.415]
 }
 function sprite(c,img,[x,y,w,h,px,py],s){
  if(!img.naturalWidth)return
- const ratio=img===art.enemies?img.naturalWidth/1254:1
+ const ratio=img===art.enemies||img===art.inferno?img.naturalWidth/1254:1
  c.drawImage(img,x*ratio,y*ratio,w*ratio,h*ratio,(x-px)*s,(y-py)*s,w*s,h*s)
 }
 export function actor(c,p,time,clock,throttle=false){
@@ -68,7 +76,8 @@ export function actor(c,p,time,clock,throttle=false){
   c.drawImage(cache.layer.canvas,-205,-302)
  }else{
   c.scale(-p.face,1)
-  const rect=creatures[p.kind]
+  const hot=p.forge&&art.inferno.naturalWidth
+  const rect=(hot?foundry:creatures)[p.kind]
   if(p.kind!=='shell')c.translate(0,-18+wave*7)
   if(p.break)c.rotate(-.25)
   if(p.flash>0){
@@ -81,12 +90,15 @@ export function actor(c,p,time,clock,throttle=false){
    c.rotate(.23*Math.sin(f*3.14)-.17*f**8)
   }else if(p.recoil){c.translate(-p.recoil*2.7,0);c.rotate(-p.recoil*.015)}
   if(p.ice)c.filter='brightness(1.35) hue-rotate(155deg)'
-  sprite(c,art.enemies,rect,rect[6])
+  sprite(c,hot?art.inferno:art.enemies,rect,rect[6])
  }
  c.restore()
 }
 export async function preview(id){
- await art[id].decode()
+ const img=art[id]||loadArt('heroes')
+ const canvas=document.querySelector('#portrait')
+ await img.decode()
+ if(canvas!==document.querySelector('#portrait'))return
  const c=document.querySelector('#portrait')?.getContext('2d')
- if(c){c.clearRect(0,0,580,600);c.save();c.translate(290,520);sprite(c,art[id],portraits[id],1.13);c.restore()}
+ if(c){c.clearRect(0,0,580,600);c.save();c.translate(290,520);sprite(c,img,portraits[id],art[id]?1.13:id==='tech'?.88:.785);c.restore()}
 }

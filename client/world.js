@@ -1,5 +1,6 @@
 import {art,actor} from './animation/actors.js'
 import {text,bar,hud} from './ui/hud.js'
+import {familiar} from './animation/familiars.js'
 import {glow,star} from './animation/astral.js'
 import {paintFx,tremor,setupFx} from './vfx.js'
 import {rules,monsters} from '/config/game.js'
@@ -46,8 +47,20 @@ export function render(s,id,time){
  if(art.vista.naturalWidth)c.drawImage(art.vista,-camera*.14,-90,1360,765)
  if(g.mobs.some(m=>m.phase===2)){c.fillStyle='#ba184d45';c.fillRect(0,0,1280,720)}
  c.save();c.translate(-Math.round(camera)+tremor(time),tremor(time,true))
- floor()
+ if(g.map===1&&art.harbor.naturalWidth){
+  c.drawImage(art.harbor,0,630,1254,624,-12,-90,rules.width+24,785)
+  for(let i=0;i<22;i++){
+   const h=(time*.058+i*159)%347
+   c.fillStyle=i%2?'#ffb261':'#ff793d';c.fillRect(61*i+camera+Math.sin(h*.024)*19,410-h,2,4)
+  }
+ }else floor()
  setupFx(c,s.players,p,camera,quality>0)
+ for(const a of g.hazards||[]){
+  c.fillStyle='#fe271079';c.fillRect(0,442+a.z,rules.width,76)
+  c.fillStyle='#ffc45d';c.fillRect(0,442+a.z,rules.width,3);c.fillRect(0,516+a.z,rules.width,3)
+  text(c,'熔岩喷发  ·  换线或跳起    '+(a.ttl/60).toFixed(1),camera+640,486+a.z,24,'#fff6bb')
+ }
+ for(const u of g.units||[])familiar(c,u,time,quality>0||u.owner!==id)
  for(const m of g.mobs){
   const w=m.warn
   if(!w||!m.hp)continue
@@ -68,7 +81,12 @@ export function render(s,id,time){
   c.translate(0,-a.h)
   if(!mine&&Math.abs(a.x-p.x)<64&&Math.abs(a.z-p.z)<39&&a.z>=p.z)c.globalAlpha=.6
   if(a.flash>3&&quality<2)c.filter='brightness(1.82)'
+  if(a.ward||a.block||a.fusion){
+   c.strokeStyle=a.fusion?'#69ffcf':'#fce397';c.lineWidth=2;c.beginPath();c.ellipse(0,-82,71,98,0,0,7);c.stroke()
+   glow(c,0,-94,86,137,a.fusion?'jade':'gold',.43)
+  }
   actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3))
+  if(a.seals?.[id])text(c,'◆'.repeat(a.seals[id]),0,-115,15,'#ff99bb')
   if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push({a,mine,x,y:y-a.h-(a.job?191:a.kind==='wing'?141:178)})
   c.restore()
  }
@@ -80,7 +98,7 @@ export function render(s,id,time){
   placed.push({x,y})
   if(a.job)text(c,(mine?'▼ ':'')+a.name,x,y,15,mine?'#9dfff6':'white')
   else{
-   text(c,a.break?'破韧':a.ice?'冻结':monsters[a.kind].name,x,y,15,'#fff')
+   text(c,a.break?'破韧':a.ice?'冻结':a.forge?({wing:'赤焰隼',shell:'铸铁獠牙',prism:'熔火哨塔'})[a.kind]:monsters[a.kind].name,x,y,15,'#fff')
    bar(c,x-44,y+8,88,6,a.hp/a.max,'#ff746d')
   }
  }

@@ -48,10 +48,13 @@ try{
  const btn=async s=>record?p.click(s):p.tap(s)
  const key=async k=>record?p.keyboard.press(k):btn('[data-move='+k+']')
  const shot=async n=>p.screenshot({path:out+'/'+n+'.png'})
- for(const job of ['blade','mage']){
+ const extended=process.argv.includes('--full')
+ for(const job of extended?['soul','tech','shade','saint']:['blade','mage']){
   phase=job
   p.setDefaultTimeout(9000)
-  await btn('#go');await btn('#'+job);await btn('#practice')
+  await btn('#go');await btn('#'+job)
+  if(extended){await sleep(550);await shot(job+'-select')}
+  await btn('#practice')
   await wait(()=>p.me?.job===job&&p.me.star===100)
   await sleep(420)
   await p.evaluate(rec=>{
@@ -66,7 +69,14 @@ try{
   },record)
   if(record){
    await sleep(320)
-   if(job==='blade'){
+   if(extended){
+    await key('k');await sleep(750);await key('l');await sleep(990)
+    for(const route of [1,2]){
+     await p.keyboard.press(String(route));await sleep(245)
+     await p.keyboard.down('x');await sleep(job==='tech'&&route===2?990:235);await p.keyboard.up('x')
+     await sleep(900)
+    }
+   }else if(job==='blade'){
     await p.keyboard.down('d');await sleep(245);await p.keyboard.up('d')
     await key('k');await wait(()=>p.me.cast?.hit)
     await p.keyboard.press('Space');await wait(()=>p.me.h>24)
@@ -75,18 +85,29 @@ try{
    }else{
     await key('k');await wait(()=>p.me.cast?.hit);await key('l')
    }
+   if(!extended){
    await sleep(1060)
    await p.keyboard.press('2');await wait(()=>p.me.route===(job==='blade'?'twin':'orbit'))
    await sleep(290);await key('x');await sleep(1350)
    await p.keyboard.press('1');await wait(()=>p.me.route===(job==='blade'?'heavy':'ruin'))
    await sleep(260);await p.keyboard.down('x');await sleep(1060);await p.keyboard.up('x');await sleep(920)
+   }
    await p.keyboard.press('0');await wait(()=>!p.me.route);await sleep(300)
+  }
+  if(extended&&!record){
+   await key('k');await wait(()=>p.me.cast?.t>=12);await shot(job+'-skill');await wait(()=>!p.me.cast)
+   for(const i of [2,3]){
+    const before=p.me.route
+    await btn('.switches button:nth-child('+i+')')
+    await wait(()=>p.me.route&&p.me.route!==before)
+    await key('x');await wait(()=>p.me.cast?.t>=6);await wait(()=>!p.me.cast)
+   }
   }
   await key('v');await wait(()=>p.me.cast?.ultimate)
   assert.equal(p.me.star,0)
   if(!record){
    await wait(()=>p.me.cast?.t>=(job==='blade'?17:31));await shot(job+'-windup')
-   await wait(()=>p.me.cast?.t>=(job==='blade'?46:42));await shot(job+'-hit')
+   await wait(()=>p.me.cast?.t>=(job==='blade'||job==='shade'?46:42));await shot(job+'-hit')
   }
   await wait(()=>!p.me.cast&&p.me.damage>0)
   await sleep(470)

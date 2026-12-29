@@ -1,3 +1,5 @@
+import {arts} from './animation/familiars.js'
+import {qualities,colors} from '/config/armory.js'
 import {skills} from '/config/game.js'
 import {text} from './ui/hud.js'
 import {tone} from './audio/sound.js'
@@ -12,7 +14,7 @@ export function events(list,id){
   const mine=id===e.by,impact=e.type==='hit'||e.type==='融爆'||e.type==='hurt'
   const power=e.type==='hurt'?2:e.weight||1
   const sound=impact&&power===3?'impact':e.type
-  if(!played.has(sound)&&(mine||!e.by||skills[e.type])){tone(sound);played.add(sound)}
+  if(!played.has(sound)&&(mine||!e.by||skills[e.type])){tone(sound,mine?0:max(-.5,min(.5,(e.x-720)/1400)));played.add(sound)}
   if(mine&&impact&&(!reduced.matches)&&(now-strikeAt>70||force<=power*3)){
    strikeAt=now;force=power*3;axis=e.dir||1
   }
@@ -37,10 +39,17 @@ function backlight(c,p,low){
  c.save();c.translate(p.x,480+p.z-p.h);c.scale(p.face,1)
  c.globalAlpha*=level
  if(a.ultimate){
-  const magic=k==='supernova',x=magic?266:192
+  const magic=k==='supernova'||s.fx==='void',x=magic?266:192
   glow(c,x,-86,371,258,key,.55)
   seal(c,x,0,magic?317:240,key,t*.035,.26)
-  if(magic){
+  if(s.fx&&s.fx!=='void'&&s.fx!=='shadow'&&s.fx!=='earth'){
+   const size=60+clamp(t/24)*110
+   seal(c,172,-155,size,key,t*.066)
+   for(let j=0;j<(low?3:7);j++){
+    const a=2*PI*j/(low?3:7)+t*.048
+    star(c,172+cos(a)*size,-155+sin(a)*size,17+11*sin(a*3),key,a)
+   }
+  }else if(magic){
    seal(c,x,-173,158+sin(t*.19)*11,'void',-t*.035)
    if(t<=42){
     const u=clamp((t-24)/18),h=244*(1-u*u)
@@ -118,10 +127,11 @@ function skill(c,e,u,low){
  const arc=1-(1-u)**3
  c.scale(e.face,1)
  c.globalAlpha*=clamp((1-u)*1.56)
+ if(s.fx&&arts(c,s,i,u,low,key))return
  if(large||k==='vortex'&&i===2){
   const x=s.pull||198,w=s.reach*.6
   glow(c,x,0,w*1.35,256,key,.85)
-  if(k==='eclipse')skybreak(c,x,u,low)
+  if(k==='eclipse'||s.fx==='shadow'||s.fx==='earth')skybreak(c,x,u,low)
   else{
    cut(c,x,0,w*1.49,0,'gold',1.8-1.6*u)
    cut(c,x,0,w*1.22,-1.16,key,2.4-2*u)
@@ -173,14 +183,32 @@ export function paintFx(c,time,low,camera){
  let active=0,heavy=0
  for(const e of effects){
   const age=max(0,time-e.born),k=e.type,s=skills[k]
-  const life=s?s.ultimate?(e.value===s.frames.length-1?503:241):['slash','dance','spark','nova','stab','reprisal'].includes(k)?242:450:e.impact?535:680
+  const life=k==='loot'?1690:k==='link'?185:s?s.ultimate?(e.value===s.frames.length-1?503:241):['slash','dance','spark','nova','stab','reprisal'].includes(k)?242:450:e.impact?535:680
   if(age>=life)continue
   effects[active++]=e
-  if(e.x<camera-550||e.x>camera+1830)continue
+  if(k!=='lava'&&(e.x<camera-550||e.x>camera+1830))continue
   const u=age/life,cheap=low||!e.mine||heavy>5
   c.save();c.translate(e.x,480+e.z-e.h-73)
   c.globalAlpha=clamp((1-u)*1.95)
-  if(s){
+  if(k==='loot'){
+   const bounce=clamp(u*4),col=colors[e.tier]
+   c.translate(0,53-sin(bounce*PI)*102)
+   const light=c.createLinearGradient(0,0,0,-196);light.addColorStop(0,col);light.addColorStop(1,col+'00')
+   c.fillStyle=light;c.fillRect(-6,-192,12,192);c.fillStyle=col;c.fillRect(-1,-114,2,114)
+   star(c,0,-14,31,'gold',u*3)
+   c.fillStyle='#071327db';c.fillRect(-105,-155,210,34)
+   text(c,qualities[e.tier]+' · '+e.name,0,-132,18,col)
+  }else if(k==='lava'){
+   c.translate(camera,73)
+   for(let j=0;j<12;j++)cut(c,j*117,-24,119*(1-u),1.46,'fire',1.8*(1-u))
+  }else if(k==='link'){
+   const dx=e.tx-e.x,dy=e.ty-e.z+e.h
+   cut(c,dx/2,dy/2+17,Math.hypot(dx,dy)*.56,Math.atan2(dy,dx),e.kind==='trap'?'blood':'jade',.65*(1-u))
+  }else if(k==='echo')cut(c,0,0,112,-.5,'blade',1-u)
+  else if(k==='aid'){
+   glow(c,0,0,56,95,'jade',.5)
+   text(c,(e.shield?'护盾 +':'+')+e.value,0,-108-84*u,23,'#88ffc0')
+  }else if(s){
    if(e.mine||heavy<5){
     c.globalAlpha*=e.mine?1:.44
     skill(c,e,u,cheap);heavy++

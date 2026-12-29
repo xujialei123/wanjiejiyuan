@@ -150,7 +150,8 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
 .touch #outpost{top:calc(var(--top,10px) + 1px)}
 .touch #retreat{display:none}
 @media (max-height:510px),(max-width:740px){
- .touch #outpost{top:calc(var(--top,8px) + 40px);font-size:11px}
+ .touch #outpost{top:calc(var(--top,8px) + 1px);font-size:11px}
+ @media(max-width:740px){.touch #outpost{top:calc(var(--top,8px) + 39px)}}
  #outpost small{font-size:11px}
  #outpost div{min-width:130px}
  #outpost button{font-size:12px;height:36px;padding:0 7px}
@@ -160,5 +161,8 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
 }
 @media (orientation:portrait){.touch #outpost{top:calc(var(--top,10px) + 72px)}}
 #outpost [role=button],#outpost canvas{pointer-events:auto;cursor:pointer;touch-action:manipulation}
-#outpost canvas{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);width:min(92vw,480px);border:1px solid #bd9757;border-radius:6px;max-height:34dvh}
+#outpost canvas:not(.radar){position:fixed;top:calc(100% + 6px);left:50%;transform:translateX(-50%);width:min(95vw,610px,110dvh);border:1px solid #bd9757;border-radius:6px;z-index:6}
+#outpost canvas.radar{position:absolute;top:calc(100% + 6px);left:calc(50% - 48vw);width:clamp(92px,13vw,148px);border:1px solid #bc9a67;border-radius:5px;opacity:.92}
+@media (max-height:520px){#outpost canvas.radar{width:min(20vh,95px);left:calc(50% - 48vw)}}
+@media (orientation:portrait){#outpost canvas.radar{width:82px}#outpost{max-width:99vw}#outpost button{padding:0 5px}#outpost small{font-size:10px}}
 #outpost #cross{background:#523583;border-color:#c49efb}

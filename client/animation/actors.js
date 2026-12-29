@@ -32,7 +32,7 @@ export function loadArt(id){
  if(!art[id].src)art[id].src='client/media/'+id+'.webp?v=040'
  return art[id]
 }
-for(const id of ['faces','wilds','vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents','nightmares','wanderers','wharf','market','shrine','citadel','sanctum','items']){
+for(const id of ['overland','soil','faces','wilds','vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents','nightmares','wanderers','wharf','market','shrine','citadel','sanctum','items']){
  const img=new Image()
  img.decoding='async'
  img.fetchPriority=id==='wharf'?'high':id==='vista'?'auto':'low'

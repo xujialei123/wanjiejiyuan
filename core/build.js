@@ -22,7 +22,7 @@ export function resonate(g,p,m,s,react,pop,strike){
  if(mode==='quake'||mode==='drain'||mode==='shock'){
   g.emit('echo',m,0,p.id)
   for(const a of mode==='shock'?g.mobs:[m]){
-   if(!a.hp||Math.hypot(a.x-m.x,a.z-m.z)>220)continue
+   if(!a.hp||a.zone!==m.zone||a.pocket!==m.pocket||Math.hypot(a.x-m.x,a.z-m.z)>220)continue
    if(a!==m)g.emit('link',m,0,p.id,{tx:a.x,ty:a.z-a.h,kind:'trap'})
    strike(g,p,a,{assist:true,power:mode==='shock'?36:mode==='drain'?24:70,poise:mode==='quake'?45:8})
   }

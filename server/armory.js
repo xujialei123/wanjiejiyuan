@@ -71,11 +71,11 @@ export function drop(p,b,kind,map,random=Math.random){
  if(!deposit(b,x)){b.last.recycled++;return}
  return x
 }
-export function wildDrop(b,job,area,rank,random=Math.random){
+export function wildDrop(b,job,area,rank,random=Math.random,slots){
  const royal=rank==='world',elite=rank==='elite',set=regalia[area]
  const artifact=royal&&(!(b.trophies||[]).includes(area)||random()<.23)
  const tier=royal?(random()<.08?7:random()<.3?6:5):elite?(random()<.22?5:4):random()<.1?4:3
- const slot=artifact?10+area%2:Math.floor(random()*10)
+ const slot=artifact?10+area%2:slots?slots[Math.floor(random()*slots.length)]:Math.floor(random()*10)
  const x=generate(b,job,royal?'boss':'elite',random,{slot,tier})
  x.origin=area;x.name=set.brand+'·'+(slot===0?weapons[job]:gearNames[slot])
  if(artifact){x.artifact=area;x.name=set.artifact;x.lock=true}

@@ -214,6 +214,17 @@ export function animate(p,clock,cache){
  cache.wind=(cache.wind??next.flow)+(next.flow-(cache.wind??next.flow))*(1-.76**dt)
  next.flow=cache.wind
  momentum(cache,next,p,dt)
+ if(p.zone!=null){
+  const aim=p.az||0
+  cache.depth=(cache.depth??aim)+(aim-(cache.depth??aim))*(1-.63**dt)
+  const d=cache.depth
+  if(p.walk&&!p.h&&!p.cast){
+   next.feet=next.feet.map(([x,y],i)=>[x*(1-.51*Math.abs(d))+(i?6:-6)*d,y+x*.21*d])
+   next.v[2]*=1-.28*Math.abs(d)
+   next.v[1]+=1.7*sin(next.phase*PI*4)
+  }
+  if(p.cast){next.v[4]+=d*14;next.v[5]+=d*32}
+ }
  cache.last=next
  const rig=skeleton(p,next)
  const look=rig.pitch*.22-.05+sin(clock*.064)*.022
@@ -227,7 +238,7 @@ export function animate(p,clock,cache){
  const turn=cache.side??p.face
  const nextSide=turn+(p.face-turn)*(1-(p.cast||p.dash?.24:p.citizen?.79:.71)**dt)
  cache.side=nextSide
- const target=(resting&&!p.walk?.62:.32)+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
+ const target=(resting&&!p.walk?.62:.32)+(cache.depth||0)*.51+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
  rig.yaw=target+(PI/2-target)*(1-nextSide*p.face)
  rig.tool=p.citizen&&p.job===1&&!p.away&&!p.walk
  return rig

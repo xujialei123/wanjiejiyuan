@@ -1,4 +1,5 @@
 import {jobs,rules} from '../config/game.js'
+import {slide} from '../config/atlas.js'
 export const limit=(v,min,max)=>Math.min(max,Math.max(min,v))
 export function stats(job,item){
  return {max:jobs[job].hp+(item?.life||0),atk:1+(item?.atk||0)/100}
@@ -29,7 +30,7 @@ export function control(p,keys){
  fall(p)
  if(airborne&&!p.h)p.land=7
  if(p.knock){
-  p.x=limit(p.x+p.knock,p.edge||45,(p.extent||rules.width)-45);p.knock*=.71
+  if(p.zone!=null)slide(p,p.knock*(p.kx??1),p.knock*(p.kz||0));else p.x=limit(p.x+p.knock,p.edge||45,(p.extent||rules.width)-45);p.knock*=.71
   if(Math.abs(p.knock)<.25)p.knock=0
  }
  if(p.stun)return false
@@ -39,20 +40,35 @@ export function control(p,keys){
  }
  const dx=Number(keys.includes('d'))-Number(keys.includes('a'))
  const dz=Number(keys.includes('s'))-Number(keys.includes('w'))
- if(dx&&!p.cast&&!p.dash)p.face=dx
+ if(!p.cast&&!p.dash){
+  if(dx)p.face=dx
+  if(p.zone!=null&&(dx||dz)){
+   const n=Math.hypot(dx,dz)
+   p.ax=dx/n;p.az=dz/n
+  }
+ }
  if(keys.includes('shift')&&!p.cast?.ultimate&&!p.dodge&&(!p.cast||p.cast.hit&&p.mp>=10)){
   if(p.cast){p.mp-=10;p.cast=null}
   if(p.route==='twin')p.mp=Math.min(100,p.mp+18)
+  if(p.zone!=null&&(dx||dz)){
+   const n=Math.hypot(dx,dz)
+   p.ax=dx/n;p.az=dz/n;if(dx)p.face=dx
+  }
   p.evadeX=p.x;p.evadeZ=p.z
   p.buffer=null;p.dash=rules.dash;p.safe=17;p.dodge=rules.dashCd
  }
- if(p.dash){p.x=limit(p.x+14*p.face,p.edge||45,(p.extent||rules.width)-45);p.dash--;return false}
+ if(p.dash){if(p.zone!=null)slide(p,14*p.ax,14*p.az);else p.x=limit(p.x+14*p.face,p.edge||45,(p.extent||rules.width)-45);p.dash--;return false}
  if(keys.includes(' ')&&!p.h&&!p.vy&&!p.cast){p.vy=rules.jump;p.buffer=null}
  if(p.cast?.ultimate||p.cast?.id==='plunge')return true
  const speed=rules.speed*(p.cast?0.33:1)/(dx&&dz?1.25:1)
  const x=p.x,z=p.z
+ if(p.zone!=null){
+  const v=rules.speed*(p.cast?.33:1)*1.24/(dx&&dz?Math.SQRT2:1)
+  slide(p,dx*v,dz*v)
+ }else{
  p.x=limit(p.x+dx*speed,p.edge||45,(p.extent||rules.width)-45)
  p.z=limit(p.z+dz*speed*.67,-rules.depth,rules.depth)
+ }
  const dist=Math.hypot(p.x-x,p.z-z)
  p.walk=dist>.01
  if(!p.h)p.travel+=dist

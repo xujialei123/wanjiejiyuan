@@ -117,7 +117,7 @@ export function setupFx(c,players,p,camera,low){
  const a=p.cast
  if(a?.ultimate){
   c.save();c.globalAlpha=clamp(a.t/9)*clamp((skills[a.id].end-a.t)/15)
-  c.fillStyle='#070629a8';c.fillRect(camera-12,-12,1304,744)
+  c.fillStyle='#070629a8';if(p.zone!=null)c.fillRect(camera-60,p.z-300,1870,1600);else c.fillRect(camera-12,-12,1304,744)
   c.restore()
  }
  for(const q of players){
@@ -254,6 +254,13 @@ export function paintFx(c,time,low,camera){
   }else if(s){
    if(e.mine||heavy<5){
     c.globalAlpha*=e.mine?1:.44
+    if(e.zone!=null&&e.az){
+     c.rotate(Math.atan2(e.az*e.face,e.ax*e.face))
+    }
+    if(e.zone!=null&&!cheap&&u<.68){
+     const key=school(k,e.value,e.route),reach=Math.min(s.reach,365)
+     for(const side of [-1,1])cut(c,e.face*reach*(.32+.51*u),side*(10+31*u),reach*(.43-u*.43),side*.16,key,.72*(1-u))
+    }
     skill(c,e,u,cheap);heavy++
    }
   }else if(e.impact||k==='death'){
@@ -277,7 +284,9 @@ export function paintFx(c,time,low,camera){
     text(c,skills[e.skill].name,0,-148-9*u,31,'#fff5cd','center','KaiTi')
    }
   }else if(k==='swing'){
-   hostile(c,e,u,low)
+   c.save()
+   if(e.az)c.rotate(Math.atan2(e.az*e.face,e.ax*e.face))
+   hostile(c,e,u,low);c.restore()
    if(u<.4){c.strokeStyle='#ffae87';c.lineWidth=6*(1-u*2);c.beginPath();c.ellipse(0,52,59+220*u,21+u*50,0,0,PI*2);c.stroke()}
   }else if(k==='perfect'){
    seal(c,0,0,126,'blade',u*2)

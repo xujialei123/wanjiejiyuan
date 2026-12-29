@@ -52,18 +52,33 @@ try{
  if(!online){
   p.once('dialog',d=>d.accept());await tap('#pk');await wait(()=>me().pk);await tap('#pk');await wait(()=>!me().pk)
  }
- await p.keyboard.down('d');await wait(()=>me().x>=850);await p.keyboard.up('d')
+ const x=me().x,z=me().z
+ assert.equal(me().zone,0);assert.equal(state.game.zone,0)
+ const cdp=await p.context().newCDPSession(p)
+ const box=await p.locator('#stick').boundingBox()
+ const stick=(dx,dy)=>({x:box.x+box.width*(.5+dx),y:box.y+box.height*(.5+dy),id:1})
+ const multi=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints})
+ await multi('Start',stick(0,0));await multi('Move',stick(-.22,-.23))
+ await wait(()=>me().x<x-81&&me().z<z-81)
+ await multi('End')
+ await p.evaluate(()=>{
+  window.frames09=[]
+  const start=performance.now()
+  requestAnimationFrame(function tick(t){if(t-start<4700){window.frames09.push(t);requestAnimationFrame(tick)}})
+ })
+ for(const [key,done] of [['w',()=>me().z<z-350],['s',()=>me().z>=z],['a',()=>me().x<x-200],['d',()=>me().x>x+410]]){
+  await p.keyboard.down(key);await wait(done);await p.keyboard.up(key)
+ }
  await snap('wild')
  await p.keyboard.down('j');await p.keyboard.down('k')
  await sleep(1400);await snap('attack')
  await p.keyboard.up('j');await p.keyboard.up('k')
- if(!online){
-  await p.keyboard.down('d');await wait(()=>me().x>=1690);await p.keyboard.up('d')
-  await tap('#cross');await wait(()=>me().x>10800);await snap('ridge')
-  await tap('#outpost [role=button]');await snap('chart');await tap('#outpost canvas')
-  await wait(()=>!me().transit)
-  await tap('#cross');await wait(()=>me().x<3000)
- }
+ const timing=await p.evaluate(()=>{
+  const a=window.frames09,d=a.slice(1).map((v,i)=>v-a[i]).sort((a,b)=>a-b)
+  return {samples:d.length,fps:Math.round(d.length*1000/(a.at(-1)-a[0])),p95:Math.round(d[Math.floor(d.length*.95)]),pixels:document.querySelector('#field').width}
+ })
+ console.log('844x390 Chrome rAF walk+attack',timing)
+ await tap('#outpost [role=button]');await snap('chart');await tap('#outpost canvas:not(.radar)')
  await p.setViewportSize({width:390,height:844});await snap('portrait')
  await p.setViewportSize({width:844,height:390})
  p.once('dialog',d=>d.accept());await tap('#leavePad');await wait(()=>state.stage==='lobby')

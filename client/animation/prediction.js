@@ -4,7 +4,7 @@ import {playSkill} from '../../core/skill.js'
 // HP, drops and remote entities are always read from authoritative snapshots.
 const tick=1000/60
 const noop=()=>{}
-const visual=['x','z','h','vy','walk','face','travel','land','cast','combo','dash','dodge']
+const visual=['x','z','h','vy','walk','ax','az','face','travel','land','cast','combo','dash','dodge']
 export function prediction(){
  let pending=[],held=[],seq=0,age=0,received=0,last=null,lastTime=0,base=null
  function input(keys,now){
@@ -13,7 +13,7 @@ export function prediction(){
   return seq
  }
  function receive(p,frame,now){
-  if(!p||p.hp<=0||base&&p.route!==base.route||now-received>600&&base){
+  if(!p||p.zone!==base?.zone||p.pocket!==base?.pocket||p.hp<=0||base&&p.route!==base.route||now-received>600&&base){
    last=null;pending=[];held=[];age=0
   }
   received=now;base=p
@@ -63,7 +63,7 @@ export function prediction(){
    const frames=(now-lastTime)/tick
    for(const axis of ['x','z','h']){
     const delta=v[axis]-last[axis]
-    const max=(axis==='h'?15:v.dash||last.dash||v.cast?19:axis==='z'?4.1:6)*frames
+    const max=(axis==='h'?15:v.dash||last.dash||v.cast?19:v.zone!=null?8:axis==='z'?4.1:6)*frames
     if(Math.abs(delta)<110&&Math.abs(delta)>max)v[axis]=last[axis]+Math.sign(delta)*(max+.27*(Math.abs(delta)-max))
    }
   }

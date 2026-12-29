@@ -85,7 +85,7 @@ function connect(){
   if(msg.type==='reset'){fieldUi();dismiss();closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
   if(msg.type!=='state')return
   fieldUi(msg,id,send)
-  if(msg.outdoor||msg.game?.wild||msg.stage==='lobby')loadArt('wilds')
+  if(msg.outdoor||msg.game?.wild||msg.stage==='lobby'){loadArt('wilds');loadArt('overland');loadArt('soil')}
   if(msg.stage==='lobby'||msg.map===1)loadArt('harbor')
   if(msg.stage==='lobby'){
    loadArt('items')
@@ -101,7 +101,7 @@ function connect(){
   // Job portraits share the same atlas as the in-world avatars.
   const enter=state?.stage!==msg.stage
   const restart=!enter&&msg.stage==='fight'&&msg.game.tick<state.game.tick
-  const newRoom=msg.stage==='fight'&&msg.game.room!==state?.game?.room
+  const newRoom=msg.stage==='fight'&&(msg.game.room!==state?.game?.room||msg.game.zone!==state?.game?.zone||msg.game.pocket!==state?.game?.pocket)
   state=msg
   if(msg.stage==='fight'){
    if(enter||restart||newRoom){

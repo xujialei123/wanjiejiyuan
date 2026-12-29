@@ -35,7 +35,11 @@ const book=[
  ['逆流长啸','line',445,61,60,131,43,'beam','blade'],['云海倒悬','target',166,88,64,197,97,'drain','ice'],
  ['重轮碾压','line',384,61,53,281,0,'guard','fire'],['日轮共振','self',253,95,68,0,57,'crack','gold'],
  ['千枝穿心','target',120,84,48,0,35,'bind','jade'],['返春汲取','self',237,79,54,30,61,'drain','jade'],
- ['王座审决','line',419,49,49,306,13,'draw','blood'],['蚀日大葬','target',188,94,64,0,81,'curse','void']
+ ['王座审决','line',419,49,49,306,13,'draw','blood'],['蚀日大葬','target',188,94,64,0,81,'curse','void'],
+ ['毒刺扇击','line',322,63,38,227,35,'sting','jade'],['雾巢缠足','target',139,98,58,0,14,'bind','jade'],
+ ['封棺敕令','target',132,103,54,93,0,'curse','gold'],['百碑震荡','self',250,186,69,0,45,'crack','gold'],
+ ['月轨扫掠','line',372,58,47,181,29,'scythe','ice'],['星盘坠火','target',153,93,60,55,49,'pyre','mage'],
+ ['撕界俯冲','line',306,71,41,249,75,'swoop','void'],['黑潮牵引','self',273,185,70,0,8,'drain','void']
 ]
 export const attacks=book.map(([name,aim,width,depth,frames,travel,arc,fx,key])=>({name,aim,width,depth,frames,travel,arc,fx,key}))
 export function style(m,map){

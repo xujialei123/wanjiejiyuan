@@ -4,12 +4,19 @@ import {oath} from './realm.js'
 import {deploy} from './companions.js'
 import {jobs,finisher,barSkills,skills,rules} from '../config/game.js'
 import {limit} from './character.js'
+import {slide,clearRay,distance,same} from '../config/atlas.js'
 export function inBox(p,m,s){
+ if(p.zone!=null){
+  if(!same(p,m))return false
+  const dx=m.x-p.x,dz=m.z-p.z,forward=dx*p.ax+dz*p.az,side=dz*p.ax-dx*p.az
+  return forward>=-24&&forward<=s.reach&&Math.abs(side)<=s.depth+12&&Math.abs(m.h-p.h)<(s.height||(m.kind==='gate'?178:101))&&clearRay(p,m)
+ }
  const dx=(m.x-p.x)*p.face
  return dx>=-23&&dx<=s.reach&&Math.abs(m.z-p.z)<=s.depth&&Math.abs(m.h-p.h)<(s.height||(m.kind==='gate'?178:101))
 }
 export function strike(g,p,m,s,scale=1){
  if(m.hp<=0||g.wild&&(!g.attackable(p,m)))return
+ if(g.wild)scale*=1+(p.rank||0)*.005
  const [sea,ore,tree,night]=p.gear?.heritage||[],arts=p.gear?.artifacts||[]
  if(sea>=6&&s.ultimate)scale*=1.22
  if(ore>=4&&m.break)scale*=1.2
@@ -59,7 +66,10 @@ export function strike(g,p,m,s,scale=1){
  }
  m.flash=7
  if(!boss){
-  if(s.pull){
+  if(g.wild){
+   if(s.pull){slide(m,(p.x+p.ax*s.pull-m.x)*.72,(p.z+p.az*s.pull-m.z)*.72);m.warn=null}
+   else if(!s.assist)slide(m,p.ax*9,p.az*9)
+  }else if(s.pull){
    m.x=limit(m.x*.28+(p.x+p.face*s.pull)*.72,p.edge||45,(p.extent||rules.width)-45)
    m.z+=(p.z-m.z)*.74;m.warn=null
   }else if(!s.assist)m.x=limit(m.x+p.face*9,p.edge||45,(p.extent||rules.width)-45)
@@ -95,7 +105,7 @@ export function strike(g,p,m,s,scale=1){
   g.emit('echo',m,0,p.id)
   strike(g,p,m,{power:Math.ceil(s.power*.25),poise:3,assist:true})
  }
- if(pop&&extra)for(const other of g.mobs||[])if(other!==m&&other.hp&&Math.abs(other.x-m.x)<240){
+ if(pop&&extra)for(const other of g.mobs||[])if(other!==m&&other.hp&&distance(other,m)<240&&clearRay(m,other)){
   g.emit('link',m,0,p.id,{tx:other.x,ty:other.z-other.h,kind:'trap'})
   strike(g,p,other,{power:marks*10,poise:10,assist:true})
  }
@@ -119,6 +129,10 @@ export function playSkill(g,p,keys){
   const air=!!(p.h||p.vy)
   const id=ultimate?finisher(p):counter?job.counter:
     i===2&&air&&p.job==='blade'?'plunge':!i&&p.job==='blade'&&p.combo===2&&!air?'stab':ids[i],s=skills[id]
+  if(g.wild&&(!keys.some(k=>'wasd'.includes(k))||counter)){
+   const q=g.aim(p,s)
+   if(q){const d=distance(p,q)||1;p.ax=(q.x-p.x)/d;p.az=(q.z-p.z)/d;if(Math.abs(p.ax)>.02)p.face=Math.sign(p.ax)}
+  }
   const speed=!i&&p.route==='twin'?1.5:1
   if(ultimate){p.star=0;p.safe=Math.max(p.safe,s.end);g.emit('awaken',p,0,p.id,{skill:id})}
   else if(counter){p.face=Math.sign(p.mark-p.x)||p.face;p.riposte=0;p.safe=Math.max(15,p.safe)}
@@ -138,7 +152,7 @@ export function playSkill(g,p,keys){
   const n=s.frames[0]
   const progress=t=>t*t*(3-2*t)
   const delta=progress(Math.min(1,a.t/n))-progress(prev/n)
-  p.x=limit(p.x+p.face*s.advance*delta,p.edge||45,(p.extent||rules.width)-45)
+  if(p.zone!=null)slide(p,p.ax*s.advance*delta,p.az*s.advance*delta);else p.x=limit(p.x+p.face*s.advance*delta,p.edge||45,(p.extent||rules.width)-45)
  }
  if(a.id==='plunge'&&a.t<=9){
   p.vy=0;p.h*=Math.max(0,1-1/(10-a.t))
@@ -153,11 +167,11 @@ export function playSkill(g,p,keys){
   const factor=s.ultimate?(index===s.frames.length-1?s.finish:1):s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1
   if(g.crystal)crack(g,p,s)
   if(g.chime?.hp&&g.wave===1&&!g.secret)crack(g,p,s,g.chime)
-  if(g.wild)g.duel(p,segment,factor*boost)
-  if(s.bolt)g.bolts.push({x:p.x,z:p.z,h:p.h,face:p.face,left:s.reach,owner:p.id})
+  if(g.wild){g.breakSeal(p,s);if(!s.bolt)g.duel(p,segment,factor*boost)}
+  if(s.bolt)g.bolts.push({x:p.x,z:p.z,h:p.h,face:p.face,left:s.reach,owner:p.id,zone:p.zone,pocket:p.pocket,ax:p.ax,az:p.az})
   else for(const m of g.mobs){
    if(!inBox(p,m,p.gear?.classMod&&p.job==='blade'?{...s,depth:s.depth+35}:s))continue
-   if(s===skills.vortex&&index===2&&Math.abs(m.x-(p.x+p.face*s.pull))>126)continue
+   if(!g.wild&&s===skills.vortex&&index===2&&Math.abs(m.x-(p.x+p.face*s.pull))>126)continue
    strike(g,p,m,segment,factor*boost)
   }
  }
@@ -168,9 +182,16 @@ export function fly(g){
  g.bolts=g.bolts.filter(b=>{
   const p=g.players.find(x=>x.id===b.owner)
   if(!p)return false
+  if(g.wild&&(!p.hp||!same(p,b)))return false
+  if(g.wild&&g.duel(p,{...s,reach:s.bolt},1,b))return false
   const target=g.mobs.filter(m=>m.hp>0&&inBox(b,m,{...s,reach:s.bolt})).sort((a,c)=>(a.x-c.x)*b.face)[0]
   if(target){strike(g,p,target,s);return false}
-  b.x+=b.face*s.bolt;b.left-=s.bolt
+  if(g.wild){
+   const q={...b,x:b.x+b.ax*s.bolt,z:b.z+b.az*s.bolt}
+   if(!clearRay(b,q))return false
+   Object.assign(b,q)
+  }else b.x+=b.face*s.bolt
+  b.left-=s.bolt
   return b.left>0
  })
 }

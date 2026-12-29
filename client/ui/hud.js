@@ -59,7 +59,7 @@ export function hud(c,s,p){
  }
  const shade=c.createLinearGradient(0,565,0,720)
  shade.addColorStop(0,'#03081b00');shade.addColorStop(1,'#03081bf9');c.fillStyle=shade;c.fillRect(0,565,1280,155)
- text(c,'W A S D　移动换线　　 空格　跳跃',36,674,16,'#e1ebff','left')
+ text(c,g.wild?'W A S D　自由移动　 空格　跳跃':'W A S D　移动换线　　 空格　跳跃',36,674,16,'#e1ebff','left')
  text(c,g.training?'练习模式　 ·　 不消耗装备':p.route?'X  转职技　 ·　 Esc  离开':'红色预警区可跳避　 ·　 Esc  离开',1240,674,15,'#e1ebff','right')
  const ready=p.star>=100
  text(c,p.riposte?'极限闪避  ·  J 反击':'V   '+skills[finisher(p)].name+'   '+(ready?'就绪':p.star+'%'),640,581,17,p.riposte?'#85fffb':ready?gold:'#f4dcff')

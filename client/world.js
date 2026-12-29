@@ -1,4 +1,4 @@
-import {landscape} from './animation/landscape.js'
+import {landscape,weather} from './animation/landscape.js'
 import {attacks} from '/config/foes.js'
 import {contents,roomNotice} from './animation/rooms.js'
 import {breeds} from '/config/expedition.js'
@@ -11,7 +11,7 @@ import {realms} from '/config/realms.js'
 import {rules,monsters,stages} from '/config/game.js'
 const c=document.querySelector('#field').getContext('2d',{alpha:false})
 const portrait=matchMedia('(orientation:portrait)')
-let camera=0,last=0,focus=null,quality=0,sample=0,slow=0,fast=0
+let ground=0,region=null,camera=0,last=0,focus=null,quality=0,sample=0,slow=0,fast=0
 // Downscale only after sustained missed frames. The logical viewport, HUD
 // coordinates and combat simulation are independent of backing resolution.
 function adapt(elapsed){
@@ -37,23 +37,33 @@ function floor(){
 }
 export function render(s,id,time){
  const p=s.players.find(q=>q.id===id),g=s.game
- const target=Math.max(g.start||0,Math.min((g.width||rules.width)-1280,p.x-593))
+ const target=g.wild?p.x-820:Math.max(g.start||0,Math.min((g.width||rules.width)-1280,p.x-593))
  const elapsed=time-last
  adapt(elapsed)
  camera=elapsed>250||Math.abs(camera-target)>1500||g.room&&g.tick-g.since<10?target:camera+(target-camera)*(1-.87**(elapsed*.06));last=time
+ const name=g.wild?g.zone*3+g.pocket:null
+ if(g.wild){
+  const z=p.z-525,cut=region!==name||Math.abs(ground-z)>560||elapsed>250
+  if(cut)camera=target
+  ground=cut?z:ground+(z-ground)*(1-.87**(elapsed*.06))
+ }
+ region=name
  if(portrait.matches&&document.body.classList.contains('touch')){
-  const center=Math.min(908,Math.max(372,p.x-camera+p.face*120))
+  const center=g.wild?640:Math.min(908,Math.max(372,p.x-camera+p.face*120))
   if(focus!==Math.round(center)){
    focus=Math.round(center)
    c.canvas.style.setProperty('--focus',focus/1280*100+'%')
   }
  }
  c.fillStyle='#112447';c.fillRect(0,0,1280,720)
- if(art.vista.naturalWidth)c.drawImage(art.vista,-camera*.14,-90,1360,765)
+ if(!g.wild&&art.vista.naturalWidth)c.drawImage(art.vista,-camera*.14,-90,1360,765)
  if(g.mobs.some(m=>m.phase===2)){c.fillStyle='#ba184d45';c.fillRect(0,0,1280,720)}
- c.save();c.translate(-Math.round(camera)+tremor(time),tremor(time,true))
+ c.save()
+ if(g.wild){c.scale(.78,.78);c.translate(0,-480-Math.round(ground))}
+ c.translate(-Math.round(camera)+tremor(time),tremor(time,true))
  const image=art[realms[g.theme>>1]]
- if(g.wild)landscape(c,g,camera,time,quality>0,art.wilds)
+ let decor=[]
+ if(g.wild)decor=landscape(c,g,p,camera,ground,time,quality>0,art)
  else if(g.secret&&art.sanctum.naturalWidth)c.drawImage(art.sanctum,-12,-127,rules.width+24,794)
  else if(g.map>=2&&image?.naturalWidth){
   const half=image.naturalHeight/2
@@ -75,7 +85,7 @@ export function render(s,id,time){
   c.fillStyle=g.wave===2?'#43092844':'#06244844'
   c.fillRect(-10,-10,rules.width+20,730)
  }
- contents(c,g,time,camera)
+ if(!g.wild)contents(c,g,time,camera)
  setupFx(c,s.players,p,camera,quality>0)
  for(const a of g.hazards||[]){
   if(a.total){
@@ -96,6 +106,24 @@ export function render(s,id,time){
   if(!w||!m.hp)continue
   const x=w.x-w.rx,y=480+w.z-w.rz
   const fraction=1-w.t/w.total
+  if(g.wild){
+   c.save();c.translate(w.x,480+w.z);c.rotate(Math.atan2(w.az,w.ax))
+   c.lineWidth=3;c.strokeStyle='#ffb295';c.fillStyle='#be003689'
+   c.fillRect(-w.rx,-w.rz,w.rx*2,w.rz*2);c.strokeRect(-w.rx,-w.rz,w.rx*2,w.rz*2)
+   c.fillStyle=w.t<8?'#ff6439cd':'#ff585c8f';c.fillRect(-w.rx,-w.rz,w.rx*2*fraction,w.rz*2)
+   if(attacks[w.id].aim==='line'){
+    c.beginPath();c.strokeStyle='#ffdfb6';c.lineWidth=2
+    for(let i=0;i<3;i++){
+     const x=w.rx*((fraction*2+i*2/3)%2-1)
+     c.moveTo(x-12,-11);c.lineTo(x,0);c.lineTo(x-12,11)
+    }
+    c.stroke()
+   }else{
+    c.strokeStyle='#fff1d2';c.beginPath();c.ellipse(0,0,w.rx*(1-fraction),w.rz*(1-fraction),0,0,Math.PI*2);c.stroke()
+   }
+   c.restore();text(c,attacks[w.id].name,w.x,480+w.z-w.rz-12,20,'#ffeaba')
+   continue
+  }
   if(attacks[w.id]){
    const skill=attacks[w.id]
    text(c,skill.name,Math.max(camera+60,Math.min(camera+1220,w.x)),y-10,17,'#ffecb3')
@@ -108,12 +136,17 @@ export function render(s,id,time){
   c.fillStyle='#ff6444';c.fillRect(x,y+2*w.rz-6,2*w.rx*(1-w.t/w.total),6)
  }
  const labels=[]
- for(const a of [...s.players,...g.mobs].sort((a,b)=>a.z-b.z)){
-  if(!a.job&&!a.hp||a.x-camera < -310||a.x-camera>1590)continue
+ for(const a of [...s.players,...g.mobs,...decor].sort((a,b)=>a.z-b.z)){
+  if(a.paint){a.paint();continue}
+  if(!a.job&&!a.hp||a.x-camera < -310||a.x-camera>(g.wild?1910:1590)||g.wild&&(a.z-ground< -100||a.z-ground>1280))continue
   const x=a.x,y=480+a.z,mine=a.id===id
   c.save();c.translate(x,y)
   c.fillStyle='#06102688';c.beginPath();c.ellipse(0,0,a.kind==='gate'?98:54,13,0,0,7);c.fill()
   if(mine){c.strokeStyle='#62fff4';c.stroke()}
+  if(mine&&g.wild){
+   c.save();c.rotate(Math.atan2(a.az,a.ax));c.fillStyle='#e2fff9'
+   c.beginPath();c.moveTo(52,-8);c.lineTo(72,0);c.lineTo(52,8);c.lineTo(57,0);c.fill();c.restore()
+  }
   c.translate(0,-a.h)
   if(!mine&&Math.abs(a.x-p.x)<64&&Math.abs(a.z-p.z)<39&&a.z>=p.z)c.globalAlpha=.6
   if(a.flash>3&&quality<2)c.filter='brightness(1.82)'
@@ -135,18 +168,19 @@ export function render(s,id,time){
   placed.push({x,y})
   if(a.job)text(c,(mine?'▼ ':'')+(a.red?'⚔ ':'')+a.name,x,y,15,a.red?'#ff697d':mine?'#9dfff6':'white')
   else{
-   text(c,a.break?'破韧':a.ice?'冻结':a.breed!=null?(a.elite?'精英 · ':'')+breeds[a.breed].name:a.forge?({wing:'赤焰隼',shell:'铸铁獠牙',prism:'熔火哨塔'})[a.kind]:monsters[a.kind].name,x,y,15,'#fff')
+   text(c,a.break?'破韧':a.ice?'冻结':a.breed!=null?(a.rare?'稀有 · ':a.elite?'精英 · ':a.deep?'凶暴 · ':'')+breeds[a.breed].name:a.forge?({wing:'赤焰隼',shell:'铸铁獠牙',prism:'熔火哨塔'})[a.kind]:monsters[a.kind].name,x,y,15,'#fff')
    bar(c,x-44,y+8,88,6,a.hp/a.max,'#ff746d')
   }
  }
  for(const b of g.bolts){
   c.save();c.fillStyle='#ffdaff'
-  c.translate(b.x,410+b.z-b.h);c.scale(b.face,1)
+  c.translate(b.x,410+b.z-b.h);if(g.wild)c.rotate(Math.atan2(b.az,b.ax));else c.scale(b.face,1)
   glow(c,-28,0,85,23,'mage');star(c,3,0,23,'mage',time*.01)
   c.beginPath();c.moveTo(-44,0);c.lineTo(0,-9);c.lineTo(17,0);c.lineTo(0,9);c.fill()
   c.fillStyle='#be6aff';c.beginPath();c.moveTo(-26,0);c.lineTo(0,-6);c.lineTo(9,0);c.lineTo(0,6);c.fill();c.restore()
  }
  paintFx(c,time,quality>0,camera);c.restore()
+ if(g.wild){weather(c,p,time,quality>0);hud(c,s,p);return}
  const off=g.mobs.find(m=>m.hp>0&&(m.x-camera>1270||m.x-camera<10))
  if(off)text(c,off.x<camera+10?'◀ 敌人':'敌人 ▶',off.x<camera+10?58:1222,335,19,'#ffdfa5')
  hud(c,s,p)

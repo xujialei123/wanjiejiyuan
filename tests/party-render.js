@@ -19,6 +19,11 @@ try{
  const executablePath=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
  browser=await chromium.launch({executablePath,headless:true})
  const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
+ const cpu=Number(process.env.CPU_RATE||1)
+ if(cpu>1){
+  const debug=await p.context().newCDPSession(p)
+  await debug.send('Emulation.setCPUThrottlingRate',{rate:cpu})
+ }
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  p.on('websocket',w=>w.on('framereceived',({payload})=>{
@@ -47,7 +52,8 @@ try{
    return orig.call(this,i,...args)
   }
  })
- for(let i=0;i<10;i++){
+ const rounds=Number(process.env.ROUNDS||10)
+ for(let i=0;i<rounds;i++){
   const keys=i<2?['d']:['l','k','j']
   for(const w of peers)send(w,'keys',{keys})
   if(i===0)await p.keyboard.down('d')
@@ -59,6 +65,7 @@ try{
   const a=window.draws,d=a.slice(1).map((t,i)=>t-a[i]).sort((a,b)=>a-b)
   return {renderHz:Math.round(d.length*1000/(a.at(-1)-a[0])),p95ms:Math.round(d[Math.floor(d.length*.95)]),width:document.querySelector('#field').width}
  })
- console.log('simultaneous skills',bursts,result)
+ console.log('simultaneous skills',bursts,'CPU factor',cpu,result)
+ if(rounds>12)console.log('draws per second',await p.evaluate(()=>Array.from({length:Math.floor((draws.at(-1)-draws[0])/1000)},(_,i)=>draws.filter(t=>t-draws[0]>=1000*i&&t-draws[0]<1000*i+1000).length)))
  assert.ok(result.renderHz>0)
 }finally{for(const w of peers)w.terminate();await browser?.close();server.kill()}

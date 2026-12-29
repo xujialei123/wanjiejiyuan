@@ -63,6 +63,7 @@ try{
   return result
  })
  console.log(JSON.stringify(result))
- assert.ok(result.poses>1900)
+ assert.equal(result.poses,2312)
+ assert.ok(result.biggestStep<20,'Do not abruptly pan at the peak of a weapon swing')
  assert.ok(result.margin>=-.01,'Each mesh must fit on-screen, including the weapon tip and trailing cloak')
 }finally{await browser?.close();server.kill()}

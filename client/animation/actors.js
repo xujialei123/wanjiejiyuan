@@ -1,3 +1,4 @@
+import {remotePaints} from './budget.js'
 import {previewFrame} from './framing.js'
 import {performancePose} from './balance.js'
 import {progressVoice} from '../audio/dialogue.js'
@@ -47,7 +48,10 @@ for(const id of ['overland','soil','legends','faces','wilds','vista','blade','ma
  if(id==='wharf')img.src='client/media/wharf.webp?v=040'
  art[id]=img
 }
-export function actor(c,p,time,clock,throttle=false){
+export function planCostumes(players,id,time,quality,frame,visible){
+ return remotePaints(players,id,time,quality,tracks,frame,visible)
+}
+export function actor(c,p,time,clock,throttle=false,plan=null){
  c.save()
  if(p.job!=null){
   if(!tracks.has(p.id))tracks.set(p.id,{ghosts:[],pool:[]})
@@ -64,9 +68,10 @@ export function actor(c,p,time,clock,throttle=false){
   if(!p.hp)c.globalAlpha*=.65
   // Reuse the most recent costume between remote animation samples.
   // Position, facing and trails still update on every paint.
-  if(!throttle||!cache.layer||time-cache.drawn>=(p.citizen?48:41)||p.dash||cache.action!==p.cast?.id||Math.abs(rig.yaw-(cache.yaw??0))>.12){
+  const due=plan?plan.has(p.id):time-cache.drawn>=(p.citizen?48:41)||p.dash||cache.action!==p.cast?.id||Math.abs(rig.yaw-(cache.yaw??0))>.12
+  if(!throttle||!cache.layer||due){
    assemble(cache,p,rig,clock,throttle||p.light)
-   cache.drawn=time;cache.yaw=rig.yaw;cache.action=p.cast?.id
+   cache.drawn=time;cache.yaw=rig.yaw;cache.action=p.cast?.id;cache.face=p.face
   }
   c.drawImage(cache.layer.canvas,-205,-302)
  }else{

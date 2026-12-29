@@ -82,9 +82,44 @@ function renderer(scale){
   if(x2<x1||y2<y1)return
   const inv=1/area,dx=(c*e-b*f)*inv,dy=(a*f-c*d)*inv
   const nx=-dx*scale,ny=-dy*scale,L=(.36*nx-.79*ny+.46)/sqrt(nx*nx+ny*ny+1)
-  const shade=texture?.skin ? .97+.065*L : max(.47,min(1.16,.85+L*.30))
+  const map=texture
+  const shade=map?.skin ? .97+.065*L : max(.47,min(1.16,.85+L*.30))
   const color=pal[min(23,max(0,10+L*14|0))]
   const ux=e*inv,uy=-d*inv,vx=-b*inv,vy=a*inv
+  // Slender triangles on fingers, coat tails and weapon rails cover only a
+  // few pixels of a large box. Walk their two visible edges, not the box.
+  if(x2-x1>=5&&y2-y1>=2){
+   let h=i,m=j,g=k,swap
+   if(y[h]>y[m]){swap=h;h=m;m=swap}
+   if(y[m]>y[g]){swap=m;m=g;g=swap}
+   if(y[h]>y[m]){swap=h;h=m;m=swap}
+   const xh=x[h],yh=y[h],xm=x[m],ym=y[m],xg=x[g],yg=y[g]
+   const edge=(xg-xh)/(yg-yh),before=ym>yh?(xm-xh)/(ym-yh):0,after=yg>ym?(xg-xm)/(yg-ym):0
+   let du=0,dv=0,su=0,sv=0
+   if(map){
+    const ua=U[j]-U[i],ub=U[k]-U[i],va=V[j]-V[i],vb=V[k]-V[i]
+    du=ua*ux+ub*vx;dv=va*ux+vb*vx;su=ua*uy+ub*vy;sv=va*uy+vb*vy
+   }
+   for(let Y=y1;Y<=y2;Y++){
+    const select=xh+(Y-yh)*edge,opposite=Y<ym?xh+(Y-yh)*before:xm+(Y-ym)*after
+    const l=max(x1,ceil(min(select,opposite)-.0002)),r=min(x2,floor(max(select,opposite)+.0002))
+    if(l>r)continue
+    let o=Y*W+l,stop=Y*W+r,Z=w+(l-u)*dx+(Y-v)*dy
+    if(!map){
+     for(;o<=stop;o++,Z+=dx)if(Z>=depth[o]){depth[o]=Z;ink[o]=color}
+    }else{
+     let tu=U[i]+(l-u)*du+(Y-v)*su,tv=V[i]+(l-u)*dv+(Y-v)*sv
+     const {texels,n}=map
+     for(;o<=stop;o++,Z+=dx,tu+=du,tv+=dv){
+      if(Z<depth[o])continue
+      depth[o]=Z
+      const rgb=texels[(tu|0)+n*(tv|0)]
+      ink[o]=0xff000000|(min(255,((rgb>>16)&255)*shade+3)<<16)|(min(255,((rgb>>8)&255)*shade)<<8)|min(255,(rgb&255)*shade)
+     }
+    }
+   }
+   return
+  }
   for(let Y=y1;Y<=y2;Y++){
    let A=(x1-u)*ux+(Y-v)*uy,B=(x1-u)*vx+(Y-v)*vy,Z=w+(x1-u)*dx+(Y-v)*dy
    for(let X=x1,o=Y*W+x1;X<=x2;X++,o++,A+=ux,B+=vx,Z+=dx){

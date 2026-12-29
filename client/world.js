@@ -2,7 +2,8 @@ import {landscape,weather} from './animation/landscape.js'
 import {attacks} from '/config/foes.js'
 import {contents,roomNotice} from './animation/rooms.js'
 import {breeds} from '/config/expedition.js'
-import {art,actor} from './animation/actors.js'
+import {frameBudget} from './animation/budget.js'
+import {art,actor,planCostumes} from './animation/actors.js'
 import {text,bar,hud} from './ui/hud.js'
 import {familiar} from './animation/familiars.js'
 import {glow,star} from './animation/astral.js'
@@ -11,18 +12,14 @@ import {realms} from '/config/realms.js'
 import {rules,monsters,stages} from '/config/game.js'
 const c=document.querySelector('#field').getContext('2d',{alpha:false})
 const portrait=matchMedia('(orientation:portrait)')
-let ground=0,region=null,camera=0,last=0,focus=null,quality=0,sample=0,slow=0,fast=0
+let ground=0,region=null,camera=0,last=0,focus=null,quality=0,frame=0
+const evaluateBudget=frameBudget()
 // Downscale only after sustained missed frames. The logical viewport, HUD
 // coordinates and combat simulation are independent of backing resolution.
 function adapt(elapsed){
- if(elapsed>250){sample=slow=fast=0;return}
- if(elapsed>26)slow++
- if(++sample<48)return
- fast=slow<3?fast+1:0
- const next=slow>=12?Math.min(2,quality+1):fast>=6?Math.max(0,quality-1):quality
- sample=slow=0
+ const next=evaluateBudget(elapsed)
  if(next===quality)return
- quality=next;fast=0
+ quality=next
  const scale=[1,.8,.65][quality]
  c.canvas.width=1280*scale;c.canvas.height=720*scale
  c.setTransform(scale,0,0,scale,0,0)
@@ -135,10 +132,12 @@ export function render(s,id,time){
   c.strokeStyle='#ffaca2';c.strokeRect(x,y,2*w.rx,2*w.rz)
   c.fillStyle='#ff6444';c.fillRect(x,y+2*w.rz-6,2*w.rx*(1-w.t/w.total),6)
  }
+ const visible=a=>a.x-camera>=-310&&a.x-camera<=(g.wild?1910:1590)&&(!g.wild||a.z-ground>=-100&&a.z-ground<=1280)
+ const plan=planCostumes(s.players,id,time,quality,++frame,visible)
  const labels=[]
  for(const a of [...s.players,...g.mobs,...decor].sort((a,b)=>a.z-b.z)){
   if(a.paint){a.paint();continue}
-  if(!a.job&&!a.hp||a.x-camera < -310||a.x-camera>(g.wild?1910:1590)||g.wild&&(a.z-ground< -100||a.z-ground>1280))continue
+  if(!a.job&&!a.hp||!visible(a))continue
   const x=a.x,y=480+a.z,mine=a.id===id
   c.save();c.translate(x,y)
   c.fillStyle='#06102688';c.beginPath();c.ellipse(0,0,a.kind==='gate'?98:54,13,0,0,7);c.fill()
@@ -155,7 +154,7 @@ export function render(s,id,time){
    glow(c,0,-94,86,137,a.fusion?'jade':'gold',.43)
   }
   if(mine&&quality>0)a.light=true
-  actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3))
+  actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3),plan)
   if(a.seals?.[id])text(c,'◆'.repeat(a.seals[id]),0,-115,15,'#ff99bb')
   if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push({a,mine,x,y:y-a.h-(a.job?201:a.kind==='wing'?141:178)})
   c.restore()

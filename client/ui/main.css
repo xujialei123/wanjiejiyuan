@@ -6,6 +6,8 @@ html,body,#stage,#page,button,input{touch-action:manipulation}
 #field{width:100%;height:100%}
 #stage[data-scene=fight]{contain:strict}
 button{-webkit-user-select:none}
+button:focus-visible{outline:2px solid #ffda87;outline-offset:2px}
+@media (forced-colors:active){button:focus-visible{outline-color:Highlight}}
 :root{--ink:#0c1c37;--gold:#ffdf9c;--cyan:#83fff0;--line:#c8b58c78}
 body{margin:0;background:#030919;color:#fff4df;font:17px "Microsoft YaHei",sans-serif;user-select:none;overflow:hidden}
 main{width:1280px;height:720px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--scale,1));overflow:hidden;background:var(--ink);transform-origin:center}

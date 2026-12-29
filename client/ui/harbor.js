@@ -165,6 +165,11 @@ export function port(scene,state,id,button){
     if(i>=2&&i<6)return
     const u=spots[i]-cam,pos=i<2?Math.max(116,Math.min(1164,u)):u
     el.style.left=pos/12.8+'%'
+    // Tabbing to a spring outside the camera used to scroll the street itself.
+    if(i>=6){
+     const tab=pos<38||pos>1242?-1:0
+     if(el.tabIndex!==tab)el.tabIndex=tab
+    }
     if(i<2){
      const key=(pos===u?'':i===0?'◂ ':'')+gateLabel(t.gates[i])+(pos!==u&&i===1?' ▸':'')
      if(el.firstChild.textContent!==key)el.firstChild.textContent=key

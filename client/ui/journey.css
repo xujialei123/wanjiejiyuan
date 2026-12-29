@@ -101,7 +101,18 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
 [data-scene=home] #logout{display:block}
 @media (orientation:portrait){.touch #logout{top:var(--top);left:var(--left);max-width:54%;font-size:13px}}
 
-.street{overflow:hidden}
+.street{overflow:hidden;overflow:clip}
+/* The transparent hit area can be several times larger than the sign. */
+.harbor .street button.place{outline:none;-webkit-tap-highlight-color:transparent}
+.harbor .street button.place:focus-visible span{
+ outline:2px solid #ffdc92;outline-offset:2px;
+ background:linear-gradient(90deg,#2c1f16f2,#533716f5,#2c1f16f2);
+ color:#fff6d5;box-shadow:0 0 0 4px #21180ddd,0 0 17px #e6a84891
+}
+.harbor .street button.resident[data-side]:not([data-side=""]){z-index:2}
+@media (forced-colors:active){
+ .harbor .street button.place:focus-visible span{outline-color:Highlight}
+}
 .harbor button.door{height:13%;top:24%;z-index:1}
 .harbor button.spring{width:16%;top:32%}
 .harbor button.resident{top:40%}

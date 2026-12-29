@@ -27,7 +27,14 @@ const http=createServer((req,res)=>{
 })
 const party=partyService(log)
 const net=new WebSocketServer({server:http,maxPayload:2048,path:'/room',verifyClient:info=>!info.origin||info.origin==='http://'+info.req.headers.host})
+setInterval(()=>{
+ for(const ws of net.clients){
+  if(!ws.alive){ws.terminate();continue}
+  ws.alive=false;ws.ping()
+ }
+},15000).unref()
 net.on('connection',ws=>{
+ ws.alive=true;ws.on('pong',()=>{ws.alive=true})
  let count=0,start=Date.now()
  ws.on('error',e=>log('socket',e.message))
  ws.on('close',()=>party.close(ws))

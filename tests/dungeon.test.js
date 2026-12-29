@@ -13,7 +13,13 @@ test('locked telegraph misses a dodging player and hits a stationary player',()=
  assert.equal(g.players[0].hp,g.players[0].max)
  assert.ok(g.players[1].hp<g.players[1].max)
 })
-for(const n of [1,2,4])test(n+' players complete both waves via inputs',()=>{
+test('inactive player can lose, with no reward',()=>{
+ const g=new Dungeon(party(1))
+ for(let i=0;i<3600&&!g.result;i++)g.step(new Map())
+ assert.equal(g.result,'lost')
+ assert.equal(g.players[0].reward,null)
+})
+for(const n of [1,2,3,4])test(n+' players complete both waves via inputs',()=>{
  const g=new Dungeon(party(n)),keys=new Map()
  let phase=false
  const start=performance.now()

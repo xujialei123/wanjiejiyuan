@@ -1,0 +1,60 @@
+import {art,actor} from './animation/actors.js'
+import {text,bar,hud} from './ui/hud.js'
+import {paintFx,tremor} from './vfx.js'
+import {rules,monsters} from '/config/game.js'
+const c=document.querySelector('#field').getContext('2d')
+let camera=0,last=0
+function floor(){
+ const grad=c.createLinearGradient(0,350,0,622)
+ grad.addColorStop(0,'#b1cefb2e');grad.addColorStop(.24,'#52699824');grad.addColorStop(1,'#0c1a4291')
+ if(art.bridge.naturalWidth)c.drawImage(art.bridge,0,350,rules.width,274)
+ c.fillStyle=grad;c.fillRect(0,350,rules.width,274)
+ c.fillStyle='#16253d';c.fillRect(0,624,rules.width,96)
+ c.fillStyle='#a1896b';c.fillRect(0,630,rules.width,2)
+}
+export function render(s,id,time){
+ const p=s.players.find(q=>q.id===id),g=s.game
+ const target=Math.max(0,Math.min(rules.width-1280,p.x-593))
+ camera=time-last>250?target:camera+(target-camera)*.13;last=time
+ c.fillStyle='#112447';c.fillRect(0,0,1280,720)
+ if(art.vista.naturalWidth)c.drawImage(art.vista,-camera*.14,-90,1360,765)
+ if(g.mobs.some(m=>m.phase===2)){c.fillStyle='#ba184d45';c.fillRect(0,0,1280,720)}
+ c.save();c.translate(-Math.round(camera)+tremor(),tremor())
+ floor()
+ for(const m of g.mobs){
+  const w=m.warn
+  if(!w||!m.hp)continue
+  const x=w.x-w.rx,y=480+w.z-w.rz
+  c.fillStyle='#ff253873';c.fillRect(x,y,2*w.rx,2*w.rz)
+  c.strokeStyle='#ffaca2';c.strokeRect(x,y,2*w.rx,2*w.rz)
+  c.fillStyle='#ff6444';c.fillRect(x,y+2*w.rz-6,2*w.rx*(1-w.t/w.total),6)
+ }
+ for(const a of [...s.players,...g.mobs].sort((a,b)=>a.z-b.z)){
+  if(!a.job&&!a.hp)continue
+  const x=Math.round(a.x),y=480+Math.round(a.z),mine=a.id===id
+  c.save();c.translate(x,y)
+  c.fillStyle='#06102688';c.beginPath();c.ellipse(0,0,a.kind==='gate'?98:54,13,0,0,7);c.fill()
+  if(mine){c.strokeStyle='#62fff4';c.stroke()}
+  c.translate(0,-a.h)
+  if(!mine&&Math.abs(a.x-p.x)<64&&Math.abs(a.z-p.z)<39&&a.z>=p.z)c.globalAlpha=.6
+  if(a.flash>3)c.filter='brightness(2.1)'
+  actor(c,a,time);c.filter='none'
+  if(a.job)text(c,(mine?'▼ ':'')+a.name,0,-174,16,mine?'#9dfff6':'white')
+  else if(a.kind!=='gate'){
+   const t=a.kind==='wing'?-134:-176
+   text(c,a.break?'破韧':a.ice?'冻结':monsters[a.kind].name,0,t,15,'#fff')
+   bar(c,-44,t+8,88,6,a.hp/a.max,'#ff746d')
+  }
+  c.restore()
+ }
+ for(const b of g.bolts){
+  c.save();c.shadowBlur=24;c.shadowColor='#e880ff';c.fillStyle='#ffdaff'
+  c.translate(b.x,410+b.z-b.h);c.scale(b.face,1)
+  c.beginPath();c.moveTo(-44,0);c.lineTo(0,-9);c.lineTo(17,0);c.lineTo(0,9);c.fill()
+  c.fillStyle='#be6aff';c.beginPath();c.moveTo(-26,0);c.lineTo(0,-6);c.lineTo(9,0);c.lineTo(0,6);c.fill();c.restore()
+ }
+ paintFx(c,time);c.restore()
+ const off=g.mobs.find(m=>m.hp>0&&(m.x-camera>1270||m.x-camera<10))
+ if(off)text(c,off.x<camera+10?'◀ 敌人':'敌人 ▶',off.x<camera+10?58:1222,335,19,'#ffdfa5')
+ hud(c,s,p)
+}

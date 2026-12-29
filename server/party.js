@@ -19,7 +19,7 @@ export function partyService(log){
  }
  function bind(s,ws){
   if(s.ws&&s.ws!==ws){s.ws.seat=null;s.ws.close()}
-  s.ws=ws;ws.seat=s;s.p.online=true;s.r.inputs.set(s.p.id,[])
+  s.ws=ws;ws.seat=s;s.p.online=true;s.taps=new Set();s.r.inputs.set(s.p.id,[])
   send(ws,{type:'identity',id:s.p.id,token:s.token})
   broadcast(s.r)
  }
@@ -32,7 +32,7 @@ export function partyService(log){
     if(!s||s.p.online)return send(ws,{type:'reset'})
     return bind(s,ws)
    }
-   if(!['create','join'].includes(m.type)||!Object.hasOwn(jobs,m.job)||typeof m.job!=='string')return error('请重新选择职业')
+   if(!['create','join'].includes(m.type)||typeof m.job!=='string'||!Object.hasOwn(jobs,m.job))return error('请重新选择职业')
    let r
    if(m.type==='create'){
     let code
@@ -54,7 +54,9 @@ export function partyService(log){
   if(m.type==='leave'){leave(s);return send(ws,{type:'reset'})}
   if(m.type==='keys'){
    if(r.stage==='fight'&&Array.isArray(m.keys)){
-    r.inputs.set(p.id,m.keys.slice(0,9).filter(k=>['w','a','s','d',' ','shift','j','k','l'].includes(k)))
+    const keys=m.keys.slice(0,9).filter(k=>['w','a','s','d',' ','shift','j','k','l'].includes(k))
+    for(const k of keys)if(!r.inputs.get(p.id).includes(k))s.taps.add(k)
+    r.inputs.set(p.id,keys)
     s.last=Date.now()
    }
    return
@@ -73,7 +75,7 @@ export function partyService(log){
   const s=ws.seat
   if(!s)return
   s.p.online=false;s.p.ready=false;s.until=Date.now()+rules.grace*1000
-  s.r.inputs.set(s.p.id,[])
+  s.taps.clear();s.r.inputs.set(s.p.id,[])
   broadcast(s.r)
  }
  function step(){
@@ -84,7 +86,11 @@ export function partyService(log){
     else if(now-s.last>1200)r.inputs.set(s.p.id,[])
    }
    if(r.stage!=='fight'||!r.players.some(p=>p.online))continue
-   r.game.step(r.inputs)
+   const frame=new Map(r.inputs)
+   for(const s of r.seats.values())if(s.taps.size){
+    frame.set(s.p.id,[...frame.get(s.p.id),...s.taps]);s.taps.clear()
+   }
+   r.game.step(frame)
    if(r.game.result){r.stage=r.game.result;log('finish',r.code,r.stage)}
    if(r.game.tick%2===0||r.game.result)broadcast(r)
   }

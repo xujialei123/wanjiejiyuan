@@ -1,3 +1,4 @@
+import {horizon} from './horizon.js'
 import {actor,art} from './actors.js'
 import {star,glow,seal} from './astral.js'
 import {districts} from '/config/expedition.js'
@@ -82,7 +83,7 @@ function wing(c,x,y,u){
  }
  c.restore()
 }
-export function street(c,area,cam,now){
+export function street(c,area,cam,now,story,cheap){
  const bg=art[districts[area]],remote=art[['harbor','frontier','grove','rift'][area]]
  c.fillStyle='#192e50';c.fillRect(cam,0,1280,720)
  const t=now*.001
@@ -93,6 +94,7 @@ export function street(c,area,cam,now){
   if(img.naturalWidth){
    c.save();c.translate(left+(k===2?1280:0),0);if(k===2)c.scale(-1,1)
    c.drawImage(img,0,0,img.naturalWidth,img.naturalHeight*(k===0?.496:1),0,0,1280,720)
+   horizon(c,img,k,area,cam,t,story,cheap)
    if(k===2){c.fillStyle=area===3?'#3e213348':'#41254c32';c.fillRect(0,0,1280,720)}
    c.restore()
   }
@@ -118,7 +120,7 @@ export function street(c,area,cam,now){
   if(area===2){c.save();c.translate(b,a);c.rotate(a*.034);dot(c,0,0,6,2.4,'#ffcae5');c.restore()}
   else if(i%2)star(c,b,487-a,3+i%5,area===3?'mage':'gold',i+t)
  }
- for(const i of [0,1,2]){
+ for(const i of cheap?[0,2]:[0,1,2]){
   const u=(t*91+i*1330)%6300,px=280+Math.min(u,6300-u)
   if(px<cam-100||px>cam+1380)continue
   c.save();c.translate(px,522+12*i);c.scale(.73,.73)
@@ -127,60 +129,22 @@ export function street(c,area,cam,now){
   c.restore()
  }
 }
-const fabric=['#174b7a','#853e25','#322d63','#3c7247']
-export function resident(c,n,x,now){
- const t=now*.001+n*1.8,breathe=sin(t*2),job=n===1,cycle=(t*.71)%1
- const blow=job?Math.max(0,1-Math.abs(cycle-.58)*7):0
- const width=job?27:18,ink=fabric[n]
- c.save();c.translate(x,514)
- if(n>1)c.scale(-1,1)
- c.lineCap='round'
- dot(c,0,0,48,9,'#17133265')
- for(const s of [-1,1]){
-  line(c,8*s,-68,14*s,-10,13,night);line(c,14*s,-7,14*s+9,-6,10,'#52372c')
- }
- c.translate(0,-68+breathe*2+5*blow);c.rotate(.025*sin(t*1.4)+blow*.17)
- const flap=8*sin(t*3)
- poly(c,ink,gold,-width,-44,4,-43,26,34,-55+flap,54,-38+flap,22)
- poly(c,n===2?'#e7e6ec':ink,gold,-width,-49,width,-49,width*.75,-4,width+10,32,4,job?21:50,-width-8,34,-width*.79,-5)
- poly(c,job?'#693522':'#ffedcd',gold,-12,-49,0,-43,10,-49,4,-7,-5,-9)
- poly(c,'#060f285c',null,-width+1,-42,-6,-16,-4,29,-width-4,33,-width+4,0)
- poly(c,'#ffffff27',null,9,-38,width-2,-38,width*.6,-11,width+6,25,11,8)
- poly(c,job?'#613628':'#1b243d',gold,-width,-48,-8,-49,7,-24,18,-48,width,-44,4,-12)
- line(c,-width,-4,width,-4,9,'#412839');star(c,0,-4,10,'gold',0)
- line(c,3,4,7,23,2,gold);dot(c,7,24,3,4,sky)
- for(let j=0;j<3;j++)dot(c,11,-26+j*7,1.8,1.8,gold)
- line(c,-width-4,29,-3,job?16:44,2,gold)
- if(n===2){line(c,-42,18,41,-13,7,night);line(c,26,-16,32,0,4,gold)}
- const img=art.residents
- if(img.naturalWidth){
-  const k=img.naturalWidth/1254
-  const [sx,sy,w,h]=[[190,0,224,145],[837,0,185,134],[213,626,169,149],[840,632,177,154]][n]
-  c.save();c.translate(1,-44);c.rotate(.06*sin(t*1.75)-blow*.18)
-  if(n>1)c.scale(-1,1)
-  c.drawImage(img,sx*k,sy*k,w*k,h*k,-w*.19,-h*.35,w*.38,h*.38)
-  c.restore()
- }
- const u=job?-1.35+1.94*Math.min(1,Math.max(0,(cycle-.37)*5.5))-Math.max(0,cycle-.6)*4.85:.38*sin(t*2.3)
- const ax=job?31+19*cos(u):n===2?21:43+6*sin(t),ay=job?-26+30*sin(u):n===0?-38+12*sin(t*2):n===2?-13:-11+6*sin(t)
- for(const [a,b,d,e] of [[-width+3,-40,-27,-12],[-27,-12,n===2?16:1,-8],[width-2,-38,30,-21],[30,-21,ax,ay]]){
-  line(c,a,b,d,e,job?18:14,night);line(c,a,b,d,e,job?15:11,job?'#da8657':ink)
- }
- dot(c,ax,ay,6,6,'#ffcf97',night)
+export function resident(c,n,x,now,p,heroX){
+ const job=n===1,cycle=now*60/86000%1
+ const face=p.speed>.01?p.face:Math.abs(heroX-x)<175&&!job?(heroX>x?1:-1):p.face
+ c.save();c.translate(x,p.y)
+ dot(c,0,0,45,9,'#17133265')
+ c.scale(.88,.88)
+ actor(c,{id:'citizen'+n,job:n,citizen:true,step:p.step,speed:p.speed,away:p.away,greet:Math.abs(heroX-x)<175,x:0,z:0,h:0,hp:1,walk:p.speed>.05,face,dash:0,dodge:0,stun:0},now,now*.06,true)
+ c.restore()
  if(job){
-  c.save();c.translate(ax,ay);c.rotate(u+.32);line(c,-9,4,28,-7,6,'#583126')
-  poly(c,'#293749',gold,16,-24,36,-29,46,4,26,10);c.restore()
+  c.save();c.translate(1760,446)
   poly(c,'#29364b',gold,45,13,107,13,93,29,79,31,96,66,47,66,59,32)
   line(c,56,12,99,12,6,'#ffd891')
   const spark=(cycle-.55+1)%1
-  if(spark<.35)for(let i=0;i<8;i++)star(c,72+sin(i*17)*spark*166,11-spark*(212+60*cos(i))+400*spark*spark,6-13*spark,'fire',i+spark*8)
- }else if(n===0){
-  dot(c,ax+6,ay-9,12,12,night,gold);star(c,ax+6,ay-9,11,'gold',t)
- }else if(n===3){
-  dot(c,42,2,21,15,'#af6d35',gold)
-  for(let i=0;i<6;i++)dot(c,32+4*i,-6-7*Math.abs(sin(i+1)),5,6,i%2?'#ffd18d':'#7bca6e')
+  if(p.speed<.05&&!p.away&&spark<.35)for(let i=0;i<8;i++)star(c,72+sin(i*17)*spark*166,11-spark*(212+60*cos(i))+400*spark*spark,6-13*spark,'fire',i+spark*8)
+  c.restore()
  }
- c.restore()
 }
 
 function eastern(c,area,cam,t){

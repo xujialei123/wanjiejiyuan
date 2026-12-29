@@ -45,12 +45,18 @@ export function enterRoom(g,n,secret){
   for(const m of g.mobs)m.x=Math.min(1510,m.x)
  }
 }
-export function crack(g,p,s){
- const stone=g.crystal
+export function crack(g,p,s,stone=g.crystal){
  if(!stone?.hp||s.assist)return
  const dx=(stone.x-p.x)*p.face
  if(dx>=-35&&dx<=Math.min(s.reach,340)&&Math.abs(stone.z-p.z)<60){
   stone.hp--;g.emit('echo',{...stone,h:0,face:1},0,p.id)
+  if(stone===g.chime){
+   if(!stone.hp){
+    stone.at=g.tick
+    for(const q of g.players)if(q.hp){q.ward=Math.min(160,q.ward+40);g.emit('aid',q,40,q.id,{shield:true})}
+   }
+   return
+  }
   if(!stone.hp)g.emit('密门开启',{...stone,h:0,face:1},0,p.id)
  }
 }

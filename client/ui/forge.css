@@ -119,3 +119,19 @@
 }
 
 #forge .style{display:block;width:100%;margin:4px 0;padding:6px 9px;white-space:normal;text-align:left;color:#cddced;font-size:12px;line-height:1.55}#forge .style b{color:#f5d490;font-size:14px}#forge .style.picked{background:#154c50;border-color:#76ebcd;color:#dafff7}#forge .style.picked b{color:#7dffe7}
+
+#forge .dropIcon{display:inline-block;width:47px;height:47px;flex-shrink:0;vertical-align:middle;border:1px solid var(--tier);border-radius:8px;background:radial-gradient(ellipse at 50% 95%,color-mix(in srgb,var(--tier) 46%,#101930),#081123 88%);box-shadow:inset 0 0 8px #0007}
+#forge .dropIcon:before{content:'';display:block;width:94%;height:94%;margin:3%;background:url(../media/items.webp?v=040) var(--col) var(--row) /400% 400%;filter:drop-shadow(0 2px 2px #030816)}
+#forge .itemHeader{display:flex;align-items:center;gap:12px;margin:6px 0 10px}
+#forge .itemHeader .dropIcon{width:72px;height:72px}
+#forge .gearSlots .dropIcon{width:29px;height:29px;float:right}
+#forge .relic{gap:7px;min-height:63px}
+@media(max-height:500px){#forge .dropIcon{width:37px;height:37px}#forge .itemHeader .dropIcon{width:55px;height:55px}#forge .relic{padding:7px 5px}}
+
+.spoils{width:min(540px,100%);background:linear-gradient(90deg,#0b172bfa,#0a2335b0);border-left:3px solid #e6b95e;padding:10px 13px;color:#ffe4a3}
+.spoils>div{display:flex;gap:6px;align-items:center;margin-top:5px}
+.spoils .dropIcon{width:min(11.5%,55px);aspect-ratio:1;border:1px solid var(--tier);background:radial-gradient(ellipse at bottom,#43445f,#0e172c);border-radius:5px;display:inline-block}
+.spoils .dropIcon:before{content:'';display:block;width:94%;height:94%;margin:3%;background:url(../media/items.webp?v=040) var(--col) var(--row) /400% 400%}
+#forge .temper{color:#8ce7e1;font-size:13px;border-top:1px solid #9cc0df40;padding:10px 0 0;margin-top:9px}
+#forge .temper select{font-size:12px;padding:3px}
+@media (orientation:landscape){.party:has(.entry:nth-child(4))~.spoils{padding:3px 9px}.party:has(.entry:nth-child(4))~.spoils .dropIcon{width:37px}}

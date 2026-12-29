@@ -20,9 +20,11 @@ export const enchants=['锋锐 · 攻击','守护 · 生命','灵巧 · 冷却']
 export const weights={common:[41,29,15,8,4,2,1,0],elite:[10,23,26,20,12,6,2,1],boss:[0,7,23,25,23,14,6,2]}
 export function value(item){
  const level=item.level||0,k=item.roll||0
- return {atk:item.atk+level+(item.affix===0?k:0)+(item.gem===0?3:0)+(item.enchant===0?2:0),
+ const stats={atk:item.atk+level+(item.affix===0?k:0)+(item.gem===0?3:0)+(item.enchant===0?2:0),
  life:item.life+level*3+(item.affix===1?k*6:0)+(item.gem===1?20:0)+(item.enchant===1?14:0),
  haste:(item.affix===2?k:0)+(item.enchant===2?3:0),poise:(item.affix===3?k*2:0)+(item.gem===2?8:0),star:item.affix===4?k:0}
+ if(materials[item.core])stats[materials[item.core][2]]+=[5,9,36,3][item.core]
+ return stats
 }
 export function equipped(bag){
  return bag.worn.map(id=>bag.items.find(x=>x.uid===id))
@@ -46,3 +48,11 @@ export function totals(bag){
 }
 export const costs={enhance:3,enchant:3,gem:4,roll:2,reforge:5}
 export const capacity=84
+
+export const materials=[
+ ['浮港铜芯','星港','atk','攻击 +5%','#ffa371'],
+ ['苍蓝晶簇','风哨驿站','poise','破韧 +9%','#77dcff'],
+ ['树心琥珀','青叶庭','life','生命 +36','#75ffbc'],
+ ['黑日碎片','夜航堡','star','星能 +3','#e9a1ff']
+]
+export const temperCost=3

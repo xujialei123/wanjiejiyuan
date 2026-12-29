@@ -48,11 +48,11 @@ try{
  await p.setViewportSize({width:390,height:844});await tap('#go');await tap('#mage');await tap('#create');await p.waitForSelector('#port');await sleep(800);await snap('portrait')
  await tap('#npc3');await tap('#take9');await wait(()=>bag.journal.active[9]===0);await snap('herbs');await tap('#dismiss')
  await p.setViewportSize({width:844,height:390});await snap('town')
- await tap('#regions');await snap('travel');await tap('#area3');await p.waitForSelector('#gate6');await snap('rift')
- await tap('#npc0');await p.waitForSelector('#abyss');await snap('npc');await tap('#abyss');await p.waitForSelector('#start');await snap('challenge')
- await tap('#start');await wait(()=>state.stage==='fight'&&state.map===9);await snap('infinite')
+ await tap('#regions');await snap('travel');assert.ok(await p.isDisabled('#area3'))
+ await tap('#navigate');await p.waitForSelector('#start');await snap('challenge')
+ await tap('#start');await wait(()=>state.stage==='fight'&&state.map===0);await snap('portal')
  await tap('#battleScreen');await p.waitForSelector('#install[open]');await tap('#install button')
  p.once('dialog',d=>d.accept());await tap('#leavePad');await p.waitForSelector('#go')
- assert.deepEqual(issues,[]);console.log('PASS manifest, fallback, portrait npc, travel, endless, exit')
+ assert.deepEqual(issues,[]);console.log('PASS manifest, fallback, portrait npc, sealed areas, navigation, exit')
 }catch(e){console.error('failure',phase,online?e.name:e);process.exitCode=1}
 finally{await browser?.close();server?.kill()}

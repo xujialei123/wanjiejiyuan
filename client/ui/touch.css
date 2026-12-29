@@ -115,3 +115,12 @@
  .touch [data-scene=fight] #field{height:48dvh;object-fit:contain}
  #pad .touchHelp{bottom:30%}
 }
+
+.touch [data-scene=lobby]~#pad{display:block!important;position:fixed;inset:0;pointer-events:none;touch-action:none;z-index:4;-webkit-touch-callout:none}
+.touch [data-scene=lobby]~#pad>:not(#stick){display:none!important}
+.touch [data-scene=lobby]~#pad #stick{width:clamp(92px,min(14vw,29dvh),148px);left:max(var(--left),4vw);bottom:max(15dvh,calc(var(--bottom) + 52px));opacity:.84}
+.touch [data-scene=lobby]~#pad #stick.held{opacity:1}
+@media (orientation:portrait){
+ .touch [data-scene=lobby]~#pad #stick{width:clamp(96px,29vw,140px);left:calc(var(--left) + 4vw);bottom:calc(var(--bottom) + 3dvh)}
+ .touch .harbor{padding-bottom:calc(167px + var(--bottom))}
+}

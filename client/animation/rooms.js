@@ -1,23 +1,8 @@
-import {paths,incidents,breeds} from '/config/expedition.js'
+import {chapters,signKey} from '/config/voyage.js'
+import {paths,incidents} from '/config/expedition.js'
 import {text} from '../ui/hud.js'
 import {star,glow,seal} from './astral.js'
 const {sin,cos,PI}=Math
-export function monsterSprite(c,art,m,now){
- const k=m.breed%9,img=m.breed<9?art.wanderers:art.nightmares
- if(!img.naturalWidth)return false
- const w=img.naturalWidth/3,size=m.elite?192:147
- const ai=breeds[m.breed].ai
- const air=ai==='orb'||ai==='fly',wave=now*.008+m.breed
- if(air)c.translate(0,-17+sin(wave)*13)
- if(m.elite)glow(c,0,-70,147,122,'gold',.63)
- if(m.warn&&ai==='orb')seal(c,-41,-117,34,'void',now*.007)
- if(m.warn&&ai==='rush')c.translate(13*sin(PI*m.warn.t/m.warn.total),3)
- if(m.jog&&!air){c.translate(0,-6*Math.abs(sin(wave*2.7)));c.rotate(.057*cos(wave*2.7))}
- const row=Math.floor(k/3)
- const top=[0,.97,1.98][row],height=[.96,1,.999][row]
- c.drawImage(img,k%3*w+1,w*top,w-2,w*height,-size*.5,-size*.91,size,size*height)
- return true
-}
 function arch(c,x,z,lit,key,now){
  c.save();c.translate(x,z)
  c.fillStyle='#061023a0';c.beginPath();c.ellipse(0,0,105,19,0,0,7);c.fill()
@@ -40,6 +25,26 @@ export function contents(c,g,time,camera){
  if(g.wave<2&&camera>265){
   arch(c,1717,485,g.open,'blade',time)
   text(c,g.open?'前往下一区域':'封锁中',1717,233,20,g.open?'#9ffff8':'#ffb4a1')
+ }
+ const b=g.chime
+ if(b&&g.wave===1&&!g.secret){
+  const k=g.map>>1,key=signKey[k],u=(g.tick-(b.at||0))/60
+  c.save();c.translate(b.x,480+b.z)
+  if(b.hp){
+   seal(c,0,0,62,key,time*.001,.27)
+   c.translate(0,-60+6*sin(time*.004))
+   glow(c,0,0,68,79,key)
+   c.rotate(.17*sin(time*.005));c.fillStyle='#774526';c.strokeStyle='#ffde88';c.lineWidth=3
+   c.beginPath();c.moveTo(-32,14);c.bezierCurveTo(-11,6,-34,-38,0,-41);c.bezierCurveTo(34,-38,11,6,32,14);c.closePath();c.fill();c.stroke()
+   star(c,0,19,10,key,time*.004);star(c,0,-13,15,'gold',0)
+   c.rotate(-.17*sin(time*.005))
+   text(c,chapters[k].prop+'  '+('◆'.repeat(b.hp)),0,-64,21,'#ffe899')
+  }else if(u<3){
+   c.globalAlpha=Math.min(1,3-u)
+   for(let i=0;i<4;i++)seal(c,0,0,20+((u+i*.45)%2)*107,key,u*.5,.34)
+   for(let i=0;i<17;i++)star(c,115*sin(i*8+u),-((u*152+i*55)%348),7,key,u+i)
+  }
+  c.restore()
  }
  const a=g.crystal
  if(a){
@@ -66,16 +71,18 @@ export function roomNotice(c,g,p){
  const name=g.secret?'隐星宝库':paths[g.map][g.wave],elapsed=g.tick-g.since
  const event=incidents[g.event]
  const clue=g.crystal?(g.crystal.hp?'上路击碎紫晶可探索密室':'走入上路紫门探索密室'):''
- const msg=g.open?(p.id===g.exit?'向右前进  ▸  '+(clue||(g.secret?'已获星藏印与 32 星砂':'进入下一间')):'跟随带队成员进入下一间'):g.secret?'消灭守卫，夺回星藏印':event?event[0]+'　'+event[1]:clue
+ const bell=g.wave===1&&!g.secret&&g.chime
+ const line2=bell?(bell.hp?'下路击响'+chapters[g.map>>1].prop+' · 全队加盾':g.tick-bell.at<167?chapters[g.map>>1].rescue:''):''
+ const msg=(line2&&(!g.open||!bell.hp)?line2:'')|| (g.open?(p.id===g.exit?'向右前进  ▸  '+(clue||(g.secret?'已获星藏印与 32 星砂':'进入下一间')):'跟随带队成员进入下一间'):g.secret?'消灭守卫，夺回星藏印':event?event[0]+'　'+event[1]:clue)
  if(elapsed<12){
   c.fillStyle='rgba(4,12,34,'+(1-elapsed/12)+')';c.fillRect(0,0,1280,720)
  }
- if(!g.open&&elapsed>176)return
+ if(!g.open&&elapsed>176&&!(line2&&!bell.hp))return
  const mobile=document.body.classList.contains('touch')
  const y=mobile?206:151
  const line=(g.secret?'隐藏房间':(g.wave===2?'首领':g.wave===1?'精英':'探索')+'  '+(g.wave+1)+' / 3')+'　'+name
- c.fillStyle='#07152cde';c.fillRect(398,y-31,484,msg?77:43)
- c.fillStyle=g.open?'#8cf8ff':'#f3d288';c.fillRect(398,y-31,484,2)
+ c.fillStyle='#07152cde';c.fillRect(372,y-31,536,msg?77:43)
+ c.fillStyle=g.open?'#8cf8ff':'#f3d288';c.fillRect(372,y-31,536,2)
  text(c,line,640,y,24,'#ffde92')
- if(msg)text(c,msg,640,y+33,21,g.open?'#a1fff1':event?.[2]||'#e4edff')
+ if(msg)text(c,msg,640,y+33,msg.length>24?17:20,g.open?'#a1fff1':event?.[2]||'#e4edff')
 }

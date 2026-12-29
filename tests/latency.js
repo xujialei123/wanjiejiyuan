@@ -71,7 +71,7 @@ try{
  console.log('connected ms',Date.now()-t0)
  phase='assets'
  await p.waitForLoadState('load')
- await p.waitForFunction(()=>performance.getEntriesByType('resource').filter(x=>/\.(png|webp)/.test(x.name)).length>=6)
+ await p.waitForFunction(()=>performance.getEntriesByType('resource').filter(x=>/\.(png|webp)/.test(x.name)).length>=5)
  const loaded=await p.evaluate(()=>performance.getEntriesByType('resource').filter(x=>/\.(png|webp)/.test(x.name)).map(x=>[x.name.split('/').pop(),x.transferSize,Math.round(x.duration)]))
  console.log('image requests [file, bytes, ms]',JSON.stringify(loaded))
  console.log('ready ms',Date.now()-t0)

@@ -112,6 +112,7 @@ export function render(s,id,time){
    c.strokeStyle=a.fusion?'#69ffcf':'#fce397';c.lineWidth=2;c.beginPath();c.ellipse(0,-82,71,98,0,0,7);c.stroke()
    glow(c,0,-94,86,137,a.fusion?'jade':'gold',.43)
   }
+  if(mine&&quality>0)a.light=true
   actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3))
   if(a.seals?.[id])text(c,'◆'.repeat(a.seals[id]),0,-115,15,'#ff99bb')
   if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push({a,mine,x,y:y-a.h-(a.job?191:a.kind==='wing'?141:178)})

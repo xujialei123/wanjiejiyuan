@@ -1,7 +1,10 @@
+import {requirement,lockReason,prerequisite} from '../config/unlocks.js'
+import {itinerary,current,canRing} from '../config/voyage.js'
+import {accept,investigate,resolveStory} from './voyage.js'
 import {randomUUID,randomInt} from 'node:crypto'
-import {createBag,change,syncGear,drop} from './armory.js'
+import {createBag,change,syncGear,drop,harvest} from './armory.js'
 import {migrate,quest,count,certify,redeem} from './journal.js'
-import {towns,gateX,regionFor,npcX,quests,trial,endless} from '../config/realms.js'
+import {towns,gateX,regionFor,quests,trial,endless} from '../config/realms.js'
 import {profiles} from './progress.js'
 import {routes,jobs,rules} from '../config/game.js'
 import {Dungeon} from '../core/dungeon.js'
@@ -17,8 +20,9 @@ export function partyService(log,folder,auth){
  function inventory(s){
   if(!s.r.training)send(s.ws,{type:'bag',bag:s.bag})
  }
+ const townTime=r=>(Date.now()-r.since)/1000
  function broadcast(r){
-  const payload=JSON.stringify({type:'state',area:r.area,gate:r.gate,exam:r.exam,map:r.map,code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
+  const payload=JSON.stringify({type:'state',townTime:r.stage==='lobby'?townTime(r):undefined,area:r.area,gate:r.gate,exam:r.exam,map:r.map,code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
   for(const s of r.seats.values())if(s.p.online&&s.ws.readyState===1&&(s.ws.bufferedAmount<18000||r.stage!=='fight'))s.ws.send(payload)
  }
  function leave(s){
@@ -55,7 +59,7 @@ export function partyService(log,folder,auth){
    if(m.type==='create'){
     let code
     do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
-    r={code,map:0,area:0,gate:false,training:m.training===true,stage:'lobby',seats:new Map(),players:[],inputs:new Map()}
+    r={code,since:Date.now(),map:0,area:0,gate:false,training:m.training===true,stage:'lobby',seats:new Map(),players:[],inputs:new Map()}
 
    }else{
     r=rooms.get(m.code)
@@ -73,7 +77,12 @@ export function partyService(log,folder,auth){
     if([...sessions.values()].some(q=>!q.r.training&&q.key===key))return error('这个角色已在房间中，请先退出原房间或等待重连席位释放')
     Object.assign(p,profile)
    }
-   migrate(bag,p)
+   p.progress=migrate(bag,p).progress
+   if(!r.training){
+    const target=r.gate?r.map:towns[r.area].gates[0]
+    if(p.progress<requirement(target))return error('队伍位于未解锁区域，请'+prerequisite(target))
+    p.cleared=p.progress>0
+   }
    syncGear(p,bag)
    const s={r,p,key,bag,owner,token:randomUUID()}
    if(m.type==='create'){rooms.set(r.code,r);log('create',r.code)}
@@ -109,23 +118,33 @@ export function partyService(log,folder,auth){
    if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!m.arrive&&Date.now()-s.walk<65)return
    s.walk=Date.now()
    const pos={type:'walk',id:p.id,x:Math.max(68,Math.min(3772,m.x)),y:Math.max(505,Math.min(649,m.y)),face:m.face<0?-1:1}
-   s.x=pos.x
+   s.x=pos.x;s.talking=null
+   if(m.arrive&&Number.isInteger(m.npc)&&m.npc>=0&&m.npc<4&&Math.abs(itinerary(m.npc,townTime(r),r.area).x-pos.x)<130)s.talking=m.npc
    for(const q of r.seats.values())if(q!==s)send(q.ws,pos)
    return
   }
   const host=r.host===p.id,lobby=r.stage==='lobby'&&!r.training
   const nearby=x=>Number.isFinite(s.x)&&Math.abs(s.x-x)<112
+  const talking=n=>n!=null&&(s.talking===n||nearby(itinerary(n,townTime(r),r.area).x))
+  function resetStreet(){
+   r.since=Date.now()
+   for(const q of r.seats.values()){q.x=null;q.talking=null}
+  }
   function resetGate(){
    r.gate=false;r.exam=null
    for(const q of r.players)q.ready=false
   }
   if(m.type==='area'&&host&&lobby&&Number.isInteger(m.area)&&towns[m.area]){
+   const why=lockReason(r,towns[m.area].gates[0])
+   if(why)return error(why)
    resetGate();r.area=m.area
-   for(const q of r.seats.values())q.x=null
+   resetStreet()
    return broadcast(r)
   }
   if(m.type==='gate'&&lobby&&host){
-   if(!Number.isInteger(m.map)||m.map<0||m.map>endless||regionFor(m.map)!==r.area||!nearby(gateX(m.map)))return error('请走近本区的副本入口')
+   if(!Number.isInteger(m.map)||m.map<0||m.map>endless||regionFor(m.map)!==r.area||!(m.map===trial?talking(2):m.map===endless?talking(0):nearby(gateX(m.map))))return error('请走近本区的副本入口')
+   const why=lockReason(r,m.map)
+   if(why)return error(why)
    if(m.map===trial){
     if(r.players.length!==1)return error('请单独进入转职试炼')
     if(!p.cleared||typeof m.id!=='string'||routes[m.id]?.job!==p.job)return error('请先通关任意普通副本，再选择本职业路线')
@@ -135,8 +154,13 @@ export function partyService(log,folder,auth){
   }
   if(m.type==='cancelGate'&&lobby&&host){resetGate();return broadcast(r)}
   if(m.type==='town'&&host&&r.stage!=='fight'){
-   resetGate();r.stage='lobby';r.game=null
+   resetGate();r.stage='lobby';r.game=null;resetStreet()
    return broadcast(r)
+  }
+  if(lobby&&m.type==='voyage'){
+   if(!talking(current(s.bag.journal)?.npc))return error('请找本章的委托人交谈')
+   try{accept(s.bag,r.area,m.op,m.choice)}catch(e){return error(e.message)}
+   persist(s);return inventory(s)
   }
   if(lobby&&m.type==='discover'){
    const j=s.bag.journal
@@ -144,15 +168,16 @@ export function partyService(log,folder,auth){
    if(spot<0)return error('请靠近街区的记忆泉')
    const code=r.area*2+spot
    j.memories??=[]
+   const trace=investigate(j,code)
    if(!j.memories.includes(code)){
     j.memories.push(code);s.bag.dust+=12
-    persist(s);inventory(s)
-   }
+   }else if(!trace)return
+   persist(s);inventory(s)
    return
   }
   if(lobby&&(m.type==='quest'||m.type==='redeem')){
    const npc=m.type==='redeem'?2:Number.isInteger(m.id)?quests[m.id]?.npc:null
-   if(!nearby(npcX[npc]))return error('请走到委托人身边交谈')
+   if(!talking(npc))return error('请走到委托人身边交谈')
    try{
     if(m.type==='quest')quest(s.bag,m.id,m.op)
     else if(typeof m.id==='string')redeem(s.bag,p.job,m.id)
@@ -171,13 +196,16 @@ export function partyService(log,folder,auth){
   else if(m.type==='ready'&&p.id!==r.host&&r.gate)p.ready=!p.ready
   else if(m.type==='start'&&p.id===r.host){
    if(!r.training&&!r.gate)return error('请先走到副本入口')
+   if(!r.training&&lockReason(r,r.map))return error(lockReason(r,r.map))
    if(r.players.some(q=>!q.online||q.id!==r.host&&!q.ready))return error('请等待队员就绪')
    for(const q of r.players){q.ready=false;resetInput(r,q)}
    for(const seat of r.seats.values()){
     seat.bag.found=[];seat.bag.last={dust:0,recycled:0};seat.prize=null
    }
    if(r.exam){s.original=p.route;s.borrowed=true;p.route=r.exam}
-   r.game=new Dungeon(r.players,r.training,r.map);r.stage='fight';log('start',r.code,r.players.length)
+   r.game=new Dungeon(r.players,r.training,r.map);r.stage='fight'
+   if(r.game.explore&&[...r.seats.values()].some(t=>canRing(t.bag.journal,r.map)))r.game.chime={hp:2,x:1020,z:49}
+   log('start',r.code,r.players.length)
   }else return error('当前无法执行此操作')
   broadcast(r)
  }
@@ -215,9 +243,11 @@ export function partyService(log,folder,auth){
     for(const s of r.seats.values()){
      for(const m of r.game.drops){
       if(m.kind!=='cache')count(s.bag,-1)
+      const ore=harvest(s.bag,m,r.map)
+      if(ore)send(s.ws,ore)
       const x=drop(s.p,s.bag,m.kind,r.map)
       if(m.kind==='gate')s.prize=x
-      if(x)send(s.ws,{type:'drop',x:m.x,z:m.z,name:x.name,tier:x.tier})
+      if(x)send(s.ws,{type:'drop',x:m.x,z:m.z,name:x.name,tier:x.tier,slot:x.slot,set:x.set,job:s.p.job,unique:!!(x.relic||x.lineage)})
      }
      persist(s)
     }
@@ -238,7 +268,14 @@ export function partyService(log,folder,auth){
       else s.p.route=s.original
       s.borrowed=false
      }
-     if(r.stage==='won'){s.p.cleared=true;count(s.bag,r.map)}
+     if(r.stage==='won'&&!r.training){
+      const j=s.bag.journal
+      if(r.map<trial&&r.map===j.progress){
+       s.p.progress=++j.progress
+       s.bag.last.unlocked=j.progress
+      }
+      resolveStory(j,r.game);s.p.cleared=true;count(s.bag,r.map)
+     }
      s.p.reward=s.prize||null
      persist(s);inventory(s)
     }

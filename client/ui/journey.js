@@ -1,3 +1,6 @@
+import {partyLimit,lockReason,destination} from '/config/unlocks.js'
+import {callout,logbook} from './voyage.js'
+import {current,canRing} from '/config/voyage.js'
 import {branches,routes,skills,stages} from '/config/game.js'
 import {chronicle} from '/config/expedition.js'
 import {heirlooms,towns,quests,residents,relics,regionFor,npcX,gateX} from '/config/realms.js'
@@ -42,7 +45,14 @@ function repaint(){
  let title='',html='',help='点击返回继续探索',n=member
  const npc=tab==='npc',area=state.area,offset=pane.querySelector('section')?.scrollTop||0
  const story=['船坞的铜铃响了三次。一封从明天寄来的信，提醒你去暮风平原寻找坠毁的航船。','矿工最后的账本只写了一句话。所有蓝晶都在向东生长，指向一棵从未见过的巨树。','水面浮现一座倒悬的天文台。被封存的月亮在它的穹顶下，等待最后一名守钟人。','守钟人在最后一页留下四个字，星港未沉。你听见最初出海时的铜铃声。']
- if(tab==='library'){
+ const quest=current(j),v=j.voyage,limit=partyLimit(state)
+ const guide=()=>'<div class="letter routeGuide"><b>'+(limit===8?'全境通关':'下一关　'+destination(limit))+'</b>　'+(limit===8?'在夜航堡找澜音开启无尽试炼':regionFor(limit)===area?btn('navigate','前往入口',true):host?btn('nextArea','前往'+towns[regionFor(limit)].name,true):'等待队长带队前往')+'</div>'
+ if(tab==='voyage'){
+  title='失时航线　·　'+Math.min(4,v?.chapter||0)+' / 4'
+  const target=quest&&(area!==v?.chapter?(v?.chapter||0)*2:v?.phase===2?quest.map:null)
+  html=target!=null&&lockReason(state,target)?'<div class="letter">'+quest.title+'　·　'+lockReason(state,target)+'</div>'+guide():logbook(j,area,host)
+  help='探索者协会　/　剧情进度随角色保存'
+ }else if(tab==='library'){
   const found=j.memories||[]
   title='纪元残页　'+found.length+' / 8'
   html=chronicle.map((row,i)=>'<h4>'+towns[i].region+'　/　'+towns[i].name+'</h4>'+[0,1].map(n=>'<article><div><b>'+row[n*2]+'</b><p>'+(found.includes(i*2+n)?(n?story[i]:row[3]):'未收录 · 探访'+(n?'东':'西')+'街记忆泉')+'</p></div></article>').join('')).join('')
@@ -51,6 +61,7 @@ function repaint(){
   const history=chronicle[area],collected=j.memories||[]
   title=history[n*2]+'　·　记忆泉'
   html='<div class="gateView"><small>纪元残页　/　'+(area*2+n+1)+'</small><h3>'+towns[area].region+'</h3><p>'+(n?story[area]:history[3])+'</p><p>已收录 '+collected.length+' / 8　·　首次发现 +12 星砂</p></div>'
+  if(v?.phase===2&&v.chapter===area&&quest.well===n)html+='<div class="letter"><b>'+quest.title+'</b><p>'+quest.clue+'</p>'+btn('voyage','下一步',true)+'</div>'
   help='沿街道寻找每座城镇东西两端的记忆泉'
  }else if(tab==='gate'){
   const stage=stages[state.map],exam=state.exam
@@ -62,16 +73,23 @@ function repaint(){
    (state.map>=2&&state.map<=7?'<small>专属掉落　'+heirlooms[me.job][0]+'·'+(state.map%2?'戒指':'项链')+'</small>':'')+
    '<p>就绪 '+ready+' / '+state.players.length+'　'+state.players.map(q=>q.name+(!q.online?' 离线':q.ready||q.id===state.host?' ✓':' …')).join('　')+'</p>'+
    (host?btn('start','进入副本',true):btn('ready',me.ready?'取消准备':'准备就绪',true))+'</div>'
+  if(canRing(j,state.map))html+='<div class="letter">失时航线　·　第二间的下方，击响'+quest.prop+'两次并通关。</div>'
   help=host?'队员就绪后可带领队伍进入':'等待队长带领队伍进入'
  }else if(tab==='areas'){
-  title='界域航线'
-  html='<div class="islands">'+towns.map((t,i)=>'<button id="area'+i+'" '+(host?'':'disabled')+' style="--hue:'+t.tint+';background-image:linear-gradient(90deg,#06162aec,#06162a51),url(client/media/'+['harbor','frontier','grove','rift'][i]+'.webp?v=040)"><small>'+t.region+(i===area?'　·　当前':'')+'</small><strong>'+t.name+'</strong>'+t.gates.map(k=>stages[k].name).join('　')+'</button>').join('')+'</div>'
-  help=host?'选择城镇前往，到当地左右两侧寻找副本入口':'由队长选择城镇，队伍一起移动'
+  title='界域航线　·　'+(state.players.length>1?'小队 ':'')+limit+' / 8'
+  html=guide()+'<div class="islands">'+towns.map((t,i)=>{
+   const why=lockReason(state,t.gates[0])
+   const label=why?'封锁':i===area?'当前':i*2<limit-1?'已通关':'已开放'
+   const detail=why||t.gates.map(k=>(k<limit?'✓ ':k===limit?'◆ ':'锁 ')+stages[k].name).join('　')
+   return '<button id="area'+i+'" '+(why?'class="sealed" ':'')+(host&&!why?'':'disabled')+' style="--hue:'+t.tint+';background-image:linear-gradient(90deg,#06162aec,#06162a51),url(client/media/'+['harbor','frontier','grove','rift'][i]+'.webp?v=040)"><small>'+t.region+'　·　'+label+'</small><strong>'+t.name+'</strong>'+detail+'</button>'
+  }).join('')+'</div>'
+  help=state.players.length>1?'按队伍中进度最低的角色开放，由队长切换城镇':'◆ 当前挑战　　通关两座副本后开放下一座城镇'
  }else{
   title=npc?residents[n][0]+' · '+residents[n][1]:'探索手记　'+j.done.length+' / '+quests.length
   if(npc){
    html='<div class="speaker"><i style="background-position:'+(n%2?100:0)+'% '+(n>1?100:0)+'%"></i><div>'+residents[n][2]+'<p>'+
-    (n===0?btn('travel','界域航线')+(area===3&&host?btn('abyss','无尽试炼',true):''):n===1?btn('smith','装备工坊',true):'')+'</p></div></div>'
+    (n===0?btn('travel','界域航线')+(area===3&&host?(lockReason(state,9)?'<small>无尽试炼 · '+lockReason(state,9)+'</small>':btn('abyss','无尽试炼',true)):''):n===1?btn('smith','装备工坊',true):'')+'</p></div></div>'
+   html+=callout(j,area,n)
    if(n===2){
     html+='<h4>转职试炼　·　单人</h4>'
     if(!me.cleared)html+='<p>首次通关任意普通副本后，回星港找我。</p>'
@@ -92,10 +110,11 @@ function repaint(){
    const value=j.active[i],done=value>=q.goal
    const target=q.map<0?'任意副本':towns[regionFor(q.map)].name+' · '+stages[q.map].name
    const action=npc?done?btn('claim'+i,'领取奖励',true):value==null?btn('take'+i,'接受任务',true):'<small>进行中</small>':btn('track'+q.npc,done?'交给'+residents[q.npc][1]:'找'+residents[q.npc][1],done)
-   return '<article><div><b>'+(i<7?'主线':'支线')+'　'+q.title+'</b><p>'+q.story+'</p><small>'+target+'　'+(value??0)+' / '+q.goal+'　✦ '+q.dust+' 星砂</small></div>'+action+'</article>'
+   const note=q.map>=0&&!done&&lockReason(state,q.map)
+   return '<article><div><b>'+(i<7?'主线':'支线')+'　'+q.title+'</b><p>'+q.story+'</p><small>'+target+(note?'（'+note+'）':'')+'　'+(value??0)+' / '+q.goal+'　✦ '+q.dust+' 星砂</small></div>'+action+'</article>'
   }).join('')
   html+=lines||(!npc?'<p>已完成全部委托。</p>':'')
-  if(!npc)html+=btn('library','纪元残页　'+(j.memories?.length||0)+' / 8')+'<h4>已完成</h4><p>'+j.done.map(i=>quests[i].title).join('　')+'</p>'
+  if(!npc)html+=btn('voyage','失时航线')+'　'+btn('library','纪元残页　'+(j.memories?.length||0)+' / 8')+'<h4>已完成</h4><p>'+j.done.map(i=>quests[i].title).join('　')+'</p>'
   help='◆ 可领奖　　！可接取　　无尽试炼在夜航堡找澜音'
  }
  pane.innerHTML='<header><strong>'+title+'</strong>'+btn('dismiss',tab==='gate'&&host?'离开入口':'返回')+'</header><section>'+html+'</section><footer>'+help+'</footer>'
@@ -109,11 +128,21 @@ function repaint(){
   if(id==='dismiss'){
    if(tab==='gate'&&host)send('cancelGate')
    dismiss()
-  }else if(id==='library')showJourney('library')
+  }else if(id==='voyage')showJourney('voyage')
+  else if(id==='sail'||id.startsWith('anchor')){
+   send('voyage',{op:id==='sail'?'begin':'finish',choice:id==='anchor'?undefined:i})
+   showJourney('voyage')
+  }
+  else if(id==='nextArea'){dismiss();send('area',{area:regionFor(limit)})}
+  else if(id==='navigate'){dismiss();document.getElementById('gate'+limit).click()}
+  else if(id==='trace'||id==='trail'){
+   dismiss();document.getElementById(id==='trail'?'gate'+quest.map:quest.well?'east':'west').click()
+  }
+  else if(id==='library')showJourney('library')
   else if(id==='travel')showJourney('areas')
   else if(id==='smith'){dismiss();document.querySelector('#gearBag').click()}
   else if(id.startsWith('area')){dismiss();send('area',{area:i})}
-  else if(id.startsWith('track')){dismiss();walk(npcX[i],()=>showJourney('npc',i))}
+  else if(id.startsWith('track')){dismiss();document.querySelector('#npc'+i).click()}
   else if(id.startsWith('take')||id.startsWith('claim'))send('quest',{id:i,op:id.slice(0,-1)})
   else if(id.startsWith('prize_'))send('redeem',{id:id.slice(6)})
   else if(id.startsWith('exam_'))send('gate',{map:8,id:id.slice(5)})

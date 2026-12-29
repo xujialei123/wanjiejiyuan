@@ -29,7 +29,7 @@ try{
  }))
  await p.goto(url);await p.waitForSelector('#net.online')
  await p.tap('#go');await p.tap('#soul');await p.tap('#create');await wait(()=>state?.stage==='lobby')
- await p.tap('#regions');await p.tap('#area2');await p.tap('#gate4');await p.waitForSelector('#start')
+ await p.tap('#gate0');await p.waitForSelector('#start')
  const send=(w,type,data={})=>w.send(JSON.stringify({type,...data}))
  for(const job of ['tech','shade','saint']){
   const w=new WebSocket(url.replace('http:','ws:')+'/room')

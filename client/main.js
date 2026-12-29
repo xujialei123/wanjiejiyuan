@@ -1,6 +1,6 @@
 import {dismiss,journeyError,journalUpdate} from './ui/journey.js'
 import {initScreen} from './ui/screen.js'
-import {districts,locals} from '/config/expedition.js'
+import {districts} from '/config/expedition.js'
 import {realms} from '/config/realms.js'
 import {receiveWalker,setEmitter} from './ui/harbor.js'
 import {acceptBag,openBag,closeBag,bagError} from './ui/armory.js'
@@ -72,6 +72,7 @@ function connect(){
   }
   if(msg.type==='identity'){local=prediction();id=msg.id;sessionStorage.seat=msg.token;if(msg.save)localStorage['save_'+msg.job]=msg.save}
   if(msg.type==='walk')receiveWalker(msg)
+  if(msg.type==='ore')events([{...msg,by:id,face:1,h:0}],id)
   if(msg.type==='drop')events([{...msg,type:'loot',by:id,face:1,h:0}],id)
   if(msg.type==='bag'){acceptBag(msg.bag);journalUpdate()}
   if(msg.type==='error'){solo=shopping=false;if(!bagError(msg.text)&&!journeyError(msg.text))notify(msg.text)}
@@ -79,18 +80,14 @@ function connect(){
   if(msg.type!=='state')return
   if(msg.stage==='lobby'||msg.map===1)loadArt('harbor')
   if(msg.stage==='lobby'){
-   loadArt('heroes');loadArt('residents')
+   loadArt('items')
    loadArt(districts[msg.area])
    if(msg.area)loadArt(realms[msg.area-1])
   }
   if(msg.gate&&msg.map<8){
-   if(locals[msg.map].some(k=>k<9)||msg.game?.event===2)loadArt('wanderers')
-   if(locals[msg.map].some(k=>k>=9)||msg.game?.crystal||msg.game?.secret)loadArt('nightmares')
    if(msg.game?.crystal||msg.game?.secret)loadArt('sanctum')
   }
-  if(msg.map===1)loadArt('inferno')
   if(msg.map>=2&&(msg.gate||msg.stage==='fight')){
-   loadArt('wardens')
    loadArt(realms[msg.map>=8?(msg.game?.theme||0)>>1:(msg.map-2)>>1])
   }
   if(msg.players.some(p=>!['blade','mage'].includes(p.job)))loadArt('heroes')
@@ -109,7 +106,7 @@ function connect(){
    uiDirty=true
    receive(msg,now);events(msg.game.events,id)
   }else{
-   held.clear();pad.reset()
+   held.clear();if(enter||msg.stage!=='lobby')pad.reset()
    if(solo){solo=false;send('start')}
    else {lobby(msg,id);if(shopping){shopping=false;openBag(msg.players.find(q=>q.id===id),send)}}
   }

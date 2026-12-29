@@ -1,5 +1,7 @@
 import {arts} from './animation/familiars.js'
-import {qualities,colors} from '/config/armory.js'
+import {invocation,aftermath} from './animation/signatures.js'
+import {materials} from '/config/armory.js'
+import {treasure} from './animation/treasure.js'
 import {skills} from '/config/game.js'
 import {text} from './ui/hud.js'
 import {tone} from './audio/sound.js'
@@ -38,6 +40,7 @@ function backlight(c,p,low){
  const key=school(k,0,p.route)
  c.save();c.translate(p.x,480+p.z-p.h);c.scale(p.face,1)
  c.globalAlpha*=level
+ if(a.ultimate||!low)invocation(c,p,s,key,low)
  if(!low&&(a.ultimate||s.cost>0)){
   const progress=clamp(t/s.frames[0]),pulse=sin(progress*PI)
   const tint=palette[key][1]
@@ -155,6 +158,7 @@ function skill(c,e,u,low){
  const arc=1-(1-u)**3
  c.scale(e.face,1)
  c.globalAlpha*=clamp((1-u)*1.56)
+ if(!low||s.ultimate)aftermath(c,s,e,u,key,low)
  if(s.fx&&arts(c,s,i,u,low,key))return
  if(large||k==='vortex'&&i===2){
   const x=s.pull||198,w=s.reach*.6
@@ -211,21 +215,24 @@ export function paintFx(c,time,low,camera){
  let active=0,heavy=0
  for(const e of effects){
   const age=max(0,time-e.born),k=e.type,s=skills[k]
-  const life=k==='loot'?1690:k==='link'?185:s?s.ultimate?(e.value===s.frames.length-1?503:241):['slash','dance','spark','nova','stab','reprisal'].includes(k)?242:450:e.impact?535:680
+  const life=k==='ore'?1540:k==='loot'?2380:k==='link'?185:s?s.ultimate?(e.value===s.frames.length-1?503:241):['slash','dance','spark','nova','stab','reprisal'].includes(k)?242:450:e.impact?535:680
   if(age>=life)continue
   effects[active++]=e
   if(k!=='lava'&&(e.x<camera-550||e.x>camera+1830))continue
   const u=age/life,cheap=low||!e.mine||heavy>5
   c.save();c.translate(e.x,480+e.z-e.h-73)
   c.globalAlpha=clamp((1-u)*1.95)
-  if(k==='loot'){
-   const bounce=clamp(u*4),col=colors[e.tier]
-   c.translate(0,53-sin(bounce*PI)*102)
-   const light=c.createLinearGradient(0,0,0,-196);light.addColorStop(0,col);light.addColorStop(1,col+'00')
-   c.fillStyle=light;c.fillRect(-6,-192,12,192);c.fillStyle=col;c.fillRect(-1,-114,2,114)
-   star(c,0,-14,31,'gold',u*3)
-   c.fillStyle='#071327db';c.fillRect(-105,-155,210,34)
-   text(c,qualities[e.tier]+' · '+e.name,0,-132,18,col)
+  if(k==='ore'){
+   const col=materials[e.index][4]
+   c.translate(74,-98*u)
+   for(let j=0;j<3;j++){
+    const dx=j*9-9,dy=(j%2?-13:0)+10*sin(j*2+u*5)
+    c.fillStyle=col;c.beginPath();c.moveTo(dx,dy-14);c.lineTo(dx+6,dy);c.lineTo(dx,dy+7);c.lineTo(dx-6,dy);c.fill()
+    c.strokeStyle='#fffded';c.lineWidth=1.6;c.stroke()
+   }
+   text(c,materials[e.index][0]+' ×'+e.n,0,-36,19,col)
+  }else if(k==='loot'){
+   treasure(c,e,u,cheap,camera)
   }else if(k==='rupture'){
    c.translate(0,73);c.fillStyle=e.color;c.strokeStyle='#fff7d9'
    for(let j=0;j<7;j++){

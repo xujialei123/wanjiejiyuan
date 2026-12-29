@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process'
 import {mkdirSync} from 'node:fs'
 mkdirSync('client/media',{recursive:true})
 const packs={
+ items:['scale=768:768:flags=lanczos',88],
  ...Object.fromEntries(['wharf','market','shrine','citadel','sanctum'].map(k=>[k,['scale=1360:680:flags=lanczos',80]])),
  wanderers:['scale=900:900:flags=lanczos',85],nightmares:['scale=900:900:flags=lanczos',85],
  frontier:['null',81],grove:['null',82],rift:['null',82],residents:['scale=890:890:flags=lanczos',82],wardens:['scale=1152:768:flags=lanczos',85],

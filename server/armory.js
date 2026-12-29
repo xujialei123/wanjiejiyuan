@@ -1,5 +1,5 @@
 import {heirlooms} from '../config/realms.js'
-import {affixes,capacity,costs,sets,slots,totals,weapons,weights} from '../config/armory.js'
+import {materials,temperCost,affixes,capacity,costs,sets,slots,totals,weapons,weights} from '../config/armory.js'
 export function generate(bag,job,source='boss',random=Math.random,template){
  let n=random()*100
  let tier=weights[source].findIndex(x=>(n-=x)<0)
@@ -37,6 +37,15 @@ export function syncGear(p,b){
 function deposit(b,x){
  if(b.items.length>=capacity){b.dust+=x.tier+2;return false}
  b.items.push(x);b.found.push(x.uid);return true
+}
+export function harvest(b,m,map){
+ if(map<0||map>7)return
+ const n=m.kind==='gate'?2:m.elite?1:0
+ if(!n)return
+ const i=map>>1
+ b.ore??=[0,0,0,0];b.ore[i]+=n
+ b.last.material=i;b.last.count=(b.last.count||0)+n
+ return {type:'ore',index:i,n,x:m.x,z:m.z}
 }
 export function drop(p,b,kind,map,random=Math.random){
  if(kind==='cache'){
@@ -86,6 +95,12 @@ export function change(b,job,op,uid,index){
  if(!x)fail('装备不存在')
  if(op==='wear'){b.worn[x.slot]=uid;return}
  if(op==='remove'){if(b.worn[x.slot]===uid)b.worn[x.slot]=0;return}
+ if(op==='temper'){
+  if(!Number.isInteger(index)||!materials[index])fail('请选择区域材料')
+  if(x.core===index)fail('已经嵌入这种核心')
+  if(!(b.ore?.[index]>=temperCost))fail('材料不足，在'+materials[index][1]+'的普通副本击败精英和首领获得')
+  b.ore[index]-=temperCost;x.core=index;return
+ }
  if(op==='lock'){x.lock=!x.lock;return}
  if(op==='salvage'){
   if(x.lock||b.worn.includes(uid)||b.presets.some(a=>a?.includes(uid)))fail('已收藏、已穿戴或方案中的装备不能分解')

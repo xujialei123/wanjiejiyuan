@@ -28,6 +28,14 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
 #journey small,#journey b,#journey h3{color:#ffdc95}
 #journey .speaker{display:flex;align-items:center;background:linear-gradient(90deg,#284565,transparent);padding-right:10px;margin-bottom:12px}
 .speaker i{display:block;flex:0 0 128px;height:128px;background:url(../media/residents.webp?v=040) 0 0 /200% auto}
+#journey .islands .sealed{filter:saturate(.22);opacity:.86;cursor:default;border-color:#738599}
+.harbor button.door.sealed span{color:#d8e1e9;background:#152239de;border-color:#889eb0}
+#journey .routeGuide{padding:4px 14px;margin:0 0 7px}
+@media (max-height:440px) and (orientation:landscape){
+ #journey .routeGuide{padding:0 10px;margin-bottom:4px}
+ #journey .islands{gap:4px 8px}
+ #journey section .islands button{padding:5px 10px}
+}
 .islands{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #journey .islands button{color:white;text-shadow:0 2px 3px #000;text-align:left;background-size:cover;background-position:center 15%;padding:16px 14px;border:1px solid var(--hue);font-size:13px}
 .islands strong{display:block;font:bold 26px KaiTi,serif;margin:7px 0;color:var(--hue)}
@@ -107,3 +115,19 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
 .touch .harbor button.spring{top:31%;width:18%}
 .touch .harbor .door span{font-size:11px}
 }
+
+.harbor .plot{position:absolute;top:24px;left:49%;font-size:21px;letter-spacing:1px;color:#ffe4a8;background:linear-gradient(120deg,#121f3bea,#332641da);padding:13px 20px;border:1px solid #e1b870;border-radius:4px}
+.resident[data-side=west] span:before{content:'◂ '}
+.resident[data-side=east] span:after{content:' ▸'}
+.harbor button.resident:not([data-side=""]){height:9%}
+.letter{margin:8px 0 12px;border-left:3px solid #eec275;padding:12px 18px;background:linear-gradient(110deg,#3b3841,#182c49)}
+.thread{display:flex;justify-content:space-between;font-size:14px;color:#abc1db;gap:4px}
+.thread>div{border-bottom:2px solid #405a74;padding:5px 0 7px;flex:auto;text-align:center}
+.thread>.now{color:#ffdc95;border-color:#ffc66b}
+#journey details{border-top:1px solid #334767;padding:10px 0}#journey summary{cursor:pointer;color:#a8e8ed}
+@media (orientation:portrait){.touch .harbor .plot{position:relative;inset:auto;margin:8px 14px 0;padding:10px;font-size:15px}.thread{font-size:12px}}
+
+[data-scene=select] #portrait{touch-action:none;cursor:grab;z-index:2;filter:none;right:5px}
+[data-scene=select] #portrait:active{cursor:grabbing}
+[data-scene=select] .actions{z-index:3}
+@media (orientation:portrait){.touch [data-scene=select] #portrait{right:50%}}

@@ -96,12 +96,36 @@ export function pose(p,clock){
  if(p.job==='shade'&&clip==='run')v[2]+=15
  if(p.job==='saint'&&clip==='run')v[5]=155+14*run
  locomotion(p,v,cycle,breathe,clip,clock)
+ if(p.inTown&&clip==='idle'){
+  const soft=sin(clock*.034),lift=sin(clock*.053)
+  v[0]+=2*soft;v[1]=1.7*lift+3;v[2]=v[2]*.38+1.6*soft
+  v[8]=-7+soft*2
+  if(p.job==='tech'){v[3]=16+2*lift;v[4]=33+2*lift;v[5]=20+2*soft}
+  else{
+   v[3]=11+3*soft;v[4]=43+2*lift;v[5]=(mage?-54:p.job==='shade'?133:26)+4*soft
+   v[6]=6-3*soft;v[7]=43-3*lift
+  }
+ }
+ if(p.citizen){
+  const u=p.step,s=sin(u),w=p.speed,t=clock*.045+p.job,beat=(clock/86)%1
+  const hammer=p.job===1&&!p.away
+  const hit=hammer?max(0,1-Math.abs(beat-.58)*6):0
+  const wave=p.away||p.greet
+  const lift=hammer?-1.35+1.94*min(1,max(0,(beat-.37)*5.5))-max(0,beat-.6)*4.85:0
+  const hand=hammer?[26+17*cos(lift),-18+29*sin(lift),57*lift+19]:wave?[34+sin(t*3)*9,-27+sin(t*2)*4,-55]:[26+6*sin(t),22+sin(t*1.7)*7,-26]
+  v=blend([0,5+2*sin(t)+hit*5,4+12*hit,...hand,13,35,0,4*sin(t)],
+   [0,5+2*cos(2*u),7+3*s,4-25*s,41-6*s,5,7+25*s,43+6*s,0,8*s],w)
+ }
  let feet=[[-21-v[8],-10,0],[22+v[8],-10,0]]
  if(clip==='run'){
   if(p.stroll){
    feet=[stroll(phase),stroll(phase+.5)]
    v=[1+2*run,4+2*sin(2*cycle),5+3*cos(cycle),-8+25*run,45+5*cos(cycle),114-25*run,10-29*run,42+3*run,0,6*run]
   }else feet=[stride(phase),stride(phase+.5)]
+ }
+ if(p.citizen){
+  const f=(p.step/(2*PI)+100)%1
+  feet=[0,1].map(i=>blend([i?15:-15,-10,0],stroll(f+.5*i),p.speed))
  }
  if(p.cast&&!p.h&&p.hp){
   // Plant the leading foot on contact. Lift the trailing heel as the hips
@@ -183,5 +207,12 @@ export function animate(p,clock,cache){
  cache.drag=(cache.drag??lean)+(lean-(cache.drag??lean))*(1-.79**dt)
  rig.drag=min(15,max(-15,(lean-cache.drag)*.43))
  rig.gaze-=rig.drag*.006
+ const resting=p.citizen||p.inTown
+ const turn=cache.side??p.face
+ const nextSide=turn+(p.face-turn)*(1-(p.cast||p.dash?.24:p.citizen?.79:.71)**dt)
+ cache.side=nextSide
+ const target=(resting&&!p.walk?.58:.27)+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
+ rig.yaw=target+(PI/2-target)*(1-nextSide*p.face)
+ rig.tool=p.citizen&&p.job===1&&!p.away&&!p.walk
  return rig
 }

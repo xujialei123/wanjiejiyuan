@@ -1,10 +1,22 @@
 import {branches,routes} from '../config/game.js'
-import {quests,relics} from '../config/realms.js'
+import {chapters} from '../config/voyage.js'
+import {quests,relics,trial} from '../config/realms.js'
 import {capacity} from '../config/armory.js'
 import {generate} from './armory.js'
 export function migrate(b,p){
  b.journal??={active:{},done:[],routes:p.cleared?branches(p.job):[],proof:[],best:0,claims:[]}
- return b.journal
+ const j=b.journal
+ // Pre-0.7.1 saves have a first-clear flag but no per-map history.
+ if(!Number.isInteger(j.progress)){
+  let n=p.cleared?1:0
+  for(const [i,q] of quests.entries()){
+   if(q.map>=0&&q.map<trial&&(j.done.includes(i)||j.active[i]>=q.goal))n=Math.max(n,q.map+1)
+  }
+  const v=j.voyage
+  if(v)for(const ch of chapters.slice(0,v.chapter+(v.phase===3?1:0)))n=Math.max(n,ch.map+1)
+  j.progress=j.best>0?trial:n
+ }
+ return j
 }
 export function quest(b,id,op){
  const j=b.journal,q=quests[id]

@@ -10,6 +10,7 @@ mkdirSync(out,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 let server,browser,phase='init',state,bag,loot=0,issues=[]
 try{
+ const story=process.argv.includes('--story')
  const hidden=process.argv.includes('--hidden')
  let url='https://124.70.65.237:8443/epoch/'
  if(!online){
@@ -43,8 +44,52 @@ try{
  const full=()=>p.evaluate(()=>!!document.fullscreenElement)
  if(await full()){await tap('#full');await sleep(300);assert.equal(await full(),false);console.log('native fullscreen toggle OK')}
  else{await tap('#install button');console.log('fallback OK')}
- await tap('#go');await tap('#tech');await tap('#create');await p.waitForSelector('#port');await sleep(900)
+ await tap('#go');await tap('#tech');if(story){await snap('hero');await tap('#portrait');await sleep(450)}await tap('#create');await p.waitForSelector('#port');await sleep(900)
  await snap('port')
+ assert.equal(bag.journal.progress,0)
+ await tap('#gate1');await p.waitForSelector('#area1');await snap('locked')
+ for(const k of [1,2,3])assert.ok(await p.isDisabled('#area'+k))
+ assert.match(await p.innerText('#area1'),/熔心铸场/)
+ await tap('#dismiss')
+ if(story){
+  phase='town controls'
+  const pad=await p.locator('#stick').boundingBox()
+  assert.ok(pad?.width>=80)
+  const link=await p.context().newCDPSession(p)
+  const joy=(cmd,dx=0,dy=0)=>link.send('Input.dispatchTouchEvent',{type:'touch'+cmd,touchPoints:cmd==='End'?[]:[{x:pad.x+pad.width*(.5+dx),y:pad.y+pad.width*(.5+dy),id:1}]})
+  await p.evaluate(()=>{
+   const c=document.querySelector('#port')
+   if(c){
+    const rec=window.rec=new MediaRecorder(c.captureStream(30),{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:6400000})
+    window.chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.start(500)
+   }
+  })
+  await sleep(1750)
+  await p.evaluate(()=>{
+   const q=document.querySelector('#port').getContext('2d'),orig=q.fillRect
+   let last=0;window.ticks=[]
+   q.fillRect=function(...a){const now=performance.now();if(now-last>7){ticks.push(now);last=now}return orig.apply(this,a)}
+  })
+  await joy('Start');await joy('Move',.15,-.034);await sleep(1200)
+  await joy('Move',.39);await sleep(3030);await snap('joystick')
+  assert.match(await p.innerText('#district'),/船坞/)
+  await joy('End')
+  console.log('moving town render fps',await p.evaluate(()=>Math.round((ticks.length-1)*1000/(ticks.at(-1)-ticks[0]))))
+  await sleep(570);await joy('Start');await joy('Move',-.42,.04)
+  await sleep(3090);await joy('End');await sleep(900)
+  assert.match(await p.innerText('#district'),/广场/)
+  const n=await p.evaluate(()=>new Promise(r=>{rec.onstop=()=>r(chunks.length);rec.stop()}))
+  for(let i=0;i<n;i++){
+   const data=await p.evaluate(i=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',').at(-1));f.readAsDataURL(chunks[i])}),i)
+   writeFileSync(out+'/town.webm',Buffer.from(data,'base64'),{flag:i?'a':'w'})
+  }
+  phase='story'
+  await tap('#plot');await snap('voyage');await tap('#track0')
+  await p.waitForSelector('#sail');await snap('npc');await tap('#sail')
+  await wait(()=>bag.journal.voyage?.phase===1);await tap('#trace')
+  await wait(()=>bag.journal.voyage?.phase===2,12000);await snap('trace')
+  await tap('#voyage');await tap('#trail');await p.waitForSelector('#start',{timeout:16000})
+ }
  if(hidden){
   phase='street'
   await tap('#gearBag');await op('build0');await wait(()=>bag.focus===0);await snap('builds');await op('close')
@@ -66,9 +111,11 @@ try{
   await tap('#tasks');await tap('#library');await snap('library');await tap('#dismiss')
   await tap('#middle');await sleep(2760)
  }
+ if(!story){
  phase='tasks'
  await tap('#npc0');await p.waitForSelector('#take0');await snap('navigator');await tap('#take0');await wait(()=>bag.journal.active[0]===0)
  await tap('#dismiss');await tap('#tasks');await snap('book');await tap('#dismiss')
+ }
  async function battle(n,trial=false){
   phase='battle '+n
   await tap('#start');await wait(()=>state.stage==='fight');await sleep(370);await shot(n)
@@ -82,6 +129,15 @@ try{
    if(last!==g.room+'-'+g.open||Date.now()-lastAt>6500){
     last=g.room+'-'+g.open;lastAt=Date.now()
     console.log(n,g.tick,last,Math.round(me.x),Math.round(me.z),m?.hp,me.hp,me.cast?.id)
+   }
+   if(story&&g.wave===1&&g.open&&g.chime?.hp){
+    const c=g.chime,dx=c.x-me.x
+    next.clear()
+    if(me.z<37)next.add('s')
+    if(dx>202||me.face<0&&dx>120)next.add('d')
+    else if(dx<98||me.face<0)next.add('a')
+    else next.add('j')
+    if(!secret){secret=true;await shot('bell')}
    }
    if(hidden&&g.open&&g.crystal){
     const c=g.crystal,dx=c.x-me.x
@@ -111,12 +167,24 @@ try{
   for(const k of keys)await p.keyboard.up(k)
   console.log(n,state.stage,boss,warning,issues)
   assert.equal(state.stage,'won')
+  if(story){
+   await snap('victory');assert.ok(bag.ore[0]>=3)
+   await tap('#gearBag');await snap('gear');await op('temper')
+   await wait(()=>bag.items.some(x=>x.core===0));await snap('tempered');await op('close')
+  }
   if(hidden){assert.ok(secret);assert.ok(bag.items.some(q=>q.name.startsWith('星藏')))}
   await tap('#town');await p.waitForSelector('#port')
  }
- await tap('#gate0');await p.waitForSelector('#start');await snap('gate')
+ if(!story)await tap('#gate0');await p.waitForSelector('#start');await snap('gate')
  await battle('old')
- if(hidden){assert.deepEqual(issues,[]);console.log('PASS animated street, lore, builds and optional treasure vault');await tap('#leave')}
+ assert.equal(bag.journal.progress,1)
+ await tap('#regions');assert.ok(await p.isDisabled('#area1'));await snap('first');await tap('#dismiss')
+ if(story){
+  assert.equal(bag.journal.voyage.phase,3)
+  await tap('#plot');await tap('#track0');await tap('#anchor');await wait(()=>bag.journal.voyage?.chapter===1)
+  await snap('reward');assert.deepEqual(issues,[]);await tap('#dismiss');await tap('#leave')
+  console.log('PASS town joystick, NPC tracking, bell and chapter hand-in')
+ }else if(hidden){assert.deepEqual(issues,[]);console.log('PASS animated street, lore, builds and optional treasure vault');await tap('#leave')}
  else{
  phase='claim'
  await tap('#npc0');await tap('#claim0');await wait(()=>bag.journal.done.includes(0));await tap('#take1');await wait(()=>bag.journal.active[1]===0);await tap('#dismiss')
@@ -127,16 +195,21 @@ try{
  await tap('#npc2');await tap('#prize_cannon');await wait(()=>bag.items.at(-1)?.relic==='cannon');await tap('#dismiss')
  await tap('#gearBag');await op('wear');await wait(()=>bag.worn[0]===bag.items.at(-1).uid);await snap('relic');await op('close')
  phase='areas'
+ assert.equal(bag.journal.progress,1)
+ await tap('#regions');await tap('#navigate');await p.waitForSelector('#start')
+ await battle('forge')
+ assert.equal(bag.journal.progress,2)
  await tap('#regions');await snap('regions');await tap('#area1');await p.waitForSelector('#gate2');await snap('camp');await tap('#gate2');await p.waitForSelector('#start')
  await battle('campfight')
  assert.equal(bag.journal.active[1],1)
  assert.ok(bag.items.some(x=>x.lineage==='tech'&&x.slot===7))
  if(!online)for(let k=3;k<=7;k++){
   if(k%2===0){await tap('#regions');await tap('#area'+(k/2));await p.waitForSelector('#gate'+k);await snap('area'+k)}
-  await tap('#gate'+k);await p.waitForSelector('#start');await battle('map'+k)
+  await tap('#gate'+k);await p.waitForSelector('#start');await battle('map'+k);assert.equal(bag.journal.progress,k+1)
  }
  await tap('#leave');await p.waitForSelector('#go');bag=null
  await p.reload();await p.waitForSelector('#net.online');await tap('#go');await tap('#create');await p.waitForSelector('#port')
+ assert.equal(bag.journal.progress,online?3:8)
  assert.ok(bag.journal.proof.includes('cannon'));assert.equal(bag.journal.active[1],1);assert.equal(state.players[0].gear.relic,'cannon')
  await tap('#leave');assert.deepEqual(issues,[]);console.log('PASS quests trial relic reload')
 }

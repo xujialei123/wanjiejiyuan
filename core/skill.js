@@ -138,6 +138,7 @@ export function playSkill(g,p,keys){
   const boost=s.vent?1+(p.vent||0)*(p.route==='cannon'?.009:.006):1
   const factor=s.ultimate?(index===s.frames.length-1?s.finish:1):s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1
   if(g.crystal)crack(g,p,s)
+  if(g.chime?.hp&&g.wave===1&&!g.secret)crack(g,p,s,g.chime)
   if(s.bolt)g.bolts.push({x:p.x,z:p.z,h:p.h,face:p.face,left:s.reach,owner:p.id})
   else for(const m of g.mobs){
    if(!inBox(p,m,p.gear?.classMod&&p.job==='blade'?{...s,depth:s.depth+35}:s))continue

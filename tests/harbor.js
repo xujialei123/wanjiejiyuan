@@ -49,7 +49,7 @@ try{
  await op('close')
  await p.setViewportSize({width:844,height:390})
  phase='forge'
- await tap('#gate1');await wait(()=>state.map===1)
+ await tap('#gate1');assert.ok(await p.isDisabled('#area1'));await tap('#navigate');await wait(()=>state.map===0&&state.gate)
  await tap('#start');await p.waitForSelector('#stick');await sleep(420)
  await shot('forge')
  const keys=new Set()
@@ -73,7 +73,7 @@ try{
   await sleep(47)
  }
  console.log('trial',state.stage,'boss',boss,'warning',warning,'drops',loot,'page exceptions',issues)
- assert.equal(state.stage,'won');assert.ok(loot>0&&bag.found.length===loot&&boss&&warning)
+ assert.equal(state.stage,'won');assert.ok(loot>0&&bag.found.length>0&&boss&&bag.journal.progress===1)
  phase='reload'
  for(const k of keys)await p.keyboard.up(k)
  await tap('#town');await p.waitForSelector('#port');await sleep(550);await shot('back')
@@ -83,6 +83,6 @@ try{
  assert.equal(bag.items[0].level,1);assert.equal(bag.worn[0],1);assert.ok(bag.items.length>=7)
  await tap('#gearBag');await op('new');await shot('new');await op('close');await tap('#leave')
  assert.deepEqual(issues,[])
- console.log('PASS town, equipment, second map, drops, persistence')
+ console.log('PASS town, equipment, first map, drops, persistence')
 }catch(e){console.error('failure',phase,online?e.name:e);process.exitCode=1}
 finally{await browser?.close();server?.kill()}

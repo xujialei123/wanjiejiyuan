@@ -12,6 +12,8 @@ const icons={
 }
 const active=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0||new URLSearchParams(location.search).has('touch')
 export const touch=active
+export const townStick={x:0,y:0,power:0}
+function recenter(){townStick.x=townStick.y=townStick.power=0}
 const keys=['j','k','l','x','shift','jump','v']
 export function controller(sync,command){
  const idle={keys:()=>[],reset(){},update(){}}
@@ -30,6 +32,8 @@ export function controller(sync,command){
   const r=bounds??stick.getBoundingClientRect(),rx=e.clientX-r.left-r.width/2,ry=e.clientY-r.top-r.height/2
   const d=Math.hypot(rx,ry),q=Math.min(1,r.width*.36/Math.max(1,d))
   knob.style.transform='translate('+rx*q+'px,'+ry*q+'px)'
+  const power=Math.max(0,Math.min(1,(d/r.width-.075)/.28))
+  townStick.power=power;townStick.x=power*rx/(d||1);townStick.y=power*ry/(d||1)
   const aim=[]
   if(d>r.width*.09){
    if(Math.abs(rx)>.38*d)aim.push(rx<0?'a':'d')
@@ -50,7 +54,7 @@ export function controller(sync,command){
   const p=pointers.get(e.pointerId)
   if(!p)return
   pointers.delete(e.pointerId)
-  if(p.el===stick)knob.style.transform=''
+  if(p.el===stick){recenter();knob.style.transform=''}
   if(![...pointers.values()].some(q=>q.el===p.el))p.el.classList.remove('held')
   sync()
  }
@@ -65,10 +69,14 @@ export function controller(sync,command){
   if(next.join()!==p.keys.join()){p.keys=next;sync()}
  })
  function reset(){
-  pointers.clear();knob.style.transform=''
+  recenter();pointers.clear();knob.style.transform=''
   for(const el of [stick,...actions])el.classList.remove('held')
  }
  function release(){reset();sync()}
+ document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#stick')||!document.querySelector('#port'))return
+  reset()
+ },true)
  root.oncontextmenu=e=>e.preventDefault()
  $('#leavePad').onclick=()=>{release();command('exit')}
  nav.forEach((btn,i)=>btn.onclick=()=>{
@@ -93,7 +101,7 @@ export function controller(sync,command){
   set($('.readout small'),[(p.hits>1?p.hits+' 连击':''),p.ward?'盾 '+p.ward:'',p.job==='tech'?'热 '+p.heat:'',p.fusion?'灵合':''].filter(Boolean).join('　'))
   set($('.team'),s.players.filter(q=>q.id!==id).map(q=>q.name+'　'+(q.online?Math.ceil(q.hp/q.max*100)+'%':'断开')).join('\n'))
   set($('.objective'),g.training?'总伤害 '+p.damage:boss?stages[g.map].boss.split(' ')[0]+' '+Math.ceil(100*boss.hp/boss.max)+'%  ·  '+(boss.break?'已破韧':'韧性 '+Math.ceil(boss.poise*100/monsters.gate.poise)+'%'):(g.secret?'宝库 ':g.map===9?'第 '+(g.wave+1)+' 波 ':stages[g.map].name+' ')+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length)
-  set($('.touchHelp'),g.open?(p.id===g.exit?g.crystal?(g.crystal.hp?'上路紫晶 · 攻击两次':'上路紫门 · 走近探索'):'向右走进传送门':'等待带队成员前进'):!p.hp?'已倒下，等待队友':g.secret?'绕后攻击赤盾禁卫，优先处理血翼魔':g.map===8?instruction(g,p):p.riposte?'极限闪避 · 按普攻反击':g.training&&spec?spec.tip.replaceAll('X',skills[spec.skill].name):p.star===100?'星能已满 · 点亮起的 '+skills[finisher(p)].name:g.training?job.tip||(p.job==='blade'?'挑星 → 跳跃 → 空中普攻 → 坠星斩':'冰环冻结后，灼界引爆'):stages[g.map].tip)
+  set($('.touchHelp'),g.chime?.hp&&g.wave===1&&!g.secret?'下路攻击金铃两次 · 剧情目标':g.open?(p.id===g.exit?g.crystal?(g.crystal.hp?'上路紫晶 · 攻击两次':'上路紫门 · 走近探索'):'向右走进传送门':'等待带队成员前进'):!p.hp?'已倒下，等待队友':g.secret?'绕后攻击赤盾禁卫，优先处理血翼魔':g.map===8?instruction(g,p):p.riposte?'极限闪避 · 按普攻反击':g.training&&spec?spec.tip.replaceAll('X',skills[spec.skill].name):p.star===100?'星能已满 · 点亮起的 '+skills[finisher(p)].name:g.training?job.tip||(p.job==='blade'?'挑星 → 跳跃 → 空中普攻 → 坠星斩':'冰环冻结后，灼界引爆'):stages[g.map].tip)
   actions.forEach((btn,i)=>{
    const s=skills[slots[i]]
    if(i===3&&btn.hidden!==!s)btn.hidden=!s

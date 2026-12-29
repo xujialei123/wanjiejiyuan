@@ -1,3 +1,4 @@
+import {trailhead} from '/config/wild.js'
 import {partyLimit} from '/config/unlocks.js'
 import {townStick} from './touch.js'
 import {itinerary} from '/config/voyage.js'
@@ -56,7 +57,7 @@ export function port(scene,state,id,button){
  '<div class="location"><small id="district">'+t.region+'　/　'+t.name+'</small><h2>'+me.name+'</h2><b>'+(routes[me.route]?.name||jobs[me.job].name)+'　战力 '+rating(me.job,me.gear)+'</b></div>'+
  '<div class="crewList"><small>房间号　<span class="number">'+state.code+'</span></small>'+list+'</div>'+
  button('plot','✦ '+chapterName(j),'plot')+'<div class="portActions">'+button('leave','离队')+button('tasks',track>=0?quests[track].title+' '+j.active[track]+'/'+quests[track].goal:'任务手记')+
- button('gearBag','角色 · 包裹')+button('regions','切换城镇','primary')+(state.gate?button('returnGate','回到入口'):'')+
+ button('gearBag','角色 · 包裹')+button('wild','野外','wildBtn')+button('regions','切换城镇','primary')+(state.gate?button('returnGate','回到入口'):'')+
  '</div><div class="walkTip">'+button('west','◂ 西街记忆泉')+button('middle','中心广场')+button('east','东街记忆泉 ▸')+'</div></div>')
  function walk(at,done){buttons.clear();aim={x:at,y:548,done}}
  visit(state,id,emit,walk,refresh)
@@ -70,6 +71,11 @@ export function port(scene,state,id,button){
    else showJourney('areas')
   })
   if(i>=2&&i<6)aim.npc=i-2
+ }
+ document.querySelector('#wild').onclick=()=>{
+  if(state.gate)return showJourney('gate')
+  if(!host)return showJourney('field')
+  walk(trailhead,()=>emit('fieldGate'))
  }
  document.querySelector('#plot').onclick=()=>showJourney('voyage')
  const labels=Array.from(document.querySelectorAll('.place'))
@@ -201,7 +207,7 @@ export function port(scene,state,id,button){
    }
    c.save();c.translate(mine?x:w?.x??1920+i*87,mine?y:w?.y??560)
    c.fillStyle='#32162b62';c.beginPath();c.ellipse(0,0,66,13,0,0,7);c.fill()
-   text(c,q.name,0,-193,18,mine?'#fff5b4':'#dcffff')
+   text(c,q.name,0,-204,18,mine?'#fff5b4':'#dcffff')
    actor(c,{...q,light:cheap,inTown:true,stroll:mine&&stroll,id:'port'+q.id,x:0,z:0,h:0,hp:1,dash:0,dodge:0,walk:mine?dist>.1:step>.3,face:mine?face:w?.dest.face||1,travel:mine?travel:w?.travel||0,cast:null,stun:0},now,now*.06,!mine)
    c.restore()
   }

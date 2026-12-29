@@ -98,13 +98,21 @@ export function pose(p,clock){
  locomotion(p,v,cycle,breathe,clip,clock)
  if(p.inTown&&clip==='idle'){
   const soft=sin(clock*.034),lift=sin(clock*.053)
-  v[0]+=2*soft;v[1]=1.7*lift+3;v[2]=v[2]*.38+1.6*soft
-  v[8]=-7+soft*2
-  if(p.job==='tech'){v[3]=16+2*lift;v[4]=33+2*lift;v[5]=20+2*soft}
+  v[0]=1.7*soft;v[1]=-.22*lift;v[2]=1.7+1.03*soft
+  v[8]=-9;v[9]=-3+1.4*soft
+  if(p.job==='tech'){v[3]=9+2*lift;v[4]=42+2*lift;v[5]=24+2*soft}
   else{
-   v[3]=11+3*soft;v[4]=43+2*lift;v[5]=(mage?-54:p.job==='shade'?133:26)+4*soft
-   v[6]=6-3*soft;v[7]=43-3*lift
+   v[3]=mage?39+2*soft:7+2*soft;v[4]=mage?29+1.8*lift:51+lift
+   v[5]=(mage?-65:p.job==='shade'?137:p.job==='saint'?36:148)+2*soft
+   v[6]=11-3*soft;v[7]=49-1.6*lift
+   if(p.job==='shade'){v[2]+=5;v[3]-=10;v[6]+=9;v[7]-=11}
+   if(p.job==='saint'){v[6]+=13;v[7]-=16}
+   if(p.job==='blade'){v[9]-=3;v[5]+=sin(clock*.027)*3;v[6]+=4}
   }
+ }
+ if(p.inTown&&clip==='run'&&!p.stroll){
+  v[1]-=4;v[2]*=.74
+  if(p.job==='blade'){v[3]=-18+12*run;v[4]=38+6*run;v[5]=158-14*run;v[6]=11-39*run;v[7]=30+14*run}
  }
  if(p.citizen){
   const u=p.step,s=sin(u),w=p.speed,t=clock*.045+p.job,beat=(clock/86)%1
@@ -113,14 +121,14 @@ export function pose(p,clock){
   const wave=p.away||p.greet
   const lift=hammer?-1.35+1.94*min(1,max(0,(beat-.37)*5.5))-max(0,beat-.6)*4.85:0
   const hand=hammer?[26+17*cos(lift),-18+29*sin(lift),57*lift+19]:wave?[34+sin(t*3)*9,-27+sin(t*2)*4,-55]:[26+6*sin(t),22+sin(t*1.7)*7,-26]
-  v=blend([0,5+2*sin(t)+hit*5,4+12*hit,...hand,13,35,0,4*sin(t)],
-   [0,5+2*cos(2*u),7+3*s,4-25*s,41-6*s,5,7+25*s,43+6*s,0,8*s],w)
+  v=blend([1.4*sin(t),.1+.2*sin(t)+hit*8,-2+15*hit,...(wave||hammer?hand:[6+3*sin(t),52+sin(t),10]),10,51,0,3*sin(t)],
+   [0,3+1.4*cos(2*u),4+1.5*s,4-23*s,48-4*s,5,7+23*s,48+4*s,0,6*s],w)
  }
  let feet=[[-21-v[8],-10,0],[22+v[8],-10,0]]
  if(clip==='run'){
   if(p.stroll){
    feet=[stroll(phase),stroll(phase+.5)]
-   v=[1+2*run,4+2*sin(2*cycle),5+3*cos(cycle),-8+25*run,45+5*cos(cycle),114-25*run,10-29*run,42+3*run,0,6*run]
+   v=[1+run,3+1.5*sin(2*cycle),4+1.5*cos(cycle),p.job==='tech'?14:-3+21*run,47+4*cos(cycle),p.job==='tech'?16:139-18*run,8-25*run,48+3*run,0,6*run]
   }else feet=[stride(phase),stride(phase+.5)]
  }
  if(p.citizen){
@@ -159,13 +167,21 @@ export function pose(p,clock){
   if(clip==='aerial')feet=[[-49,-47,58],[27,-61,18]]
  }
  if(clip==='fall')feet=[[-49,-10,0],[21,-10,0]]
- return {v,feet,clip,time,clock,phase,flow:p.dash?1.38:p.h||p.walk?1:p.cast ? .65 : .08}
+ if((p.citizen||p.inTown)&&p.hp&&!p.h&&!p.cast){
+  // Feet lock to the street. Lower the pelvis only enough to reach the planted ankle.
+  for(const [i,f] of feet.entries())if(f[1]>=-10.1){
+   const dx=f[0]-v[0]+(i?-6:6)
+   v[1]=max(v[1],f[1]+89+(mage?2:0)-sqrt(max(1,(mage?81.85:79.85)**2-dx**2)))
+  }
+ }
+ const lift=clip==='idle'?1.1*breathe:0
+ return {v,feet,clip,time,clock,phase,lift,flow:p.dash?1.38:p.h||p.walk?1:p.cast ? .65 : .08}
 }
 export function skeleton(p,raw){
  const {v,feet}=raw,[x,dy,lean,wx,wy,angle,ox,oy,,turn]=v
  const mage=p.job==='mage'||p.job==='soul',pitch=lean*rad
- const hip=[x,-87+dy-(mage?3:0)],neck=add(hip,49*sin(pitch),-49*cos(pitch))
- const shoulder=add(neck,-6+turn,8),far=add(neck,7-turn*.4,7)
+ const hip=[x,-90+dy-(mage?2:0)],neck=add(hip,(53+raw.lift)*sin(pitch),-(53+raw.lift)*cos(pitch))
+ const shoulder=add(neck,-4+turn,9),far=add(neck,5-turn*.4,8)
  const leg=(foot,i)=>solve(add(hip,i*6,1),foot,mage?42:40,40,-1)
  const arm=solve(shoulder,add(shoulder,wx,wy),27,29,1)
  const both=!mage&&p.route!=='twin'&&(['crush','plunge'].includes(raw.clip)||raw.clip==='eclipse'&&raw.time>32&&raw.time<46)
@@ -211,7 +227,7 @@ export function animate(p,clock,cache){
  const turn=cache.side??p.face
  const nextSide=turn+(p.face-turn)*(1-(p.cast||p.dash?.24:p.citizen?.79:.71)**dt)
  cache.side=nextSide
- const target=(resting&&!p.walk?.58:.27)+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
+ const target=(resting&&!p.walk?.62:.32)+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
  rig.yaw=target+(PI/2-target)*(1-nextSide*p.face)
  rig.tool=p.citizen&&p.job===1&&!p.away&&!p.walk
  return rig

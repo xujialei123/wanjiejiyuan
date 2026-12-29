@@ -4,7 +4,7 @@ import {Dungeon} from '../core/dungeon.js'
 import {think} from '../core/monster.js'
 function party(n){return Array.from({length:n},(_,i)=>({id:i,job:i%2?'blade':'mage',online:true,pity:0}))}
 test('locked telegraph misses a dodging player and hits a stationary player',()=>{
- const g=new Dungeon(party(2)),m=g.mobs[0]
+ const g=new Dungeon(party(2),false,0,()=>0),m=g.mobs[0]
  m.x=360;m.cd=0;think(g,m,g.players)
  assert.ok(m.warn)
  g.players[0].safe=99

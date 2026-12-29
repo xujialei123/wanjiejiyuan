@@ -42,12 +42,14 @@ export function trail(c,p,r){
   }
  }else{
   const path=[]
-  for(let i=0;i<=8;i++){
-   const tt=t-(8-i)*.48
+  for(let i=0;i<=12;i++){
+   const tt=t-(12-i)*.32
    if(tt<0)continue
    const player={...p,cast:{...p.cast,t:tt}}
    const q=skeleton(player,pose(player,r.clock))
-   q.fade=Math.sin(Math.PI*i/10);path.push(q)
+   // Project the whole blade into the same view as its hilt.
+   for(const v of [q.tip,q.arm[2]])v[0]=v[0]*Math.cos(r.yaw)-18*Math.sin(r.yaw)
+   q.fade=Math.sin(Math.PI*i/14);path.push(q)
   }
   ribbon(c,path,.76,p.route==='heavy'?'#ff53087c':p.route==='twin'?'#991bff7d':'#006dfa70')
   ribbon(c,path,.36,p.route==='heavy'?'#ffb44caa':'#24c7ffa0')

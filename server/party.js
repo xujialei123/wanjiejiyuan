@@ -1,3 +1,5 @@
+import {Frontier} from './frontier.js'
+import {trailhead} from '../config/wild.js'
 import {requirement,lockReason,prerequisite} from '../config/unlocks.js'
 import {itinerary,current,canRing} from '../config/voyage.js'
 import {accept,investigate,resolveStory} from './voyage.js'
@@ -17,16 +19,19 @@ export function partyService(log,folder,auth){
  }
  const rooms=new Map(),sessions=new Map()
  const send=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data))}
+ const wilds=new Map()
  function inventory(s){
   if(!s.r.training)send(s.ws,{type:'bag',bag:s.bag})
  }
  const townTime=r=>(Date.now()-r.since)/1000
  function broadcast(r){
-  const payload=JSON.stringify({type:'state',townTime:r.stage==='lobby'?townTime(r):undefined,area:r.area,gate:r.gate,exam:r.exam,map:r.map,code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
+  if(r.field){for(const s of r.seats.values())r.field.broadcast(s);return}
+  const payload=JSON.stringify({type:'state',outdoor:r.outdoor,townTime:r.stage==='lobby'?townTime(r):undefined,area:r.area,gate:r.gate,exam:r.exam,map:r.map,code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
   for(const s of r.seats.values())if(s.p.online&&s.ws.readyState===1&&(s.ws.bufferedAmount<18000||r.stage!=='fight'))s.ws.send(payload)
  }
  function leave(s){
   const {r,p}=s
+  if(s.field)s.field.remove(s)
   sessions.delete(s.token);r.seats.delete(p.id);r.inputs.delete(p.id)
   r.players.splice(r.players.indexOf(p),1)
   s.ws.seat=null
@@ -59,7 +64,7 @@ export function partyService(log,folder,auth){
    if(m.type==='create'){
     let code
     do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
-    r={code,since:Date.now(),map:0,area:0,gate:false,training:m.training===true,stage:'lobby',seats:new Map(),players:[],inputs:new Map()}
+    r={code,band:randomUUID().slice(0,12),since:Date.now(),map:0,area:0,gate:false,training:m.training===true,stage:'lobby',seats:new Map(),players:[],inputs:new Map()}
 
    }else{
     r=rooms.get(m.code)
@@ -113,6 +118,19 @@ export function partyService(log,folder,auth){
   if(m.type==='resetPractice'&&r.training){
    resetInput(r,p);r.game=new Dungeon(r.players,true);return broadcast(r)
   }
+  if(s.field){
+   if(m.type==='fieldAction'){
+    if(m.op==='return'){
+     if(p.id!==r.host)return error('请队长带队回城，或选择离队')
+     for(const q of r.seats.values()){
+      q.field.remove(q);q.p.ready=false;q.talking=null;q.x=null;inventory(q)
+     }
+     r.field=null;r.outdoor=false;r.gate=false;r.stage='lobby';r.since=Date.now();return broadcast(r)
+    }
+    s.field.action(s,m.op)
+   }
+   return
+  }
   if(r.stage==='fight')return
   if(m.type==='walk'&&r.stage==='lobby'){
    if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!m.arrive&&Date.now()-s.walk<65)return
@@ -131,7 +149,7 @@ export function partyService(log,folder,auth){
    for(const q of r.seats.values()){q.x=null;q.talking=null}
   }
   function resetGate(){
-   r.gate=false;r.exam=null
+   r.gate=false;r.exam=null;r.outdoor=false
    for(const q of r.players)q.ready=false
   }
   if(m.type==='area'&&host&&lobby&&Number.isInteger(m.area)&&towns[m.area]){
@@ -139,6 +157,13 @@ export function partyService(log,folder,auth){
    if(why)return error(why)
    resetGate();r.area=m.area
    resetStreet()
+   return broadcast(r)
+  }
+  if(m.type==='fieldGate'&&lobby&&host){
+   if(!nearby(trailhead))return error('请先走到野外哨站')
+   const why=lockReason(r,r.area*2)
+   if(why)return error(why)
+   resetGate();r.gate=true;r.outdoor=true;r.map=r.area*2
    return broadcast(r)
   }
   if(m.type==='gate'&&lobby&&host){
@@ -202,6 +227,12 @@ export function partyService(log,folder,auth){
    for(const seat of r.seats.values()){
     seat.bag.found=[];seat.bag.last={dust:0,recycled:0};seat.prize=null
    }
+   if(r.outdoor){
+    if(!wilds.has(r.area))wilds.set(r.area,new Frontier(r.area,send,persist))
+    r.field=wilds.get(r.area);r.stage='fight';r.gate=false
+    for(const seat of r.seats.values())r.field.enter(seat)
+    return broadcast(r)
+   }
    if(r.exam){s.original=p.route;s.borrowed=true;p.route=r.exam}
    r.game=new Dungeon(r.players,r.training,r.map);r.stage='fight'
    if(r.game.explore&&[...r.seats.values()].some(t=>canRing(t.bag.journal,r.map)))r.game.chime={hp:2,x:1020,z:49}
@@ -223,7 +254,7 @@ export function partyService(log,folder,auth){
     if(!s.p.online&&now>s.until)leave(s)
     else if(now-s.last>1200)r.inputs.set(s.p.id,[])
    }
-   if(r.stage!=='fight'||!r.players.some(p=>p.online))continue
+   if(r.field||r.stage!=='fight'||!r.players.some(p=>p.online))continue
    const frame=new Map(r.inputs)
    for(const s of r.seats.values())if(s.taps.size){
     frame.set(s.p.id,[...frame.get(s.p.id),...s.taps]);s.taps.clear()
@@ -283,6 +314,7 @@ export function partyService(log,folder,auth){
    }
    if(r.game.tick%2===0||r.game.result)broadcast(r)
   }
+  for(const field of wilds.values())field.step()
  }
  return {message,close,step}
 }

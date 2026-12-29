@@ -1,3 +1,4 @@
+import {regalia,wilds} from '/config/wild.js'
 import {heirlooms,relics} from '/config/realms.js'
 import {art} from '../animation/actors.js'
 import {emblem} from '../animation/treasure.js'
@@ -26,11 +27,13 @@ const select=(op,list)=>'<select aria-label="'+op+'" id="choice-'+op+'">'+list.m
 const title=x=>x.name+(x.level?' +'+x.level:'')
 function face(){
  const c=pane.querySelector('canvas').getContext('2d')
- const atlas=art[job]||art.heroes
- const crop={soul:[209,0,226,223],tech:[810,0,206,206],shade:[321,583,218,218],saint:[906,568,223,223],blade:[173,24,172,172],mage:[160,0,175,175]}
- const draw=()=>{if(c.canvas.isConnected)c.drawImage(atlas,...crop[job],0,0,140,140)}
- if(atlas.naturalWidth)draw();else atlas.decode().then(draw).catch(()=>{})
+ const atlas=art.faces
+ if(!atlas.src)atlas.src='client/media/faces.webp?v=080b'
+ const index=['blade','mage','soul','tech','shade','saint'].indexOf(job)
+ const draw=()=>{const n=atlas.naturalWidth/3;if(c.canvas.isConnected)c.drawImage(atlas,index%3*n,Math.floor(index/3)*n,n,n,0,0,140,140)}
+ if(atlas.complete&&atlas.naturalWidth)draw();else atlas.decode().then(draw).catch(()=>{})
 }
+const imprint=x=>['强化 +'+x.level,gems[x.gem]||'无宝石',enchants[x.enchant]||'无附魔',(affixes[x.affix]||'无词条')+' '+(x.roll||0),materials[x.core]?.[0]||'无核心',sets[x.set]?.name||'无套装'].join(' · ')
 function paint(){
  const scroll=[...pane.querySelectorAll('section')].map(e=>e.scrollTop)
  const old=pane.querySelector('.stock')?.scrollTop||0
@@ -41,6 +44,8 @@ function paint(){
  selected=x?.uid
  const worn=bag.worn.includes(selected)
  const current=x&&gear[x.slot]
+ const donors=x?bag.items.filter(q=>q.slot===x.slot&&q.uid!==x.uid&&q.set>=0):[]
+ const legacy=x&&regalia[x.origin]
  const stats=x&&value(x),other=current&&value(current)
  const tile=q=>'<button class="relic '+(q.uid===selected?'picked':'')+'" data-uid="'+q.uid+'" style="--tier:'+colors[q.tier]+'">'+emblem(q,job)+'<span>'+title(q)+'<small>'+qualities[q.tier]+' · '+slots[q.slot]+'</small></span><em>'+(q.lock?'★ ':'')+(bag.worn.includes(q.uid)?'已穿戴':bag.found.includes(q.uid)?'新':'')+'</em></button>'
  const attr=(name,k,suffix='')=>'<div>'+name+' <b>'+stats[k]+suffix+'</b>'+(worn?'':' <em class="'+(stats[k]<(other?.[k]||0)?'minus':'')+'">'+signed(stats[k]-(other?.[k]||0))+suffix+'</em>')+'</div>'
@@ -55,10 +60,12 @@ function paint(){
  const detail=!x?'<p>暂无符合条件的装备</p>':'<div class="itemHeader">'+emblem(x,job)+'<h3 style="color:'+colors[x.tier]+'">'+title(x)+'</h3></div><span>'+qualities[x.tier]+' · '+slots[x.slot]+'　'+(worn?'已穿戴':'对比 '+(current?title(current):'空槽'))+'</span>'+
  '<p class="gold">'+(worn?'卸下':'穿戴')+'后战力 '+signed(compare())+'</p>'+actions+'<div class="attributes">'+attr('攻击','atk','%')+attr('生命','life')+attr('冷却','haste','%')+attr('破韧','poise','%')+attr('星能','star')+'</div>'+
  '<p>固有　攻击 +'+x.atk+'% · 生命 +'+x.life+'<br>词条　'+(affixes[x.affix]?affixes[x.affix]+' '+x.roll:'旧版界器')+'<br>'+[gems[x.gem]||'未镶嵌',enchants[x.enchant]||'未附魔'].join('　')+'</p>'+
+ (legacy?'<div class="inherit"><b>'+legacy.name+'　'+sum.heritage[x.origin]+' / 6</b><p>'+wilds[x.origin].name+(x.artifact!=null?'　◆ '+legacy.power:'')+'</p><p class="bonuses">'+[2,4,6].map((n,i)=>'<span class="'+(sum.heritage[x.origin]>=n?'on':'')+'">'+n+' 件　'+legacy[['two','four','six'][i]]+'</span>').join('')+'</p></div>':'')+
  (x.lineage?'<p class="gold">'+jobs[job].name+'专属　'+(sum.heir||0)+' / 2<br>'+heirlooms[job][1]+'</p>':'')+
  (x.relic?'<p class="gold">'+routes[x.relic].name+'专武 · '+(x.relic===hero.route?'已激活':'切至对应转职激活')+'<br>'+relics[x.relic][1]+'</p>':'')+
  (x.slot===0?'<p class="gold">'+classMods[job]+'</p>':'')+
- (x.set>=0?'<p class="bonuses">'+[2,4,6].map((n,i)=>'<span class="'+(sum.sets[x.set]>=n?'on':'')+'">'+n+' 件　'+sets[x.set][['two','four','six'][i]]+'</span>').join('')+'</p>':'')+
+ (x.set>=0?'<p class="bonuses"><b>'+sets[x.set].name+'　'+sum.sets[x.set]+' / 6</b>'+[2,4,6].map((n,i)=>'<span class="'+(sum.sets[x.set]>=n?'on':'')+'">'+n+' 件　'+sets[x.set][['two','four','six'][i]]+'</span>').join('')+'</p>':'')+
+ (x.set>=0?'<details class="inherit" '+(donors.length?'open':'')+'><summary>锻造继承　·　同部位互换</summary><p>保留本体、品质、地区套装和专属效果。强化、词条、宝石、附魔、淬炼核心和基础套装整组交换。</p>'+(donors.length?'<select id="choice-inherit">'+donors.map(q=>'<option value="'+q.uid+'">'+title(q)+'　'+qualities[q.tier]+' #'+q.uid+(q.lock?'　收藏':'')+'</option>').join('')+'</select><p id="afterForge"></p>'+btn('inherit','预览并继承','primary'):'<small>还需要另一件同部位装备</small>')+'</details>':'')+
  '<div class="temper"><b>淬炼核心 · '+(materials[x.core]?.[0]||'尚未嵌入')+'</b><br><small>消耗 '+temperCost+' 个同种材料，替换原核心</small><div class="craft">'+select('temper',materials.map(([name,town,key,bonus],i)=>name+' ×'+(bag.ore?.[i]||0)+'　'+bonus))+btn('temper','淬炼')+'</div></div>'+
  '<div class="forgeBtns">'+btn('enhance','强化 · 3')+btn('roll','洗练 · 2')+'</div>'+
  input('gem','镶嵌',gems)+input('enchant','附魔',enchants)+input('reforge','重铸',sets.map(q=>q.name+'套装'))
@@ -67,12 +74,18 @@ function paint(){
  '<p class="total">攻击 +'+sum.atk+'%　生命 +'+sum.life+'　冷却 −'+sum.haste+'%</p>'+
  (sum.heir?'<p class="gold">'+heirlooms[job][0]+'　'+sum.heir+' / 2　'+(sum.heir===2?'已激活':'未激活')+'</p>':'')+
  '<p>'+sets.map((s,i)=>s.name+' '+sum.sets[i]).join('　')+'</p>'+
+ '<details class="inherit"><summary>界域套装图鉴</summary>'+regalia.map((q,i)=>'<p class="gold">'+q.name+'　'+sum.heritage[i]+' / 6　·　'+wilds[i].name+'</p><p>2 件 '+q.two+'<br>4 件 '+q.four+'<br>6 件 '+q.six+'<br>◆ '+q.artifact+' · '+q.power+'</p>').join('')+'</details>'+
  '<div class="templates">'+[0,1,2].map(i=>'<div>方案 '+(i+1)+btn('store'+i,'保存')+(bag.presets[i]?btn('load'+i,'应用'):'')+'</div>').join('')+'</div></section>'+
  '<section><h4>包裹　'+bag.items.length+' / '+capacity+'　'+(slots[filter]||'全部部位')+'</h4>'+
  '<div class="forgeBtns">'+[['all','全部'],['fav','收藏'],['new','本局']].map(([key,t])=>btn(key,t,view===key&&filter===-1?'picked':'')).join('')+'</div>'+
  '<div class="stock">'+(list.map(tile).join('')||'<p>暂无装备</p>')+'</div></section>'+
  '<section class="detail">'+detail+'</section></div><footer>'+(bag.last?'本局 '+bag.found.length+' 件 · 星砂 +'+bag.last.dust+(bag.last.recycled?' · 包满转化 '+bag.last.recycled+' 件':''):'试炼掉落自动入包')+'　｜　包满后新掉落自动转为星砂</footer>'
  face()
+ const swap=pane.querySelector('#choice-inherit')
+ if(swap){
+  swap.onchange=()=>{pane.querySelector('#afterForge').textContent='继承后　'+imprint(donors.find(q=>q.uid===Number(swap.value)))}
+  swap.onchange()
+ }
  if(pane.querySelector('#choice-temper'))pane.querySelector('#choice-temper').value=String(Math.max(0,materials.findIndex((a,i)=>i!==x.core&&bag.ore?.[i]>=temperCost)))
  pane.querySelectorAll('section').forEach((el,i)=>el.scrollTop=scroll[i]||0)
  pane.querySelector('.stock').scrollTop=old
@@ -86,6 +99,11 @@ pane.onclick=e=>{
  if(slot!==undefined){filter=filter===+slot?-1:+slot;view='all';selected=bag.worn[+slot];paint();return}
  if(uid){selected=+uid;paint();if(innerWidth<740)pane.querySelector('.detail').scrollIntoView({block:'start'});return}
  if(['all','fav','new'].includes(op)){view=op;filter=-1;paint();return}
+ if(op==='inherit'){
+  const source=bag.items.find(q=>q.uid===Number(pane.querySelector('#choice-inherit').value)),target=bag.items.find(q=>q.uid===selected)
+  if(source.lock||target.lock)return bagError('请先取消两件装备的收藏')
+  if(!confirm('将交换两件装备的锻造属性，不消耗装备。\n\n接收 #'+target.uid+' '+target.name+'\n'+imprint(source)+'\n\n来源 #'+source.uid+' '+source.name+'\n'+imprint(target)+'\n\n确认继承？'))return
+ }
  if(op==='temper'&&bag.items.find(x=>x.uid===selected)?.core!=null&&!confirm('消耗材料替换当前核心？旧核心不会返还。'))return
  if(op==='salvage'&&!confirm('确定分解这件装备换取星砂？分解后无法复原。'))return
  if(op.startsWith('build')||op.startsWith('store')||op.startsWith('load')){

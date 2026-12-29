@@ -90,11 +90,12 @@ export function street(c,area,cam,now,story,cheap){
  for(let k=0;k<3;k++){
   const left=k*1280
   if(left>cam+1280||left+1280<cam)continue
-  const img=k===0?remote:bg
-  if(img.naturalWidth){
+  const source=k===0?remote:bg
+  const img=source.complete&&source.naturalWidth?source:bg.complete&&bg.naturalWidth?bg:art.vista
+  if(img.complete&&img.naturalWidth){
    c.save();c.translate(left+(k===2?1280:0),0);if(k===2)c.scale(-1,1)
-   c.drawImage(img,0,0,img.naturalWidth,img.naturalHeight*(k===0?.496:1),0,0,1280,720)
-   horizon(c,img,k,area,cam,t,story,cheap)
+   c.drawImage(img,0,0,img.naturalWidth,img.naturalHeight*(img===remote?.496:1),0,0,1280,720)
+   if(img===source)horizon(c,img,k,area,cam,t,story,cheap)
    if(k===2){c.fillStyle=area===3?'#3e213348':'#41254c32';c.fillRect(0,0,1280,720)}
    c.restore()
   }

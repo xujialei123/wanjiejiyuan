@@ -1,3 +1,4 @@
+import {hostile,wake} from './animation/burst.js'
 import {arts} from './animation/familiars.js'
 import {invocation,aftermath} from './animation/signatures.js'
 import {materials} from '/config/armory.js'
@@ -15,7 +16,7 @@ export function events(list,id){
  for(const e of list){
   const mine=id===e.by,impact=e.type==='hit'||e.type==='融爆'||e.type==='hurt'
   const power=e.type==='hurt'?2:e.weight||1
-  const sound=impact&&power===3?'impact':e.type
+  const sound=e.type==='loot'&&(e.unique||e.tier>=5)?'bounty':impact&&power===3?'impact':e.type
   if(!played.has(sound)&&(mine||!e.by||skills[e.type])){tone(sound,mine?0:max(-.5,min(.5,(e.x-720)/1400)));played.add(sound)}
   if(mine&&impact&&(!reduced.matches)&&(now-strikeAt>70||force<=power*3)){
    strikeAt=now;force=power*3;axis=e.dir||1
@@ -158,6 +159,7 @@ function skill(c,e,u,low){
  const arc=1-(1-u)**3
  c.scale(e.face,1)
  c.globalAlpha*=clamp((1-u)*1.56)
+ wake(c,s,e,u,key,low)
  if(!low||s.ultimate)aftermath(c,s,e,u,key,low)
  if(s.fx&&arts(c,s,i,u,low,key))return
  if(large||k==='vortex'&&i===2){
@@ -275,6 +277,7 @@ export function paintFx(c,time,low,camera){
     text(c,skills[e.skill].name,0,-148-9*u,31,'#fff5cd','center','KaiTi')
    }
   }else if(k==='swing'){
+   hostile(c,e,u,low)
    if(u<.4){c.strokeStyle='#ffae87';c.lineWidth=6*(1-u*2);c.beginPath();c.ellipse(0,52,59+220*u,21+u*50,0,0,PI*2);c.stroke()}
   }else if(k==='perfect'){
    seal(c,0,0,126,'blade',u*2)

@@ -1,0 +1,83 @@
+import {createBag,generate} from '../server/armory.js'
+import {profiles} from '../server/progress.js'
+import {chromium} from 'playwright-core'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {mkdirSync,existsSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {publicGame,registerQA} from './public.js'
+import assert from 'node:assert/strict'
+const out=resolve(process.env.SHOTS||'logs/frontier'),online=process.argv.includes('--online')
+mkdirSync(out,{recursive:true})
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+let server,browser,phase='init',state,bag,issues=[]
+try{
+ let url=publicGame
+ if(!online){
+  server=spawn(process.execPath,['server.cjs'],{cwd:'dist',env:{...process.env,PORT:'0',WANJIE_SAVES:out+'/saves'},windowsHide:true})
+  url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)
+ }
+ const executablePath=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
+ browser=await chromium.launch({executablePath,headless:true})
+ const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
+ p.setDefaultTimeout(online?20000:10500)
+ p.on('pageerror',e=>{issues.push(e.name);if(!online)console.log(e.message)})
+ p.on('websocket',w=>w.on('framereceived',({payload})=>{
+  const m=JSON.parse(payload)
+  if(m.type==='state')state=m
+  if(m.type==='bag')bag=m.bag
+  if(m.type==='error')console.log(m.text)
+ }))
+ if(!online)await p.route('**/faces.webp*',async route=>{
+  await sleep(1750);await route.continue()
+ })
+ await p.goto(url);if(online)await registerQA(p)
+ await p.waitForSelector('#net.online')
+ const snap=async n=>{await sleep(290);await p.screenshot({path:out+'/'+n+'.png'})}
+ const tap=s=>p.locator(s).first().tap()
+ const wait=async(f,ms=9000)=>{const end=Date.now()+ms;while(!f()){if(Date.now()>end)throw Error(String(f));await sleep(20)}}
+ if(!online){
+  const saves=profiles(out+'/saves'),{key,data}=saves.open(null,'blade'),b=createBag('blade')
+  b.items.push(generate(b,'blade','elite',Math.random,{slot:0,set:1,tier:3}))
+  saves.save(key,data,b)
+  await p.evaluate(key=>localStorage.save_blade=key,key)
+ }
+ phase='lobby'
+ await tap('#go');await tap('#blade');await sleep(250);await snap('cold')
+ await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('faces.webp')))
+ await sleep(300);await snap('hero');await tap('#create');await p.waitForSelector('#port');await p.waitForFunction(()=>performance.getEntriesByType('resource').some(v=>v.name.includes('wharf.webp')));await sleep(800);await snap('town')
+ phase='wild';await tap('#wild');await p.waitForSelector('#start');await snap('entry')
+ await tap('#start');await wait(()=>state.game?.wild);await sleep(700);await snap('camp')
+ const me=()=>state.players[0]
+ if(!online){
+  p.once('dialog',d=>d.accept());await tap('#pk');await wait(()=>me().pk);await tap('#pk');await wait(()=>!me().pk)
+ }
+ await p.keyboard.down('d');await wait(()=>me().x>=850);await p.keyboard.up('d')
+ await snap('wild')
+ await p.keyboard.down('j');await p.keyboard.down('k')
+ await sleep(1400);await snap('attack')
+ await p.keyboard.up('j');await p.keyboard.up('k')
+ if(!online){
+  await p.keyboard.down('d');await wait(()=>me().x>=1690);await p.keyboard.up('d')
+  await tap('#cross');await wait(()=>me().x>10800);await snap('ridge')
+  await tap('#outpost [role=button]');await snap('chart');await tap('#outpost canvas')
+  await wait(()=>!me().transit)
+  await tap('#cross');await wait(()=>me().x<3000)
+ }
+ await p.setViewportSize({width:390,height:844});await snap('portrait')
+ await p.setViewportSize({width:844,height:390})
+ p.once('dialog',d=>d.accept());await tap('#leavePad');await wait(()=>state.stage==='lobby')
+ await tap('#gearBag');await p.waitForSelector('#forge[open]');await snap('gear')
+ if(!online){
+  await p.locator('[data-uid="1"]').click()
+  assert.equal(await p.locator('[data-op=inherit]').count(),1)
+  const source=await p.locator('#choice-inherit').inputValue()
+  await p.locator('[data-op=enhance]').click();await wait(()=>bag.items.some(x=>x.level===1))
+  await p.locator('[data-op=inherit]').scrollIntoViewIfNeeded();await snap('inheritPreview')
+  p.once('dialog',d=>d.accept());await tap('[data-op=inherit]');await wait(()=>bag.items.find(x=>x.uid===Number(source)).level===1)
+  await snap('inherit')
+ }
+ await tap('[data-op=close]');await tap('#leave')
+ assert.deepEqual(issues,[]);console.log('PASS outdoor gate, controls, wild map, town return, gear')
+}catch(e){console.error('failure',phase,online?e.name:e);process.exitCode=1}
+finally{await browser?.close();server?.kill()}

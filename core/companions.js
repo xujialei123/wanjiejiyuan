@@ -6,6 +6,7 @@ const companions={
 }
 export function aid(g,p,heal,shield,field){
  for(const ally of g.players||[p]){
+  if(g.wild&&ally.band!==p.band)continue
   if(ally.hp<=0||Math.abs(ally.x-(field||p).x)>340||Math.abs(ally.z-(field||p).z)>155)continue
   const relic=p.route==='priest'&&p.gear?.relic==='priest'
   const n=Math.round(heal*(p.route==='priest'?1.4:1)*(relic?1.4:1))
@@ -25,7 +26,7 @@ export function deploy(g,p,s){
  if(p.route==='legion')p.ward=Math.min(160,p.ward+30)
  for(const kind of s.summon){
   const [h,ttl]=companions[kind]
-  const x=limit(p.x+p.face*(kind==='trap'?193:kind==='field'?73:kind==='turret'?58:-35),24,rules.width-24)
+  const x=limit(p.x+p.face*(kind==='trap'?193:kind==='field'?73:kind==='turret'?58:-35),24,(p.extent||rules.width)-24)
   const u={id:p.id+kind,kind,owner:p.id,x,z:p.z,h,ttl,cd:5,face:p.face}
   const index=g.units.findIndex(v=>u.id===v.id)
   if(index<0)g.units.push(u);else g.units[index]=u
@@ -38,7 +39,7 @@ export function follow(g,strike){
   const k=u.kind,field=k==='field',trap=k==='trap',fixed=trap||field||k==='turret'
   const closest=(x,z)=>Math.abs(x-u.x)+Math.abs(z-u.z)*2
   let m,d=Infinity
-  for(const a of g.mobs)if(a.hp&&closest(a.x,a.z)<d){m=a;d=closest(a.x,a.z)}
+  for(const a of g.mobs)if(a.hp&&(!g.wild||Math.abs(a.x-p.x)<550)&&closest(a.x,a.z)<d){m=a;d=closest(a.x,a.z)}
   if(!fixed){
    const chase=m&&k!=='drone',target=chase?m:p
    u.x+=limit(target.x-p.face*(chase?38:50)-u.x,-11,11)

@@ -1,3 +1,4 @@
+import {wilds,regalia} from '/config/wild.js'
 import {partyLimit,lockReason,destination} from '/config/unlocks.js'
 import {callout,logbook} from './voyage.js'
 import {current,canRing} from '/config/voyage.js'
@@ -63,6 +64,15 @@ function repaint(){
   html='<div class="gateView"><small>纪元残页　/　'+(area*2+n+1)+'</small><h3>'+towns[area].region+'</h3><p>'+(n?story[area]:history[3])+'</p><p>已收录 '+collected.length+' / 8　·　首次发现 +12 星砂</p></div>'
   if(v?.phase===2&&v.chapter===area&&quest.well===n)html+='<div class="letter"><b>'+quest.title+'</b><p>'+quest.clue+'</p>'+btn('voyage','下一步',true)+'</div>'
   help='沿街道寻找每座城镇东西两端的记忆泉'
+ }else if(tab==='field'||tab==='gate'&&state.outdoor){
+  const w=wilds[area],gear=regalia[area],waiting=state.players.filter(q=>q.id!==state.host&&!q.ready)
+  title='荒野远征　·　'+w.name
+  const enter=tab==='field'?'<small>由队长带队前往野外哨站</small>':host?btn('start',waiting.length?'等待队员就绪':'确认风险并出发',true):btn('ready',me.ready?'取消准备':'了解风险 · 就绪',true)
+  html='<div class="frontierInfo" style="--region:'+area*100/3+'%;--wild:'+w.color+'"><strong>'+w.boss+'</strong><span>世界首领　·　'+gear.name+'套装　/　'+gear.artifact+'</span></div>'+
+   '<div class="riskBox"><b>营地外允许玩家攻击，死亡可能掉落已穿戴装备</b><br>普通 20%　·　红名 50%　·　每次最多一件。收藏、专武和职业传承饰品受保护。掉落后任何人可拾取，45 秒后消失。</div>'+
+   '<div class="fieldStart">'+enter+' <span>'+state.players.filter(q=>q.ready||q.id===state.host).length+' / '+state.players.length+' 就绪</span></div>'+
+   '<details><summary>区域故事、支路和掉落规则</summary><p>'+w.story+'</p><p>'+w.near+' → 守望营地 → '+w.far+' → '+w.arena+'</p><p>点上方地区名展开地图。靠近紫色界碑点「穿越」，可绕道精英更多的支路。</p><p>和平模式仅可反击红名，其他玩家仍可攻击你。自由攻击白名将红名 180 秒。同队免伤。倒下 5 秒后回营地。走近掉落装备按「拾取」。</p><p>精英必掉区域装备。首领每 150 秒重生，个人伤害达 2% 且在场可获奖励，首次掉落 '+gear.artifact+'。包满会转为星砂，请先留空位。</p></details>'
+  help='公共地图　·　同服共享首领　·　两座营地内免战回血'
  }else if(tab==='gate'){
   const stage=stages[state.map],exam=state.exam
   title=stage.name

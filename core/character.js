@@ -29,7 +29,7 @@ export function control(p,keys){
  fall(p)
  if(airborne&&!p.h)p.land=7
  if(p.knock){
-  p.x=limit(p.x+p.knock,45,rules.width-45);p.knock*=.71
+  p.x=limit(p.x+p.knock,p.edge||45,(p.extent||rules.width)-45);p.knock*=.71
   if(Math.abs(p.knock)<.25)p.knock=0
  }
  if(p.stun)return false
@@ -46,12 +46,12 @@ export function control(p,keys){
   p.evadeX=p.x;p.evadeZ=p.z
   p.buffer=null;p.dash=rules.dash;p.safe=17;p.dodge=rules.dashCd
  }
- if(p.dash){p.x=limit(p.x+14*p.face,45,rules.width-45);p.dash--;return false}
+ if(p.dash){p.x=limit(p.x+14*p.face,p.edge||45,(p.extent||rules.width)-45);p.dash--;return false}
  if(keys.includes(' ')&&!p.h&&!p.vy&&!p.cast){p.vy=rules.jump;p.buffer=null}
  if(p.cast?.ultimate||p.cast?.id==='plunge')return true
  const speed=rules.speed*(p.cast?0.33:1)/(dx&&dz?1.25:1)
  const x=p.x,z=p.z
- p.x=limit(p.x+dx*speed,45,rules.width-45)
+ p.x=limit(p.x+dx*speed,p.edge||45,(p.extent||rules.width)-45)
  p.z=limit(p.z+dz*speed*.67,-rules.depth,rules.depth)
  const dist=Math.hypot(p.x-x,p.z-z)
  p.walk=dist>.01

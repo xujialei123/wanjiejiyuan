@@ -135,3 +135,7 @@
 #forge .temper{color:#8ce7e1;font-size:13px;border-top:1px solid #9cc0df40;padding:10px 0 0;margin-top:9px}
 #forge .temper select{font-size:12px;padding:3px}
 @media (orientation:landscape){.party:has(.entry:nth-child(4))~.spoils{padding:3px 9px}.party:has(.entry:nth-child(4))~.spoils .dropIcon{width:37px}}
+#forge .inherit{border:1px solid #6c849e75;padding:10px 12px;color:#c5deff;background:#0b1c33;margin:10px 0}
+#forge .inherit summary,#forge .inherit b{color:#ffd592;cursor:pointer;font-weight:bold}
+#forge .inherit select{width:100%;min-height:36px}
+#forge .inherit p{line-height:1.55}

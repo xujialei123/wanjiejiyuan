@@ -1,3 +1,4 @@
+import {fieldUi} from './ui/frontier.js'
 import {dismiss,journeyError,journalUpdate} from './ui/journey.js'
 import {initScreen} from './ui/screen.js'
 import {districts} from '/config/expedition.js'
@@ -29,6 +30,10 @@ const held=new Set()
 function release(){held.clear();pad.reset();if(state?.stage==='fight'&&ws.readyState===1)sync()}
 function leaveFight(){
  release()
+ if(state?.game?.wild){
+  if(confirm(state.host===id?'带队回城？已获得的战利品会保留。':'退出野外并离队？'))state.host===id?send('fieldAction',{op:'return'}):send('leave')
+  return
+ }
  if(state?.game?.training||confirm('退出当前试炼？本局进度将重置。'))send('leave')
 }
 const pad=controller(()=>{if(state?.stage==='fight'&&ws.readyState===1)sync()},(type,data)=>type==='exit'?leaveFight():send(type,data))
@@ -71,13 +76,16 @@ function connect(){
    if(sessionStorage.claimCount!=null){notify('已绑定 '+sessionStorage.claimCount+' 个旧角色');sessionStorage.removeItem('claimCount')}
   }
   if(msg.type==='identity'){local=prediction();id=msg.id;sessionStorage.seat=msg.token;if(msg.save)localStorage['save_'+msg.job]=msg.save}
+  if(msg.type==='fieldNotice')notify(msg.text)
   if(msg.type==='walk')receiveWalker(msg)
   if(msg.type==='ore')events([{...msg,by:id,face:1,h:0}],id)
   if(msg.type==='drop')events([{...msg,type:'loot',by:id,face:1,h:0}],id)
   if(msg.type==='bag'){acceptBag(msg.bag);journalUpdate()}
   if(msg.type==='error'){solo=shopping=false;if(!bagError(msg.text)&&!journeyError(msg.text))notify(msg.text)}
-  if(msg.type==='reset'){dismiss();closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
+  if(msg.type==='reset'){fieldUi();dismiss();closeBag();sessionStorage.removeItem('seat');state=null;held.clear();pad.reset();home()}
   if(msg.type!=='state')return
+  fieldUi(msg,id,send)
+  if(msg.outdoor||msg.game?.wild||msg.stage==='lobby')loadArt('wilds')
   if(msg.stage==='lobby'||msg.map===1)loadArt('harbor')
   if(msg.stage==='lobby'){
    loadArt('items')
@@ -90,7 +98,7 @@ function connect(){
   if(msg.map>=2&&(msg.gate||msg.stage==='fight')){
    loadArt(realms[msg.map>=8?(msg.game?.theme||0)>>1:(msg.map-2)>>1])
   }
-  if(msg.players.some(p=>!['blade','mage'].includes(p.job)))loadArt('heroes')
+  // Job portraits share the same atlas as the in-world avatars.
   const enter=state?.stage!==msg.stage
   const restart=!enter&&msg.stage==='fight'&&msg.game.tick<state.game.tick
   const newRoom=msg.stage==='fight'&&msg.game.room!==state?.game?.room

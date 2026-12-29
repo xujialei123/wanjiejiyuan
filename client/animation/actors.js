@@ -32,11 +32,12 @@ export function loadArt(id){
  if(!art[id].src)art[id].src='client/media/'+id+'.webp?v=040'
  return art[id]
 }
-for(const id of ['vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents','nightmares','wanderers','wharf','market','shrine','citadel','sanctum','items']){
+for(const id of ['faces','wilds','vista','blade','mage','enemies','bridge','heroes','harbor','inferno','wardens','frontier','grove','rift','residents','nightmares','wanderers','wharf','market','shrine','citadel','sanctum','items']){
  const img=new Image()
  img.decoding='async'
- img.fetchPriority=id==='heroes'||id==='harbor'||id==='bridge'||id==='enemies'?'low':'auto'
- if(['blade','mage','bridge','vista'].includes(id))img.src='client/media/'+id+'.webp?v=021'
+ img.fetchPriority=id==='wharf'?'high':id==='vista'?'auto':'low'
+ if(['bridge','vista'].includes(id))img.src='client/media/'+id+'.webp?v=021'
+ if(id==='wharf')img.src='client/media/wharf.webp?v=040'
  art[id]=img
 }
 export function actor(c,p,time,clock,throttle=false){
@@ -44,6 +45,8 @@ export function actor(c,p,time,clock,throttle=false){
  if(p.job!=null){
   if(!tracks.has(p.id))tracks.set(p.id,{ghosts:[],pool:[]})
   const cache=tracks.get(p.id),rig=animate(p,clock,cache)
+  cache.seen=time
+  if(tracks.size>32)for(const [id,q] of tracks)if(time-(q.seen??q.at)>4500)tracks.delete(id)
   while(cache.ghosts.length&&clock-cache.ghosts[0].at>=8)cache.pool.push(cache.ghosts.shift().image)
   for(const q of cache.ghosts){
    c.save();c.translate(q.x-p.x,q.y-p.z+p.h);c.scale(q.face,1)

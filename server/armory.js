@@ -1,3 +1,4 @@
+import {transfer,regalia,gearNames} from '../config/wild.js'
 import {heirlooms} from '../config/realms.js'
 import {materials,temperCost,affixes,capacity,costs,sets,slots,totals,weapons,weights} from '../config/armory.js'
 export function generate(bag,job,source='boss',random=Math.random,template){
@@ -70,6 +71,18 @@ export function drop(p,b,kind,map,random=Math.random){
  if(!deposit(b,x)){b.last.recycled++;return}
  return x
 }
+export function wildDrop(b,job,area,rank,random=Math.random){
+ const royal=rank==='world',elite=rank==='elite',set=regalia[area]
+ const artifact=royal&&(!(b.trophies||[]).includes(area)||random()<.23)
+ const tier=royal?(random()<.08?7:random()<.3?6:5):elite?(random()<.22?5:4):random()<.1?4:3
+ const slot=artifact?10+area%2:Math.floor(random()*10)
+ const x=generate(b,job,royal?'boss':'elite',random,{slot,tier})
+ x.origin=area;x.name=set.brand+'·'+(slot===0?weapons[job]:gearNames[slot])
+ if(artifact){x.artifact=area;x.name=set.artifact;x.lock=true}
+ if(!deposit(b,x)){b.last.recycled++;b.last.dust+=x.tier+2;return}
+ if(artifact){b.trophies??=[];if(!b.trophies.includes(area))b.trophies.push(area)}
+ return x
+}
 export function change(b,job,op,uid,index){
  const fail=msg=>{throw Error(msg)}
  if(op==='build'){
@@ -93,6 +106,12 @@ export function change(b,job,op,uid,index){
  }
  const x=b.items.find(q=>q.uid===uid)
  if(!x)fail('装备不存在')
+ if(op==='inherit'){
+  const source=b.items.find(q=>q.uid===index)
+  transfer(source,x)
+  for(const item of [source,x])if(!item.relic&&!item.lineage&&item.origin==null&&!item.name.startsWith('星藏'))item.name=sets[item.set].name+'·'+(item.slot===0?weapons[job]:slots[item.slot])
+  return
+ }
  if(op==='wear'){b.worn[x.slot]=uid;return}
  if(op==='remove'){if(b.worn[x.slot]===uid)b.worn[x.slot]=0;return}
  if(op==='temper'){
@@ -120,7 +139,7 @@ export function change(b,job,op,uid,index){
   const prop=op==='reforge'?'set':op
   if(x[prop]===index)fail('已具备该属性')
   x[prop]=index
-  if(prop==='set'&&!x.relic&&!x.lineage)x.name=sets[index].name+'·'+(x.slot===0?weapons[job]:slots[x.slot])
+  if(prop==='set'&&!x.relic&&!x.lineage&&x.origin==null)x.name=sets[index].name+'·'+(x.slot===0?weapons[job]:slots[x.slot])
  }
  b.dust-=costs[op]
 }

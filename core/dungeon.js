@@ -23,6 +23,7 @@ export class Dungeon {
   if(this.explore)enterRoom(this,n,secret)
   else this.mobs=this.pattern[n%this.pattern.length].map((e,i)=>enemy(e,i,this.players.length))
   if(this.map>=2)realmWave(this)
+  for(const m of this.mobs)if(m.kind==='gate')m.crown=this.map===9?m.skin+2:this.map
   if(this.map===1)for(const m of this.mobs){
    m.forge=true
    if(m.kind==='gate'){m.hp=m.max=Math.round(m.max*1.29);m.blast=71}

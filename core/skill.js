@@ -9,7 +9,12 @@ export function inBox(p,m,s){
  return dx>=-23&&dx<=s.reach&&Math.abs(m.z-p.z)<=s.depth&&Math.abs(m.h-p.h)<(s.height||(m.kind==='gate'?178:101))
 }
 export function strike(g,p,m,s,scale=1){
- if(m.hp<=0)return
+ if(m.hp<=0||g.wild&&(!g.attackable(p,m)))return
+ const [sea,ore,tree,night]=p.gear?.heritage||[],arts=p.gear?.artifacts||[]
+ if(sea>=6&&s.ultimate)scale*=1.22
+ if(ore>=4&&m.break)scale*=1.2
+ if(night>=4&&m.hp<m.max*.5)scale*=1.14
+ if(night>=6&&m.kind==='gate')scale*=1.22
  const kit=p.gear,sets=kit?.sets||[0,0,0],extra=kit?.classMod
  if((m.breed===13||m.breed===16)&&!m.break&&m.face!==p.face&&!m.warn)scale*=.72
  const marks=m.seals?.[p.id]||0
@@ -44,19 +49,20 @@ export function strike(g,p,m,s,scale=1){
  p.hits=(p.hits||0)+1;p.comboWindow=80;p.best=Math.max(p.best||0,p.hits)
  oath(g,p,s,true,react,pop)
  const dmg=Math.round(s.power*scale*p.atk*(react?1.85:1)*(m.break?1.45:1)*(s===skills.slash?1+.13*p.combo:1))
+ if(g.wild)g.record(p,m,Math.min(m.hp,dmg))
  p.damage+=Math.min(m.hp,dmg)
  m.hp=Math.max(0,m.hp-dmg)
  const boss=m.kind==='gate'
  if(!m.break){
-  m.poise=Math.max(0,m.poise-s.poise*(1+(kit?.poise||0)/100)*(p.route==='heavy'?1.5:1))
-  if(!m.poise){m.break=boss?130:57;m.warn=null;g.emit('破韧',m)}
+  m.poise=Math.max(0,m.poise-s.poise*(1+(kit?.poise||0)/100)*(arts.includes(1)&&s.poise>=20?1.25:1)*(p.route==='heavy'?1.5:1))
+  if(!m.poise){if(ore>=6)p.cd=p.cd.map(v=>Math.max(0,v-120));m.break=boss?130:57;m.warn=null;g.emit('破韧',m)}
  }
  m.flash=7
  if(!boss){
   if(s.pull){
-   m.x=limit(m.x*.28+(p.x+p.face*s.pull)*.72,45,rules.width-45)
+   m.x=limit(m.x*.28+(p.x+p.face*s.pull)*.72,p.edge||45,(p.extent||rules.width)-45)
    m.z+=(p.z-m.z)*.74;m.warn=null
-  }else if(!s.assist)m.x=limit(m.x+p.face*9,45,rules.width-45)
+  }else if(!s.assist)m.x=limit(m.x+p.face*9,p.edge||45,(p.extent||rules.width)-45)
   if(s.lift){m.vy=s.lift;m.warn=null}
   if(s.freeze){m.ice=s.freeze;m.warn=null}
   if(!s.assist)m.stun=6
@@ -73,6 +79,14 @@ export function strike(g,p,m,s,scale=1){
  if(!s.bolt&&!s.assist)p.stop=fin?8:s===skills.rail?7:s===skills.hammer?4:s===skills.fang||s===skills.shot?1:s.ultimate||s===skills.dance?1:s===skills.crush||s===skills.plunge?6:s===skills.stab?5:3
  m.impact=p.face*weight
  g.emit(react?'融爆':'hit',m,dmg,p.id,{weight,dir:p.face,element:s.burn?'fire':s.freeze?'ice':jobs[p.job].element||({tech:'gold',shade:'blood',soul:'jade',saint:'gold'}[p.job]||p.job),fin:!!fin})
+ if(sea>=4&&s.cost&&!s.assist)p.mp=Math.min(100,p.mp+6)
+ if(!m.hp&&arts.includes(3))p.star=Math.min(100,p.star+12)
+ const regen=(tree>=4&&p.hits%5===0?12:0)+(arts.includes(2)&&p.hits%10===0?18:0)
+ if(regen){
+  p.hp=Math.min(p.max,p.hp+regen)
+  if(tree>=6)p.ward=Math.min(160,p.ward+12)
+  g.emit('aid',p,regen,p.id)
+ }
  if(!m.hp)g.emit('death',m)
  resonate(g,p,m,s,react,pop,strike)
  if(s.assist)return
@@ -124,7 +138,7 @@ export function playSkill(g,p,keys){
   const n=s.frames[0]
   const progress=t=>t*t*(3-2*t)
   const delta=progress(Math.min(1,a.t/n))-progress(prev/n)
-  p.x=limit(p.x+p.face*s.advance*delta,45,rules.width-45)
+  p.x=limit(p.x+p.face*s.advance*delta,p.edge||45,(p.extent||rules.width)-45)
  }
  if(a.id==='plunge'&&a.t<=9){
   p.vy=0;p.h*=Math.max(0,1-1/(10-a.t))
@@ -139,6 +153,7 @@ export function playSkill(g,p,keys){
   const factor=s.ultimate?(index===s.frames.length-1?s.finish:1):s.charge?1+a.charge/s.charge:s.pull&&index===2?6:1
   if(g.crystal)crack(g,p,s)
   if(g.chime?.hp&&g.wave===1&&!g.secret)crack(g,p,s,g.chime)
+  if(g.wild)g.duel(p,segment,factor*boost)
   if(s.bolt)g.bolts.push({x:p.x,z:p.z,h:p.h,face:p.face,left:s.reach,owner:p.id})
   else for(const m of g.mobs){
    if(!inBox(p,m,p.gear?.classMod&&p.job==='blade'?{...s,depth:s.depth+35}:s))continue

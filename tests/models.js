@@ -16,6 +16,7 @@ try{
  await p.evaluate(()=>{document.open();document.write('<body style="margin:0"><canvas width="1440" height="940"></canvas></body>');document.close()})
  console.log(await p.evaluate(async()=>{
   const {drawModel}=await import('/client/animation/models.js'),{animate}=await import('/client/animation/rig.js')
+  await (await import('/client/animation/visage.js')).ready
   const c=document.querySelector('canvas').getContext('2d')
   c.fillStyle='#849ab0';c.fillRect(0,0,1440,940)
   const list=['blade','tech','mage','shade','soul','saint']

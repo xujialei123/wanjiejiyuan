@@ -1,3 +1,5 @@
+import {landscape} from './animation/landscape.js'
+import {attacks} from '/config/foes.js'
 import {contents,roomNotice} from './animation/rooms.js'
 import {breeds} from '/config/expedition.js'
 import {art,actor} from './animation/actors.js'
@@ -35,10 +37,10 @@ function floor(){
 }
 export function render(s,id,time){
  const p=s.players.find(q=>q.id===id),g=s.game
- const target=Math.max(0,Math.min(rules.width-1280,p.x-593))
+ const target=Math.max(g.start||0,Math.min((g.width||rules.width)-1280,p.x-593))
  const elapsed=time-last
  adapt(elapsed)
- camera=elapsed>250||g.room&&g.tick-g.since<10?target:camera+(target-camera)*(1-.87**(elapsed*.06));last=time
+ camera=elapsed>250||Math.abs(camera-target)>1500||g.room&&g.tick-g.since<10?target:camera+(target-camera)*(1-.87**(elapsed*.06));last=time
  if(portrait.matches&&document.body.classList.contains('touch')){
   const center=Math.min(908,Math.max(372,p.x-camera+p.face*120))
   if(focus!==Math.round(center)){
@@ -51,7 +53,8 @@ export function render(s,id,time){
  if(g.mobs.some(m=>m.phase===2)){c.fillStyle='#ba184d45';c.fillRect(0,0,1280,720)}
  c.save();c.translate(-Math.round(camera)+tremor(time),tremor(time,true))
  const image=art[realms[g.theme>>1]]
- if(g.secret&&art.sanctum.naturalWidth)c.drawImage(art.sanctum,-12,-127,rules.width+24,794)
+ if(g.wild)landscape(c,g,camera,time,quality>0,art.wilds)
+ else if(g.secret&&art.sanctum.naturalWidth)c.drawImage(art.sanctum,-12,-127,rules.width+24,794)
  else if(g.map>=2&&image?.naturalWidth){
   const half=image.naturalHeight/2
   c.drawImage(image,0,g.theme%2*half+6,image.naturalWidth,half-12,-12,-180,rules.width+24,845)
@@ -93,6 +96,12 @@ export function render(s,id,time){
   if(!w||!m.hp)continue
   const x=w.x-w.rx,y=480+w.z-w.rz
   const fraction=1-w.t/w.total
+  if(attacks[w.id]){
+   const skill=attacks[w.id]
+   text(c,skill.name,Math.max(camera+60,Math.min(camera+1220,w.x)),y-10,17,'#ffecb3')
+   c.save();c.translate(w.x,480+w.z);c.scale(1,w.rz/w.rx)
+   c.strokeStyle='#ffcb9c';c.lineWidth=2;c.beginPath();c.arc(0,0,w.rx*(1-.95*fraction),0,Math.PI*2);c.stroke();c.restore()
+  }
   c.fillStyle=w.t<=6?'#ff3e42b5':'#e1103d61';c.fillRect(x,y,2*w.rx,2*w.rz)
   c.fillStyle='#ff33485d';c.fillRect(x,y+2*w.rz*(1-fraction),2*w.rx,2*w.rz*fraction)
   c.strokeStyle='#ffaca2';c.strokeRect(x,y,2*w.rx,2*w.rz)
@@ -115,7 +124,7 @@ export function render(s,id,time){
   if(mine&&quality>0)a.light=true
   actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3))
   if(a.seals?.[id])text(c,'◆'.repeat(a.seals[id]),0,-115,15,'#ff99bb')
-  if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push({a,mine,x,y:y-a.h-(a.job?191:a.kind==='wing'?141:178)})
+  if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push({a,mine,x,y:y-a.h-(a.job?201:a.kind==='wing'?141:178)})
   c.restore()
  }
  const placed=[]
@@ -124,7 +133,7 @@ export function render(s,id,time){
   let y=l.y
   while(placed.some(q=>Math.abs(q.x-x)<112&&Math.abs(q.y-y)<30))y-=31
   placed.push({x,y})
-  if(a.job)text(c,(mine?'▼ ':'')+a.name,x,y,15,mine?'#9dfff6':'white')
+  if(a.job)text(c,(mine?'▼ ':'')+(a.red?'⚔ ':'')+a.name,x,y,15,a.red?'#ff697d':mine?'#9dfff6':'white')
   else{
    text(c,a.break?'破韧':a.ice?'冻结':a.breed!=null?(a.elite?'精英 · ':'')+breeds[a.breed].name:a.forge?({wing:'赤焰隼',shell:'铸铁獠牙',prism:'熔火哨塔'})[a.kind]:monsters[a.kind].name,x,y,15,'#fff')
    bar(c,x-44,y+8,88,6,a.hp/a.max,'#ff746d')

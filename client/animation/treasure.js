@@ -1,5 +1,5 @@
 import {qualities,colors} from '/config/armory.js'
-import {clamp,glow,star,seal} from './astral.js'
+import {clamp,glow,star,seal,shards,cut} from './astral.js'
 import {loadArt} from './actors.js'
 import {text} from '../ui/hud.js'
 const bladekey={blade:0,mage:1,soul:2,tech:3,shade:4,saint:5}
@@ -16,6 +16,19 @@ export function treasure(c,e,u,cheap,camera){
  const x=spread*land,y=-Math.sin(land*Math.PI)*108-16*Math.max(0,Math.sin((u-.23)*32))*clamp(2-u*6)
  c.translate(x,68)
  c.fillStyle='#06132aac';c.beginPath();c.ellipse(0,1,37,8,0,0,7);c.fill()
+ if(rare){
+  const bloom=clamp((u-.17)*3.95)
+  c.save();c.globalAlpha*=1-bloom
+  c.translate(0,-54)
+  if(bloom>0){
+   const size=e.tier>=5||e.unique?1.24:.84
+   cut(c,0,-17,174*size,Math.PI*.5,key,1.3*(1-bloom))
+   cut(c,0,13,121*size,0,'gold',.75)
+   shards(c,bloom,key,i,cheap?9:24,size*.75)
+   star(c,0,-45,72*Math.sin(Math.PI*bloom),key,t*.21)
+  }
+  c.restore()
+ }
  if(land===1){
   c.save();c.globalAlpha*=.78
   if(rare)seal(c,0,0,64,key,t,.32)
@@ -31,7 +44,13 @@ export function treasure(c,e,u,cheap,camera){
   }
  }
  c.save();c.translate(0,y-36+5*Math.sin(t*2));c.rotate((1-land)*-3.1)
- const size=rare?77:62
+ const size=rare?82+18*Math.sin(Math.PI*clamp((u-.24)*6)):62
+ if(rare&&u>.24){
+  c.save();c.rotate(Math.PI*.25)
+  c.strokeStyle=col;c.lineWidth=2;c.strokeRect(-34,-34,68,68)
+  c.strokeStyle='#fffbddb5';c.lineWidth=1;c.strokeRect(-38,-38,76,76)
+  c.restore()
+ }
  glow(c,0,0,size*.9,size*.9,key,.79)
  if(s)c.drawImage(image,i%4*s,Math.floor(i/4)*s,s,s,-size/2,-size/2,size,size)
  else star(c,0,0,25,key,t)
@@ -42,5 +61,5 @@ export function treasure(c,e,u,cheap,camera){
  const w=Math.min(172,(e.name.length+4)*9+22)
  c.fillStyle='#070e20ea';c.fillRect(-w,-22,2*w,36)
  c.fillStyle=col;c.fillRect(-w,-22,2*w,2)
- text(c,(e.unique?'专属':qualities[e.tier])+' · '+e.name,0,3,18,col)
+ text(c,(e.unique&&e.origin==null?'专属':qualities[e.tier])+' · '+e.name,0,3,18,col)
 }

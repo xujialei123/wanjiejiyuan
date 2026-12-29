@@ -8,7 +8,7 @@ function palette(rgb){
  p=new Uint32Array(24)
  const r=rgb>>16,g=rgb>>8&255,b=rgb&255
  for(let i=0;i<24;i++){
-  const l=i<8?.5+.024*i:i<13?.77+.02*(i-8):.91+.022*(i-13),glint=max(0,i-20)*12
+  const l=i<7?.42+.035*i:i<14?.70+.026*(i-7):.9+.023*(i-14),glint=max(0,i-19)*10
   p[i]=((255<<24)|(min(255,b*l+glint+10*(1-l))<<16)|(min(255,g*l+glint)<<8)|min(255,r*l+glint))>>>0
  }
  palettes.set(rgb,p)
@@ -92,6 +92,34 @@ function renderer(scale){
  function ball(X,Y,Z,rx,ry,rz,rgb,n=7){
   loft([[X,Y-ry,Z,0],[X,Y-ry*.68,Z,rx*.74,rz*.74],[X,Y,Z,rx,rz],[X,Y+ry*.68,Z,rx*.74,rz*.74],[X,Y+ry,Z,0]],rgb,n,true)
  }
+ // Orthographic portrait surface. Sample a curved depth shell so raised arms,
+ // the collar and a passing sword can cross in front of the face.
+ function face({pixels,n,eyeX,eyeY},X,Y,height,a,blink,depthOffset=0){
+  const sign=cs<0?-1:1,side=abs(cs),turn=sn-.5
+  const h=height*scale,w=h*(.98+side*.06)
+  const sx=x0+X*scale*cs+sign*scale*(2-2*side),sy=y0+(Y-1)*scale
+  const C=cos(a),S=sin(a)
+  const L=max(0,floor(sx-.81*h)),R=min(W-1,ceil(sx+.81*h))
+  const T=max(0,floor(sy-1.18*h)),B=min(H-1,ceil(sy+.23*h))
+  l=min(l,L);t=min(t,T);r=max(r,R);b=max(b,B)
+  for(let j=T;j<=B;j++){
+   let u=.5+((L-sx)*sign*C+(j-sy)*S)/w,v=1+((j-sy)*C-(L-sx)*sign*S)/h
+   for(let i=L,o=j*W+L;i<=R;i++,o++,u+=sign*C/w,v-=sign*S/h){
+    if(u<0||u>=1||v<0||v>=1)continue
+    const xx=u-.5,yy=v-.5,q=max(0,1-3.85*(xx*xx+yy*yy))
+    const z0=X*sn+5+q*12+depthOffset
+    if(z0<depth[o])continue
+    const U=u+.092*turn*q
+    let V=v
+    if(blink&&U>eyeX-.126&&U<.9&&abs(v-eyeY)<.053){
+     V+=blink*.063*max(0,1-abs(v-eyeY)*18)*(v>eyeY+.014?-1:1)
+    }
+    const pixel=pixels[(V*n|0)*n+(U*n|0)]
+    if((pixel>>>24)<108)continue
+    ink[o]=pixel|0xff000000;depth[o]=z0
+   }
+  }
+ }
  function end(target){
   const L=max(1,floor(l)-2),R=min(W-2,ceil(r)+2),T=max(1,floor(t)-2),B=min(H-2,ceil(b)+2)
   if(L>=R||T>=B)return
@@ -99,7 +127,7 @@ function renderer(scale){
    for(let X=L,o=Y*W+L;X<=R;X++,o++){
     if(depth[o]<-9000){
      if(depth[o-1]>-9000||depth[o+1]>-9000||depth[o-W]>-9000||depth[o+W]>-9000)ink[o]=0xef281327
-    }else if(depth[o]-depth[o+1]>7||depth[o]-depth[o+W]>8){
+    }else if(depth[o]-depth[o+1]>10||depth[o]-depth[o+W]>11){
      const v=ink[o];ink[o]=0xff000000|((v&0xfefefe)>>>1)+0x110610
     }
    }
@@ -107,5 +135,5 @@ function renderer(scale){
   ctx.putImageData(pixels,0,0,L-1,T-1,R-L+3,B-T+3)
   target.drawImage(canvas,L,T,R-L+1,B-T+1,L/scale-205,T/scale-302,(R-L+1)/scale,(B-T+1)/scale)
  }
- return {begin,loft,ball,end}
+ return {begin,loft,ball,face,end}
 }

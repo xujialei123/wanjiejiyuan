@@ -1,3 +1,5 @@
+import {fieldName,fieldHelp} from './frontier.js'
+import {attacks} from '/config/foes.js'
 import {instruction} from '../../core/realm.js'
 import {stages,branches,finisher,jobs,skills,monsters,routes,barSkills} from '/config/game.js'
 export function text(c,s,x,y,n=16,color='#fff',align='center',family='Microsoft YaHei'){
@@ -25,7 +27,7 @@ export function hud(c,s,p){
  text(c,p.hp+' / '+p.max,286,71,13,'white','right')
  text(c,(p.ward?'盾 '+p.ward+'   ':'')+(p.job==='tech'?'热量 '+p.heat+'   ':'')+j.resource+'  '+p.mp,286,94,12,'white','right')
  let y=138
- for(const q of s.players)if(q.id!==p.id){
+ for(const q of s.players)if(q.id!==p.id&&(!g.wild||q.band===p.band)){
   text(c,q.name+(q.online?'':' · 已断开'),40,y,15,'#fff','left')
   bar(c,40,y+8,137,6,q.hp/q.max,'#4de2c4');y+=46
  }
@@ -38,8 +40,8 @@ export function hud(c,s,p){
   text(c,p.riposte?'极限闪避 · J 反击':(p.star===100&&!p.route?'星能已满 · 按 V 释放'+skills[finisher(p)].name+'　｜　':'')+(routes[p.route]?.tip||j.tip||(base?'K → 空格 → 空中 J → L 坠星斩':'K 冻结敌人后，按 L 引爆冰印。')),640,75,15)
   text(c,(routes[p.route]?.passive||'按数字键试用转职')+'　　 总伤害 '+p.damage+'　　 最高连击 '+p.best,640,100,14,'#9bfbf2')
  }else{
-  text(c,stages[g.map||0].name+'　/　0'+(g.wave+1)+'　',1254,46,21,gold,'right','KaiTi')
-  text(c,g.map===8?instruction(g,p):boss?stages[g.map].tip:'消灭守军   '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length,1234,75,16,'white','right')
+  text(c,g.wild?'野外讨伐　'+p.kills:stages[g.map||0].name+'　/　0'+(g.wave+1)+'　',1254,46,21,gold,'right','KaiTi')
+  text(c,g.wild?fieldHelp(p):g.map===8?instruction(g,p):boss?stages[g.map].tip:'消灭守军   '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length,1234,75,16,'white','right')
  }
  if(p.hits>1){
   text(c,p.hits+'  HIT',1234,153,34,gold,'right','Georgia')
@@ -50,10 +52,10 @@ export function hud(c,s,p){
   bar(c,545,543,190,7,p.cast.charge/skills[p.cast.id].charge,'#ffb84c')
  }
  if(boss){
-  text(c,stages[g.map||0].boss+'    '+(boss.phase===1?'Ⅰ':'Ⅱ'),640,47,24,gold,'center','KaiTi')
+  text(c,(g.wild?fieldName(g):stages[g.map||0].boss)+'    '+(boss.phase===1?'Ⅰ':'Ⅱ'),640,47,24,gold,'center','KaiTi')
   bar(c,390,60,500,13,boss.hp/boss.max,'#dc4357')
   bar(c,390,81,500,5,boss.poise/monsters.gate.poise,'#edc269')
-  text(c,boss.break?'破韧！集中攻击':boss.phase===2?'狂暴 · 留意震地':'击破金色韧性条',640,111,15,gold)
+  text(c,boss.break?'破韧！集中攻击':attacks[boss.warn?.id]?.name||(boss.phase===2?'狂暴 · 注意预警':'击破金色韧性条'),640,111,15,gold)
  }
  const shade=c.createLinearGradient(0,565,0,720)
  shade.addColorStop(0,'#03081b00');shade.addColorStop(1,'#03081bf9');c.fillStyle=shade;c.fillRect(0,565,1280,155)

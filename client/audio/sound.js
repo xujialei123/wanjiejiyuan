@@ -61,6 +61,11 @@ export function tone(kind,pan=0){
  recent.set(kind,now)
  if(stereo)stereo.pan.setTargetAtTime(pan,now,.018)
  const fx=skills[kind]?.fx,detune=.94+Math.random()*.12
+ if(kind==='bounty'){
+  noise(410,7000,.34,.11);body(212,47,.44,.27,.15)
+  body(1480,1483,.69,.067,.2);body(3340,3345,.79,.047,.24);body(5470,5404,.45,.025,.27)
+  return
+ }
  if(kind==='loot'||kind==='perfect'||kind==='aid'){
   body(1482,1455,.37,.075);body(3281,3201,.51,.041,.016)
   if(kind==='loot')body(2397,2402,.58,.061,.077)

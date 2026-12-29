@@ -131,3 +131,34 @@ body:not(.touch) [data-scene=fight]~#battleScreen{top:auto;bottom:12px;opacity:.
 [data-scene=select] #portrait:active{cursor:grabbing}
 [data-scene=select] .actions{z-index:3}
 @media (orientation:portrait){.touch [data-scene=select] #portrait{right:50%}}
+.harbor button.wildBtn{color:#8cf6df;border-color:#76dfc2;background:linear-gradient(145deg,#124641,#102137)}
+.frontierInfo{display:grid;align-content:center;min-height:84px;gap:4px;padding:12px 18px;background:linear-gradient(90deg,#0c152ade,#0d193741),url(../media/wilds.webp) center var(--region)/100% 400%;border:1px solid var(--wild);color:#fff;text-shadow:0 2px 3px #010619}
+.frontierInfo strong{font:700 24px KaiTi,serif;color:var(--wild)}
+.riskBox{margin:9px 0;padding:9px 14px;background:#401e2b85;border-left:3px solid #ef8d66;font-size:14px;color:#ffe1cb}
+.riskBox b{color:#ffb48e}
+.fieldStart{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+#outpost{position:fixed;left:50%;top:124px;transform:translateX(-50%);align-items:center;gap:4px;z-index:5;pointer-events:none;color:white;line-height:1.35;font:13px/1.4 "Microsoft YaHei",sans-serif}
+#outpost:not([hidden]){display:flex}
+#outpost div{position:relative;background:linear-gradient(125deg,#061629f2,#13223de0);min-width:166px;padding:4px 11px 6px;border-radius:4px;white-space:nowrap}
+#outpost b,#outpost small{display:block}
+#outpost b{color:var(--color)}
+#outpost small{font-size:12px}
+#outpost i{position:absolute;height:2px;bottom:0;left:0;background:var(--color)}
+#outpost button{pointer-events:auto;font:600 13px sans-serif;letter-spacing:0;border-radius:5px;height:40px;padding:0 10px;white-space:nowrap;background:#0b1c34ef;touch-action:none}
+#outpost #claimLoot{background:#ffde9e;color:#261c25}
+#outpost .armed{background:#922437}
+.touch #outpost{top:calc(var(--top,10px) + 1px)}
+.touch #retreat{display:none}
+@media (max-height:510px),(max-width:740px){
+ .touch #outpost{top:calc(var(--top,8px) + 40px);font-size:11px}
+ #outpost small{font-size:11px}
+ #outpost div{min-width:130px}
+ #outpost button{font-size:12px;height:36px;padding:0 7px}
+ .frontierInfo{min-height:62px;padding:5px 12px}
+ .frontierInfo strong{font-size:19px}
+ .riskBox{font-size:13px;margin:6px 0;padding:5px 11px}
+}
+@media (orientation:portrait){.touch #outpost{top:calc(var(--top,10px) + 72px)}}
+#outpost [role=button],#outpost canvas{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#outpost canvas{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);width:min(92vw,480px);border:1px solid #bd9757;border-radius:6px;max-height:34dvh}
+#outpost #cross{background:#523583;border-color:#c49efb}

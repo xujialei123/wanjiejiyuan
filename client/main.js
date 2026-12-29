@@ -1,5 +1,7 @@
 import {home,select,lobby,scene} from './ui/page.js'
 import {render} from './world.js'
+import {receive,frameState,resetPlayback} from './animation/playback.js'
+import {resetActors} from './animation/actors.js'
 import {events,clearFx} from './vfx.js'
 import {muted,unlock,tone,toggle} from './audio/sound.js'
 const $=s=>document.querySelector(s)
@@ -35,8 +37,8 @@ function connect(){
   const enter=state?.stage!==msg.stage
   state=msg
   if(msg.stage==='fight'){
-   if(enter){scene('fight');clearFx();held.clear()}
-   events(msg.game.events,id)
+   if(enter){scene('fight');clearFx();resetPlayback();resetActors();held.clear()}
+   receive(msg,performance.now());events(msg.game.events,id)
   }else{
    held.clear()
    if(solo){solo=false;send('start')}
@@ -84,5 +86,5 @@ function key(e){
 addEventListener('keydown',key);addEventListener('keyup',key)
 addEventListener('blur',()=>{held.clear();if(state?.stage==='fight')sync()})
 setInterval(()=>{if(held.size&&state?.stage==='fight'&&ws.readyState===1)sync()},400)
-function frame(t){if(state?.stage==='fight')render(state,id,t);requestAnimationFrame(frame)}
+function frame(t){if(state?.stage==='fight')render(frameState(t),id,t);requestAnimationFrame(frame)}
 requestAnimationFrame(frame)

@@ -9,6 +9,7 @@ function move(name,frames,end,cd,cost,reach,depth,power,poise,extra={}){
 }
 export const skills={
  slash:move('弧光',[6],19,18,0,158,45,24,12,{advance:24}),
+ stab:move('贯星',[8],26,25,0,194,41,39,23,{advance:40}),
  rise:move('挑星',[10],30,138,15,192,60,55,34,{advance:43,lift:11}),
  nova:move('裂空斩',[9,15,22],37,234,40,248,81,44,21,{advance:105}),
  spark:move('星火',[9],24,24,0,475,42,26,10,{bolt:19}),

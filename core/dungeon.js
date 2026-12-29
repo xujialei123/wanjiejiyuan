@@ -19,6 +19,7 @@ export class Dungeon {
  step(inputs){
   if(this.result)return
   this.tick++
+  for(const p of this.players)if(!p.hp)p.down++
   const live=this.players.filter(p=>p.hp>0&&p.online)
   for(const p of live){
    const keys=inputs.get(p.id)||[]

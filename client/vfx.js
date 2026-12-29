@@ -18,7 +18,7 @@ export function paintFx(c,time){
   const t=Math.max(0,(time-e.born)/780),k=e.type,s=skills[k]
   c.save();c.translate(e.x,480+e.z-e.h-73)
   if(s||k==='swing'){
-   if(t<.42&&!s?.bolt){
+   if(t<.42&&(k==='frost'||k==='flare'||k==='swing')){
     const u=t/.42,r=s?.reach||122
     c.scale(e.face||1,1);c.globalAlpha=1-u
     const color=k==='flare'?'#ff8b3c':s?'#64eeff':'#ff4141'

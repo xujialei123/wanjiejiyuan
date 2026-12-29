@@ -1,4 +1,8 @@
-import {skills} from '/config/game.js'
+import {animate} from './rig.js'
+import {drawRig} from './costume.js'
+import {trail} from './trails.js'
+const tracks=new Map()
+export function resetActors(){tracks.clear()}
 export const art={}
 for(const id of ['vista','blade','mage','enemies','bridge']){
  const img=new Image()
@@ -19,23 +23,23 @@ const creatures={
 function sprite(c,img,[x,y,w,h,px,py],s){
  if(img.naturalWidth)c.drawImage(img,x,y,w,h,(x-px)*s,(y-py)*s,w*s,h*s)
 }
-export function actor(c,p,time){
+export function actor(c,p,time,clock){
  const wave=Math.sin(time*.005+p.x*.03)
  c.save()
  if(p.job){
-  c.scale(p.face,1)
-  let frame=0
-  if(p.dash||p.walk)frame=1
-  if(p.h)frame=2
-  if(p.cast){
-   const {id,t}=p.cast
-   frame=t<skills[id].frames[0]?3:id==='rise'||id==='flare'||(id==='slash'&&p.combo===1)?5:4
+  if(!tracks.has(p.id))tracks.set(p.id,{ghosts:[]})
+  const cache=tracks.get(p.id),rig=animate(p,clock,cache)
+  cache.ghosts=cache.ghosts.filter(q=>clock-q.at<8)
+  for(const q of cache.ghosts){
+   c.save();c.translate(q.x-p.x,q.y-p.z+p.h);c.scale(q.face,1)
+   c.globalAlpha*=.28*(1-(clock-q.at)/8)
+   drawRig(c,q.rig,p,art[p.job]);c.restore()
   }
-  if(p.stun)c.rotate(-.25)
-  if(frame===1&&!p.dash){c.translate(0,-Math.abs(Math.sin(time*.015))*7);c.rotate(Math.sin(time*.015)*.04)}
-  if(p.dash)c.globalAlpha=.6
-  if(!p.hp){c.rotate(-1.3);c.globalAlpha=.48}
-  sprite(c,art[p.job],playerFrames[p.job][frame],.355+(frame===0?wave*.004:0))
+  if(p.dash&&(!cache.ghosts.length||clock-cache.ghosts.at(-1).at>2))cache.ghosts.push({at:clock,x:p.x,y:p.z-p.h,face:p.face,rig})
+  c.scale(p.face,1)
+  trail(c,p,rig)
+  if(!p.hp)c.globalAlpha*=.65
+  drawRig(c,rig,p,art[p.job])
  }else{
   c.scale(-p.face,1)
   const rect=creatures[p.kind]

@@ -31,15 +31,15 @@ export function render(s,id,time){
  }
  for(const a of [...s.players,...g.mobs].sort((a,b)=>a.z-b.z)){
   if(!a.job&&!a.hp)continue
-  const x=Math.round(a.x),y=480+Math.round(a.z),mine=a.id===id
+  const x=a.x,y=480+a.z,mine=a.id===id
   c.save();c.translate(x,y)
   c.fillStyle='#06102688';c.beginPath();c.ellipse(0,0,a.kind==='gate'?98:54,13,0,0,7);c.fill()
   if(mine){c.strokeStyle='#62fff4';c.stroke()}
   c.translate(0,-a.h)
   if(!mine&&Math.abs(a.x-p.x)<64&&Math.abs(a.z-p.z)<39&&a.z>=p.z)c.globalAlpha=.6
   if(a.flash>3)c.filter='brightness(2.1)'
-  actor(c,a,time);c.filter='none'
-  if(a.job)text(c,(mine?'▼ ':'')+a.name,0,-174,16,mine?'#9dfff6':'white')
+  actor(c,a,time,g.tick);c.filter='none'
+  if(a.job)text(c,(mine?'▼ ':'')+a.name,0,-189,16,mine?'#9dfff6':'white')
   else if(a.kind!=='gate'){
    const t=a.kind==='wing'?-134:-176
    text(c,a.break?'破韧':a.ice?'冻结':monsters[a.kind].name,0,t,15,'#fff')

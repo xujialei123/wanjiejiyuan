@@ -30,7 +30,7 @@ export function think(g,m,targets){
     if(p.safe||p.h>83||Math.abs(p.x-w.x)>w.rx||Math.abs(p.z-w.z)>w.rz)continue
     const damage=d.damage+(m.phase===2?10:0)
     p.hp=Math.max(0,p.hp-damage);p.cast=null;p.stun=12;p.safe=28;p.flash=9
-    p.x=limit(p.x+Math.sign(p.x-m.x)*29,45,rules.width-45)
+    p.knock=(Math.sign(p.x-m.x)||m.face)*8.5
     g.emit('hurt',p,damage,p.id)
    }
    m.cd=m.phase===2?26:46;m.warn=null

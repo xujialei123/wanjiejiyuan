@@ -23,23 +23,30 @@ export function strike(g,p,m,s){
   if(s.freeze){m.ice=s.freeze;m.warn=null}
   m.stun=6
  }else if(s.freeze)m.ice=45
- if(p.cast)p.cast.hit=true
+ if(p.cast&&!s.bolt)p.cast.hit=true
  if(!s.cost)p.mp=Math.min(100,p.mp+14)
- if(!s.bolt)p.stop=3
+ if(!s.bolt)p.stop=s===skills.stab?5:3
  g.emit(react?'融爆':'hit',m,dmg,p.id)
  if(!m.hp)g.emit('death',m)
 }
 export function playSkill(g,p,keys){
  if(!p.cast){
+  if(p.buffer)keys=[p.buffer.key,...keys]
   const i=[2,1,0].find(i=>keys.includes('jkl'[i])&&!p.cd[i]&&p.mp>=skills[jobs[p.job].skills[i]].cost)
   if(i===undefined)return
-  const id=jobs[p.job].skills[i],s=skills[id]
-  if(!i){p.combo=p.chain?(p.combo+1)%3:0;p.chain=47}
-  p.mp-=s.cost;p.cd[i]=s.cd;p.cast={id,t:0,hit:false}
+  if(!i){p.combo=p.chain?(p.combo+1)%3:0;p.chain=53}
+  const air=!!(p.h||p.vy)
+  const id=!i&&p.job==='blade'&&p.combo===2&&!air?'stab':jobs[p.job].skills[i],s=skills[id]
+  p.buffer=null;p.mp-=s.cost;p.cd[i]=s.cd;p.cast={id,t:0,hit:false,air}
  }
  const a=p.cast,s=skills[a.id]
  a.t++
- if(a.t<=s.frames[0])p.x=limit(p.x+p.face*s.advance/s.frames[0],45,rules.width-45)
+ if(a.t<=s.frames[0]){
+  const n=s.frames[0]
+  const progress=t=>t*t*(3-2*t)
+  const delta=progress(a.t/n)-progress((a.t-1)/n)
+  p.x=limit(p.x+p.face*s.advance*delta,45,rules.width-45)
+ }
  if(s.frames.includes(a.t)){
   g.emit(a.id,p)
   if(s.bolt)g.bolts.push({x:p.x,z:p.z,h:p.h,face:p.face,left:s.reach,owner:p.id})

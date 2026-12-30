@@ -76,7 +76,7 @@ try{
    'routes-back':()=>sheet(6,2,280,480,(c,i)=>{const job=order[i%6],route=branches(job)[i<6?0:1];hero(c,{job,route},-.6);return route}),
    bodies:()=>sheet(6,2,260,480,(c,i)=>{const job=order[i%6];hero(c,{job,look:pack(job,{body:i<6?0:1,hair:i<6?0:1})},.7,2);return job}),
    gear:()=>sheet(6,2,260,480,(c,i)=>{const job=order[i%6];hero(c,{job,look:pack(job,{body:originalSex[i%6]}),signet:i<6?0:0xfff|6<<12|12<<15},.7,2);return job}),
-   folk:()=>sheet(4,2,280,480,(c,i)=>{hero(c,{job:i%4,citizen:true,step:1,speed:1,walk:true,away:true},i<4?.69:-.9,2);return ['领航员','锻造师','转职导师','采药师'][i%4]})
+   folk:()=>sheet(4,2,280,480,(c,i)=>{hero(c,{job:i%4,citizen:true,step:0,speed:0},i<4?.69:-.9,2);return ['领航员','锻造师','转职导师','采药师'][i%4]})
   }
   window.audit=()=>{
    const all=[...mobs,...kings,...worlds],clipped=[]

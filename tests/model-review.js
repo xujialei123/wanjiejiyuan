@@ -29,7 +29,7 @@ try{
   const B=await import('/client/animation/bestiary.js')
   const {drawModel}=await import('/client/animation/models.js'),{animate}=await import('/client/animation/rig.js')
   const {order,pack,originalSex}=await import('/config/identity.js')
-  const {branches,stages}=await import('/config/game.js')
+  const {branches,stages,routes}=await import('/config/game.js')
   const {atlas}=await import('/config/atlas.js'),{breeds}=await import('/config/expedition.js')
   const {style}=await import('/config/foes.js')
   await (await import('/client/animation/visage.js')).ready
@@ -72,8 +72,8 @@ try{
     B.fallen?.(c,{...q,hp:0},cache,400,false);B.fallen?.(c,{...q,hp:0},cache,400+[60,200,360,520,680][i%5],false)
     return m.label
    }),
-   routes:()=>sheet(6,2,280,480,(c,i)=>{const job=order[i%6],route=branches(job)[i<6?0:1];hero(c,{job,route},.85);return route}),
-   'routes-back':()=>sheet(6,2,280,480,(c,i)=>{const job=order[i%6],route=branches(job)[i<6?0:1];hero(c,{job,route},-.6);return route}),
+   routes:()=>sheet(6,2,280,480,(c,i)=>{const job=order[i%6],route=branches(job)[i<6?0:1];hero(c,{job,route},.85);return routes[route].name}),
+   'routes-back':()=>sheet(6,2,280,480,(c,i)=>{const job=order[i%6],route=branches(job)[i<6?0:1];hero(c,{job,route},-.6);return routes[route].name}),
    bodies:()=>sheet(6,2,260,480,(c,i)=>{const job=order[i%6];hero(c,{job,look:pack(job,{body:i<6?0:1,hair:i<6?0:1})},.7,2);return job}),
    gear:()=>sheet(6,2,260,480,(c,i)=>{const job=order[i%6];hero(c,{job,look:pack(job,{body:originalSex[i%6]}),signet:i<6?0:0xfff|6<<12|12<<15},.7,2);return job}),
    folk:()=>sheet(4,2,280,480,(c,i)=>{hero(c,{job:i%4,citizen:true,step:0,speed:0},i<4?.69:-.9,2);return ['领航员','锻造师','转职导师','采药师'][i%4]})

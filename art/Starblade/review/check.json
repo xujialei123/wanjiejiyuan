@@ -1,0 +1,321 @@
+{
+ "file": "Starblade.glb",
+ "errors": [],
+ "bones": 41,
+ "sockets": [
+  "SOCKET_blade_base",
+  "SOCKET_blade_tip",
+  "SOCKET_chest",
+  "SOCKET_ground",
+  "SOCKET_head",
+  "SOCKET_weapon"
+ ],
+ "meshes": 20,
+ "triangles": 49090,
+ "morphs": [
+  "Blink",
+  "Determined",
+  "Shout",
+  "Smile"
+ ],
+ "clips": {
+  "Idle": {
+   "frames": 72,
+   "seconds": 2.4,
+   "foot_min_z_mm": -0.0,
+   "planted_samples": 146,
+   "planted_max_gap_mm": 0.0,
+   "frames_with_contact": 73,
+   "clip_max": {
+    "coatxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "liningxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "tabardxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "scarfxarms": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "scarfxcoat": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "bladexbody": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "bladexcoat": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "armsxcoat": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    }
+   },
+   "torso_lean_deg": {
+    "min": 0.3,
+    "max": 2.0,
+    "mean": 1.1
+   },
+   "wrist_bend_deg": {
+    "min": 8.2,
+    "max": 9.8,
+    "mean": 9.1
+   },
+   "wrist_twist_deg": {
+    "min": 36.7,
+    "max": 37.5,
+    "mean": 37.1
+   }
+  },
+  "Run": {
+   "frames": 16,
+   "seconds": 0.533,
+   "focus": {
+    "3": {
+     "coatxlegs": 0,
+     "liningxlegs": 0,
+     "tabardxlegs": 4,
+     "scarfxarms": 0,
+     "scarfxcoat": 0,
+     "bladexbody": 0,
+     "bladexcoat": 0,
+     "armsxcoat": 0,
+     "feet_z_mm": {
+      "L": 260.0,
+      "R": -0.0
+     }
+    },
+    "9": {
+     "coatxlegs": 0,
+     "liningxlegs": 0,
+     "tabardxlegs": 0,
+     "scarfxarms": 0,
+     "scarfxcoat": 0,
+     "bladexbody": 0,
+     "bladexcoat": 0,
+     "armsxcoat": 0,
+     "feet_z_mm": {
+      "L": -0.0,
+      "R": 88.6
+     }
+    }
+   },
+   "foot_min_z_mm": -0.2,
+   "planted_samples": 13,
+   "planted_max_gap_mm": 0.2,
+   "frames_with_contact": 13,
+   "clip_max": {
+    "coatxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "liningxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "tabardxlegs": {
+     "tri_pairs": 4,
+     "frame": 3,
+     "frames_over_10": 0
+    },
+    "scarfxarms": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "scarfxcoat": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "bladexbody": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "bladexcoat": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "armsxcoat": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    }
+   },
+   "torso_lean_deg": {
+    "min": 18.2,
+    "max": 18.5,
+    "mean": 18.3
+   },
+   "wrist_bend_deg": {
+    "min": 19.7,
+    "max": 29.4,
+    "mean": 24.1
+   },
+   "wrist_twist_deg": {
+    "min": 24.2,
+    "max": 44.9,
+    "mean": 38.0
+   }
+  },
+  "Slash": {
+   "frames": 44,
+   "seconds": 1.467,
+   "focus": {
+    "17": {
+     "coatxlegs": 0,
+     "liningxlegs": 0,
+     "tabardxlegs": 0,
+     "scarfxarms": 0,
+     "scarfxcoat": 0,
+     "bladexbody": 0,
+     "bladexcoat": 0,
+     "armsxcoat": 0,
+     "feet_z_mm": {
+      "L": -0.0,
+      "R": -0.0
+     }
+    },
+    "20": {
+     "coatxlegs": 0,
+     "liningxlegs": 0,
+     "tabardxlegs": 0,
+     "scarfxarms": 0,
+     "scarfxcoat": 0,
+     "bladexbody": 0,
+     "bladexcoat": 0,
+     "armsxcoat": 0,
+     "feet_z_mm": {
+      "L": -0.0,
+      "R": -0.0
+     }
+    }
+   },
+   "foot_min_z_mm": -0.0,
+   "planted_samples": 74,
+   "planted_max_gap_mm": 0.0,
+   "frames_with_contact": 45,
+   "clip_max": {
+    "coatxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "liningxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "tabardxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "scarfxarms": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "scarfxcoat": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "bladexbody": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "bladexcoat": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "armsxcoat": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    }
+   },
+   "torso_lean_deg": {
+    "min": 0.1,
+    "max": 13.7,
+    "mean": 6.1
+   },
+   "wrist_bend_deg": {
+    "min": 8.4,
+    "max": 35.0,
+    "mean": 26.6
+   },
+   "wrist_twist_deg": {
+    "min": 1.6,
+    "max": 55.3,
+    "mean": 35.6
+   }
+  }
+ },
+ "height_m": 1.865,
+ "rest_min_z_m": -0.0473,
+ "rest_overlaps": {
+  "coatxlegs": 0,
+  "liningxlegs": 0,
+  "tabardxlegs": 0,
+  "scarfxarms": 0,
+  "scarfxcoat": 0,
+  "bladexbody": 0,
+  "bladexcoat": 0,
+  "armsxcoat": 0
+ },
+ "passed": true,
+ "lod1": {
+  "file": "Starblade_LOD1.glb",
+  "bones": 41,
+  "sockets": [
+   "SOCKET_blade_base",
+   "SOCKET_blade_tip",
+   "SOCKET_chest",
+   "SOCKET_ground",
+   "SOCKET_head",
+   "SOCKET_weapon"
+  ],
+  "meshes": 20,
+  "triangles": 19606,
+  "clips": {
+   "Idle": {
+    "frames": 72,
+    "seconds": 2.4
+   },
+   "Run": {
+    "frames": 16,
+    "seconds": 0.533
+   },
+   "Slash": {
+    "frames": 44,
+    "seconds": 1.467
+   }
+  },
+  "errors": [],
+  "ratio": 0.399
+ }
+}

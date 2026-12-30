@@ -29,7 +29,7 @@ export function retainer(m,d){
  const bow=k==='archer'||k==='ranger',mage=k==='witch'||k==='wraith',engine=k==='engine'||k==='smith'
  const sword=k==='duelist',guard=k==='shield'||k==='knight'||k==='paladin'
  const [coat,cape,belt,armor,tool,boots]=thrones[d.world]||kits[k]||kits.knight
- const scale=(engine?1.31:guard?1.12:mage?.91:.96)*(boss?1.12:1),N=low?6:9
+ const scale=(engine?1.31:guard?1.12:mage?.91:.96)*(boss?1.12:1),N=low?7:12
  const stride=t*(sword?11:bow?9:engine?6:7.81),pace=sin(stride)*run
  const y=(mage?-74+4*sin(t*2.2):-60)+wind*10+(d.stagger||0)*8+run*3.26*cos(2*stride)+sin(t*3.1)*1.44
  const x=11*hit-7*wind+pace*2,hip=[x,y,0]
@@ -52,11 +52,11 @@ export function retainer(m,d){
   const u=hip[0]+s*(17-9*run+wind*5)+run*25*cos(a)+hit*(s===1?9:-2)
   const start=at(hip,s*5,1,s*7.62,1),foot=[u,-7-lift,s*11.7]
   const knee=hinge(start,foot,30.67,31,-1)
-  m.cloth([line(start,knee,-.08,5),line(start,knee,.09,8.2*scale),line(start,knee,.51,7.45*scale),
-   line(start,knee,.86,5.6),line(start,knee,1,5.7),line(knee,foot,.4,6.31),line(knee,foot,1,4.59)],boots===63?63:60,N,false,s*.89)
-  m.cloth([line(start,knee,.77,3.1),line(start,knee,.9,6.99),at(knee,1.14,0,0,7.15),
-   line(knee,foot,.35,6.68),line(knee,foot,.81,4.88),line(knee,foot,1,4.56)],boots,N,false,s*.91)
-  m.cloth([at(foot,-6,3,0,2),at(foot,-2,1,0,5.48,5.6),at(foot,4,1,0,5.91,5.2),at(foot,12,3,0,4.41,5),at(foot,16,4,0,.71)],boots,N,false,s*1.16)
+  m.cloth([line(start,knee,-.08,6.2),line(start,knee,.09,9.1*scale),line(start,knee,.51,8.2*scale),
+   line(start,knee,.86,6.5),line(start,knee,1,6.4),line(knee,foot,.4,7.1),line(knee,foot,1,5.3)],boots===63?63:60,N,false,s*.89)
+  m.cloth([line(start,knee,.77,3.6),line(start,knee,.9,7.6),at(knee,1.14,0,0,7.8),
+   line(knee,foot,.35,7.3),line(knee,foot,.81,5.6),line(knee,foot,1,5.2)],boots,N,false,s*.91)
+  m.cloth([at(foot,-9,3.4,0,2.4),at(foot,-6,2.2,0,5.2,5.4),at(foot,-1,1,0,6.3,5.8),at(foot,6,1.2,0,6.2,5.4),at(foot,14,3.2,0,4.6,4.8),at(foot,20,4.2,0,.4)],boots,N,false,s*1.16)
   if(!low)m.loft([line(start,knee,.871,7.01),line(start,knee,.912,7.13)],gold,7)
  }
  if(bow){

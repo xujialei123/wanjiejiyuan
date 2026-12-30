@@ -37,16 +37,16 @@ export function sentinel(m,d){
  if(k==='lens'){
   const body=d.forge?90:80,core=d.forge?90:89,trim=d.forge?81:88
   // Split obelisk. The two halves part around the core before firing.
-  const gap=6+9*open
-  m.cloth([[x,y-62-gap,0,.2],[x,y-40-gap,0,10,10],[x,y-16-gap,0,19,18],[x,y-6-gap,0,17,16],[x,y-3-gap,0,6]],body,6,true,.7)
-  m.cloth([[x,y+3+gap,0,6],[x,y+6+gap,0,17,16],[x,y+16+gap,0,19,18],[x,y+38+gap,0,9,9],[x,y+56+gap,0,.2]],body,6,true,.7)
-  for(const s of [-1,1])m.cloth([[x,y+s*(9+gap),0,20.5,19.5],[x,y+s*(14+gap),0,20.5,19.5],[x,y+s*(17+gap),0,17,16]],trim,6,true,.9)
+  const gap=6+9*open,n=low?7:10
+  m.cloth([[x,y-62-gap,0,.2],[x,y-48-gap,0,8,8],[x,y-40-gap,0,12,12],[x,y-16-gap,0,19,18],[x,y-6-gap,0,17,16],[x,y-3-gap,0,6]],body,n,true,.7)
+  m.cloth([[x,y+3+gap,0,6],[x,y+6+gap,0,17,16],[x,y+16+gap,0,19,18],[x,y+32+gap,0,12,11],[x,y+38+gap,0,9,9],[x,y+56+gap,0,.2]],body,n,true,.7)
+  for(const s of [-1,1])m.cloth([[x,y+s*(9+gap),0,20.5,19.5],[x,y+s*(14+gap),0,20.5,19.5],[x,y+s*(17+gap),0,17,16]],trim,n,true,.9)
   m.crystal(x+4,y,6,11+3*open,light,clock)
   hoop(m,x,y-24-gap,0,33+6*open,1.9,gold,.22*sin(t*1.3),.3,low?12:20)
   hoop(m,x,y+24+gap,0,30+6*open,1.9,gold,-.22*sin(t*1.3),.3,low?12:20)
   for(let i=0;i<(low?3:4);i++){
-   const a=t*1.6+i*PI/2,R=40+8*open
-   shard(m,x+R*cos(a),y+5*sin(t*3+i),R*sin(a)*.8,PI/2+.3*cos(a),d.forge?30:26,5.5,core)
+   const a=t*1.6+i*PI/2,R=27+5*open
+   shard(m,x+R*cos(a),y+5*sin(t*3+i),R*sin(a)*.72,PI/2+.3*cos(a),d.forge?28:24,6.2,core)
   }
   if(d.forge)for(const s of [-1,1])spur(m,x+s*12,y-30-gap,4,-PI/2+s*.7,26,6,81,-s*8)
   return
@@ -122,10 +122,10 @@ export function membrane(m,d,x,y,z,v){
  const root=[x+4,y-8,z*.4],elbow=[x-8,y-36-lift*.5,z*1.3],wrist=[x-26,y-52-lift,z*1.9]
  const tips=[[x-92,y-58-lift*1.2,z*2.6],[x-90,y-22-lift*.9,z*2.5],[x-70,y+6-lift*.6,z*2.2],[x-44,y+18-lift*.3,z*1.6]]
  const edge=[[x-22,y+6,z*.6],...tips.slice().reverse()]
- const rows=[],cols=low?1:2
+ const rows=[],cols=low?2:3
  // Columns run along each finger; scallops pull the trailing edge inwards.
- for(let i=0;i<=3;i++){
-  const u=i/3,row=[]
+ for(let i=0;i<=4;i++){
+  const u=i/4,row=[]
   for(let f=0;f<5;f++)for(let c=0;c<(f<4?cols:1);c++){
    const q=c/cols,a=mix(edge[f],edge[f+1]||edge[f],q)
    const hub=mix(root,wrist,min(1,(f+q)/2.5))
@@ -189,8 +189,8 @@ export function reaper(m,d,head){
  for(const s of [-1,1])for(let i=0;i<2;i++){
   const v=sin(t*9+i*PI+s)*run,X=i*44-34
   const knee=[X+v*6,y-16+v*5,s*22],foot=[X+(i?16:-16)+v*14,-1-12*max(0,v),s*30]
-  m.cloth([[X*.3,y,0,5],[...knee,4.5]],85,6)
-  m.cloth([[...knee,5],[...mix(knee,foot,.5),3.4],[...foot,.4]],94,6)
+  m.cloth([[X*.3,y,0,7],[...knee,6]],85,7)
+  m.cloth([[...knee,6.4],[...mix(knee,foot,.5),4.4],[...foot,.5]],94,7)
  }
  m.cloth([[x-70,y-14,0,.5],[x-56,y-10,0,11,10],[x-36,y-4,0,16,14],[x-14,y,0,12,11],[x+4,y-2,0,7]],85,N,false,.9)
  for(const s of [-1,1])spur(m,x-6,y-10,s*8,PI+.12-wind*.4+sin(t*6)*.05,62,11,94,-6,s*6)

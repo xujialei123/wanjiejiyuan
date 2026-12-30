@@ -129,9 +129,9 @@ for p,w in [([(14,20,30),(0,22,8),(-22,10,14),(-32,-6,8)],8),([(10,10,28),(4,-6,
  lock(p,w)
 # side spikes
 for s in (-1,1):
- ext=1.12 if s<0 else .98
- for i,(z0,z1,x1,y1) in enumerate([(36,50,60,-6),(46,70,61,-10),(58,90,58,-12),(70,104,48,-4),(80,118,40,-14)]):
-  lock([(s*22,14,z0),(s*48*ext,16,z0+4),(s*46*ext,y1+8,z1+8),(s*x1*ext,y1,z1)],12)
+ ext=1.06 if s<0 else .96
+ for i,(z0,z1,x1,y1) in enumerate([(36,50,56,-6),(46,70,57,-10),(58,90,54,-12),(70,104,46,-4),(80,118,38,-14)]):
+  lock([(s*22,14,z0),(s*46*ext,16,z0+4),(s*44*ext,y1+8,z1+8),(s*x1*ext,y1,z1)],12)
  # sideburn in front of the ear
  lock([(s*30,30,50),(s*48,34,66),(s*44,22,92),(s*38,16,116)],7)
  lock([(s*34,20,56),(s*50,22,74),(s*47,14,96),(s*46,8,106)],6)
@@ -170,7 +170,7 @@ for s in [-1,1]:
  orn([(2.3,215),(2.55,250),(2.95,275),(3.1,300),(3.1,335)],2.6)
  orn([(.26,225),(.3,270),(.3,330)],1.6)
  # standing collar
- cr=[[(s*(30+18*f)*sin(a),2+(30+4*f)*cos(a)-0,176-f*(40-12*max(0,cos(a)))) for a in [.75+(pi-.75)*j/10 for j in range(11)]] for f in (0,1)]
+ cr=[[(s*(30+18*f)*sin(a),2+(30+4*f)*cos(a),176-f*(40-12*max(0,cos(a)))) for a in [.75+(pi-.75)*j/10 for j in range(11)]] for f in (0,1)]
  grid(cr,iv,False,True);cord(cr[1],2.4,gold,6);cord([cr[0][0],cr[1][0]],2.4,gold,6)
  cord([(s*61,21,164),(s*49,52,188),(s*17,64,205),(0,64,211)],3,darkred)
  cord([(s*58,23,160),(s*47,44,177),(s*25,55,191),(0,60,199)],4.6,red)
@@ -241,22 +241,22 @@ for s in [-1,1]:
   trim(R,N,[(m,j) for j in range(n+1)],edge,gold,None,.8,6)
   trim(R,N,[(i,n//2) for i in range(m+1)],1.8,gold,None,1,5)
   return R
- egg(s*90,0,204,27,30,24,steel2)
+ egg(s*86,0,204,24,28,22,steel2)
  def arc(cx,rx,ry,z,drop,tip=0,pw_=1.0,span=2.3):
   def f(u):
    a=u*span;k=(1-abs(u))
    return (cx+rx*cos(a)+tip*k**3,ry*sin(a),z+drop*k**pw_)
   return f
  SC=[steel2,steel,white,white,steel,steel2]
- lame(arc(92,22,38,214,0),arc(100,30,46,252,20,9,1.5),SC,6)
- lame(arc(88,22,40,190,0),arc(98,32,52,226,20,11,1.5),SC,6)
+ lame(arc(88,18,36,214,0),arc(94,24,42,248,16,4,1.5),SC,6)
+ lame(arc(84,18,38,190,0),arc(92,26,46,224,16,5,1.5),SC,6)
  def capT(u):
-  a=u*2.4;return (68+14*cos(a),30*sin(a),184-28*(1-abs(u))**2.2)
+  a=u*2.4;return (66+12*cos(a),28*sin(a),184-26*(1-abs(u))**2.2)
  def capB(u):
-  a=u*2.4;k=1-abs(u);return (88+34*cos(a)+12*k**4,56*sin(a),212+6*k**2)
- lame(capT,capB,SC,9,m=5)
- cord([(s*74,0,190),(s*78,0,170),(s*82,0,154)],[10,6,.5],gold,6,smooth=False)
- cord([(s*112,0,196),(s*126,0,194),(s*136,0,190)],[8,5,.5],gold,6,smooth=False)
+  a=u*2.4;k=1-abs(u);return (84+26*cos(a)+6*k**4,50*sin(a),210+4*k**2)
+ lame(capT,capB,SC,8,m=5)
+ cord([(s*72,0,190),(s*76,0,170),(s*80,0,154)],[10,6,.5],gold,6,smooth=False)
+ cord([(s*104,0,196),(s*114,0,194),(s*122,0,190)],[8,5,.5],gold,6,smooth=False)
  layer('Cuffs','Elbow'+q)
  cT=[(350,135,1,29,29),(398,153,4,21,21)]
  c0=ring_at(cT,362,s,1,16,lambda a:-14*max(0,sin(a))**2);c1=ring_at(cT,398,s,1,16,lambda a:6*cos(2*a))

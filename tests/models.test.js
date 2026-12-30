@@ -8,6 +8,7 @@ import {footwork} from '../client/animation/tailoring.js'
 import {appearance} from '../client/animation/materials.js'
 import {ascendant,worn,trade,routeColors} from '../client/animation/adornment.js'
 import {sentinel,membrane,flyerBody,reaper,toadstool,leviathan,crownPiece,eliteMark} from '../client/animation/creatures.js'
+import {kiteWing} from '../client/animation/wildlife.js'
 import {defeatSpan,defeatPose,collectFallen} from '../client/animation/defeat.js'
 
 function recorder(limit){
@@ -84,7 +85,7 @@ test('new creature bodies and guardian regalia stay valid in every pose',()=>{
   const m=recorder(96)
   for(const k of ['lens','orb','wisp','eye'])sentinel(m,{...d,k})
   for(const k of ['wasp','bat','kite'])flyerBody(m,{...d,k},0,-77)
-  for(const z of [-10,10])membrane(m,{...d,k:'bat'},0,-77,z,wind*2-1)
+  for(const z of [-10,10]){membrane(m,{...d,k:'bat'},0,-77,z,wind*2-1);kiteWing(m,{...d,k:'kite'},0,-77,z,wind*2-1)}
   reaper(m,{...d,k:'mantis'},head);toadstool(m,{...d,k:'cap'});leviathan(m,{...d,k:'soarer',boss:true,rage:forge},head)
   eliteMark(m,{...d,k:'scrap'},0,-92)
   for(const k of ['lion','engine','stag','fox','wraith','knight','paladin','smith']){

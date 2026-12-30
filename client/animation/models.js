@@ -69,18 +69,18 @@ function portrait(m,r,p,pal,low){
   const side=Math.abs(z),h=front?(-22+side*7+sin(i*17)*3):(-7-side*1.5+length*(.68+sin(i*9)*.26)*(1-.67*flow))
   const end=front?19*u-2.6:15*u-7-flow*length*.85+lag
   const top=pt(-2,-42,0,.9),mid=pt(15*u-2,-34,z*16,6.6,6),root=pt(16*u-2,-27,z*17,5.1,4.7)
-  const tip=pt(end,h+(masc&&!front?-10:0),z*16,.14)
-  if(masc&&!front){tip[0]-=9+4*sin(11*i);tip[1]-=5}
+  const tip=pt(end,h+(masc&&!front?-6:0),z*16,.7)
+  if(masc&&!front){tip[0]-=4+2*sin(11*i);tip[1]-=2}
   if(front)tip[0]+=sin(T+i)*.76
-  const lock=pt(15*u-5-flow*length*.22,-14+length*.21,z*16.5,6.6,5)
-  if(!front&&!masc)loft([top,mid,root,lock,tip],i%3?hair:shine,6,true)
-  else loft([top,mid,root,tip],i%4?hair:shine,low?4:6,true)
+  const lock=pt(15*u-5-flow*length*.22,-14+length*.21,z*16.5,7.2,5.6)
+  if(!front&&!masc)loft([top,mid,root,lock,tip],i%3?hair:shine,8,true)
+  else loft([top,mid,root,tip],i%4?hair:shine,low?5:8,true)
  }
  for(let i=0;i<6;i++){
   const z=(i-2.5)*5.5,d=i%3
   const peak=p.job==='blade'||p.job==='tech'
-  loft([pt(-7,-40,0,3),pt(-3,-41-d*2,z*.7,6,6),pt(9,-36-d,z,6,4.7),pt(18-abs(z)*.29,-28,z,4,3.8),pt(18-abs(z)*.35+sin(T+i),-19-d*2.9,z-2,.1)],i%3?hair:shine,5,true)
-  if(peak)loft([pt(-2,-30,z*.85,6),pt(-10,-36,z*.86,7,5),pt(-23-d*5,-39-d*4,z,.15)],i%2?hair:shine,5)
+  loft([pt(-7,-40,0,3.4),pt(-3,-41-d*2,z*.7,6.6,6.4),pt(9,-36-d,z,6.6,5.2),pt(18-abs(z)*.29,-28,z,4.6,4.2),pt(18-abs(z)*.35+sin(T+i),-19-d*2.9,z-2,.55)],i%3?hair:shine,7,true)
+  if(peak)loft([pt(-2,-30,z*.85,6.4),pt(-10,-36,z*.86,7.2,5.4),pt(-20-d*3,-36-d*2,z,.7)],i%2?hair:shine,6)
  }
  if(p.job==='tech'||p.job===1){
   for(let i=0;i<4;i++)loft([pt(10-i*7,-31,0,6),pt(7-i*8,-39,0,6),pt(-3-i*8,-49+2*i,0,.2)],i%2?hair:shine,5)

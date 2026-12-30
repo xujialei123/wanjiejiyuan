@@ -175,8 +175,8 @@ export function footwork(m,r,p,theme,spec,pelvis,slim,low,N){
   }
   if(spec&&p.signet&&!low&&p.warden==null)legGear(m,r,p,theme,sign,station,bootWidth)
   // Ankle and toe box taper gradually into the outsole, without a gap.
-  m.cloth([shoe(-6.5,2,1.5,3),shoe(-5,.75,6,5.16),shoe(-1,0,8.35,5.94),shoe(4,1.4,6.96,5.94),shoe(8,3.1,5.18,5.67),shoe(toe-3,4.7,3.45,4.73),shoe(toe,5,1.4,2)],shoeTile,N,false,.34*sign)
-  m.loft([shoe(-6.45,5.2,1.26,4.3),shoe(-5.4,6.42,3.48,5.58),shoe(0,6.43,3.31,5.64),shoe(5,6.24,2.08,5.69),shoe(9,7.24,2.39,5.69),shoe(toe-2,7.85,1.64,4.7),shoe(toe,6,.8,1.65)],0x241c2c,8)
+  m.cloth([shoe(-8.2,2.4,2.3,3.5),shoe(-5,.75,6.3,5.3),shoe(-1,0,8.5,6.05),shoe(4,1.4,7.15,6.05),shoe(8,3.1,5.4,5.8),shoe(toe-2,4.9,3.6,4.9),shoe(toe+1.6,5.2,1.15,1.7)],shoeTile,N,false,.34*sign)
+  m.loft([shoe(-8.1,5.4,1.5,4.5),shoe(-5.4,6.42,3.6,5.7),shoe(0,6.43,3.4,5.7),shoe(5,6.24,2.2,5.75),shoe(9,7.24,2.5,5.75),shoe(toe-1,7.9,1.7,4.8),shoe(toe+1.4,6.1,.7,1.5)],0x241c2c,8)
   if(!low){
    m.loft([shoe(6,5.6,.24,5.13),shoe(toe-3,6.55,.65,5.32),shoe(toe+.1,5.68,.56,1.6)],trim,6)
    if(metal)m.cloth([shoe(7,2.1,1.9,5.4),shoe(11,2.8,2.25,5.55),shoe(toe-1,4,.57,3)],spec?61:greave,8,false,.67*sign)

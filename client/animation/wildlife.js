@@ -137,6 +137,22 @@ export function tail(m,d,y,i,many){
   spur(m,X+8,Y+4,Z,-2.4,24,9,82,6)
  }
 }
+export function kiteWing(m,d,x,y,z,v){
+ // One crystal fan behind the separate flight feathers, so the wing reads as a single sheet.
+ const lift=v*41-d.wind*12,root=[x-4,y+2,z*.42]
+ const edge=[[x-24,y-16-lift*.35,z*1.45],[x-52,y-20-lift*.7,z*2.15],[x-74,y-8-lift,z*2.55],[x-62,y+8-lift*.55,z*2.2],[x-40,y+16-lift*.25,z*1.7]]
+ const rows=[]
+ for(let i=0;i<=(d.low?2:4);i++){
+  const u=i/(d.low?2:4),row=[]
+  for(let j=0;j<=(d.low?4:8);j++){
+   const f=j/(d.low?4:8),k=f*(edge.length-1),a=edge[Math.floor(k)],b=edge[Math.min(edge.length-1,Math.floor(k)+1)],q=k-Math.floor(k)
+   const tip=[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,a[2]+(b[2]-a[2])*q]
+   row.push([root[0]+(tip[0]-root[0])*u,root[1]+(tip[1]-root[1])*u,root[2]+(tip[2]-root[2])*u,f,u])
+  }
+  rows.push(row)
+ }
+ m.panel(rows,d.forge?90:86)
+}
 export function wingFeather(m,d,x,y,z,i,v){
  const {k,wind,t}=d,u=i*12,side=Math.sign(z)
  const wasp=k==='wasp',bat=k==='bat'

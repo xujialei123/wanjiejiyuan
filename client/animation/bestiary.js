@@ -1,7 +1,7 @@
 import {defeatPose,defeatSpan} from './defeat.js'
 import {sampleEnemy} from './budget.js'
 import {retainer} from './retinue.js'
-import {hide,paw,pupil,tail,wingFeather,spur,skins} from './wildlife.js'
+import {hide,paw,pupil,tail,wingFeather,kiteWing,spur,skins} from './wildlife.js'
 import {sentinel,membrane,flyerBody,reaper,toadstool,leviathan,crownPiece,eliteMark} from './creatures.js'
 import {attacks} from '/config/foes.js'
 import {hunts} from '/config/hunt.js'
@@ -113,6 +113,7 @@ function airborne(m,d){
  if(wing){
   for(const s of [-1,1]){
    const v=sin(t*(k==='wasp'?24:11)+s*.12),z=18*s
+   if(k==='kite'&&!d.den)kiteWing(m,d,x,y,z,v)
    for(let i=0;i<4;i++){
     if(d.den){
      const u=i*13,X=x-82-u*.48,Y=y-35+u*1.28-v*49+16*wind
@@ -162,8 +163,8 @@ function carapace(m,d){
    const j=i-(legs-1)*.5,w=sin(t*9+i*2.15+s)*run,X=j*(mantis?42:36),z=s*(21+9*cos(j))
    const upper=X*.91+w*8,H=y-21+9*w+6*sin(3*t+s+i)-wind*12
    const fx=X*1.36+w*20,fy=-1-16*max(0,w)
-   cloth([[X*.36,y,0,6],[X*.57,y-6,z*.74,5],[upper,H,z,4.2],[upper+1,H+2,z,7,6],
-    [X*1.16+w*9,H*.52,z*1.23,4.2],[fx,fy-13,z*1.4,2.7],[fx-4,fy,z*1.4,.15]],9,7)
+   cloth([[X*.36,y,0,8],[X*.57,y-6,z*.74,6.6],[upper,H,z,5.8],[upper+1,H+2,z,8.4,7.2],
+    [X*1.16+w*9,H*.52,z*1.23,5.8],[fx,fy-13,z*1.4,3.6],[fx-4,fy,z*1.4,.2]],9,8)
    cloth([[upper-3,H+7,z,1],[upper,H-2,z,7],[upper,H-7,z,6],[upper-3,H-16,z,.1]],v,8)
    cloth([[upper,H+4,z,6],[X*1.16+w*9,H*.52,z*1.23,5.6],[fx,fy-13,z*1.4,.2]],i%2?v:8,6)
    crystal(upper,H,z+s*6,2.8,light,t*60+i)

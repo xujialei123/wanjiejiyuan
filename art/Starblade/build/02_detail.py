@@ -102,7 +102,7 @@ def lock(points,width,normal=None,color=hair,n=9):
 import random
 R_=random.Random(7)
 def tuft(az0,el0,az1,el1,w,lift=.12,flick=.18,curl=0,r0=.9):
- w*=1.3;lift*=.6;flick*=.75
+ w*=1.22;lift*=.5;flick*=.62
  # lock travelling over the scalp and flicking outward at the tip
  p0=scalp(az0,el0,r0);p1=scalp(az0+(az1-az0)*.35,el0+(el1-el0)*.3,1+lift)
  p2=scalp(az0+(az1-az0)*.75,el0+(el1-el0)*.8,1+lift*.8);p3=scalp(az1,el1+curl,1+lift+flick)
@@ -131,7 +131,7 @@ for p,w in [([(14,20,30),(0,22,8),(-22,10,14),(-32,-6,8)],8),([(10,10,28),(4,-6,
 for s in (-1,1):
  ext=1.06 if s<0 else .96
  for i,(z0,z1,x1,y1) in enumerate([(36,50,56,-6),(46,70,57,-10),(58,90,54,-12),(70,104,46,-4),(80,118,38,-14)]):
-  lock([(s*22,14,z0),(s*46*ext,16,z0+4),(s*44*ext,y1+8,z1+8),(s*x1*ext,y1,z1)],12)
+  lock([(s*22,14,z0),(s*48*ext,16,z0+2),(s*50*ext,y1+6,z1+4),(s*(x1+6)*ext,y1,z1-2)],11)
  # sideburn in front of the ear
  lock([(s*30,30,50),(s*48,34,66),(s*44,22,92),(s*38,16,116)],7)
  lock([(s*34,20,56),(s*50,22,74),(s*47,14,96),(s*46,8,106)],6)
@@ -170,8 +170,8 @@ for s in [-1,1]:
  orn([(2.3,215),(2.55,250),(2.95,275),(3.1,300),(3.1,335)],2.6)
  orn([(.26,225),(.3,270),(.3,330)],1.6)
  # standing collar
- cr=[[(s*(30+18*f)*sin(a),2+(30+4*f)*cos(a),176-f*(40-12*max(0,cos(a)))) for a in [.75+(pi-.75)*j/10 for j in range(11)]] for f in (0,1)]
- grid(cr,iv,False,True);cord(cr[1],2.4,gold,6);cord([cr[0][0],cr[1][0]],2.4,gold,6)
+ cr=[[(s*(28+16*f)*sin(a),1+(28+6*f)*cos(a),168-f*(52-16*max(0,cos(a)))) for a in [.75+(pi-.75)*j/10 for j in range(11)]] for f in (0,1)]
+ grid(cr,nav,False,True);cord(cr[0],2.2,gold,6);cord(cr[1],2.2,gold,6);cord([cr[0][0],cr[1][0]],2.2,gold,6);cord([cr[0][-1],cr[1][-1]],2.2,gold,6)
  cord([(s*61,21,164),(s*49,52,188),(s*17,64,205),(0,64,211)],3,darkred)
  cord([(s*58,23,160),(s*47,44,177),(s*25,55,191),(0,60,199)],4.6,red)
  cord([(s*62,-27,172),(s*44,-56,200),(0,-62,214)],7,darkred)
@@ -248,8 +248,8 @@ for s in [-1,1]:
    return (cx+rx*cos(a)+tip*k**3,ry*sin(a),z+drop*k**pw_)
   return f
  SC=[steel2,steel,white,white,steel,steel2]
- lame(arc(88,18,36,214,0),arc(94,24,42,248,16,4,1.5),SC,6)
- lame(arc(84,18,38,190,0),arc(92,26,46,224,16,5,1.5),SC,6)
+ lame(arc(88,18,36,204,0),arc(94,22,42,232,-10,7,1.2),SC,6)
+ lame(arc(84,18,38,178,0),arc(92,24,46,208,-14,8,1.15),SC,6)
  def capT(u):
   a=u*2.4;return (66+12*cos(a),28*sin(a),184-26*(1-abs(u))**2.2)
  def capB(u):

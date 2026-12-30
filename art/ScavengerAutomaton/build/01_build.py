@@ -13,11 +13,11 @@ def warp(v,kind='body'):
  x,f,z=v
  if kind=='none':return Vector((x,-f,z))
  if kind=='head':
-  k=1.22;return Vector((x*k,-(.42+(f-.48)*k*.95),.84+(z-.86)*k))
+  k=1.26;return Vector((x*k,-(.42+(f-.48)*k*.95),.84+(z-.86)*k))
  if kind in LEGS:
   c=LEGS[kind]['ank'];k=1.4;return Vector((c.x+(x-c.x)*k,-((c.y+(f-c.y)*k)),z))
  if kind=='tail':return Vector((x,-(f+.12),z+.04))
- return Vector((x*1.12,-(f*.82),.80+(z-.80)*1.12))
+ return Vector((x*1.14,-(f*.78),.80+(z-.80)*1.12))
 KIND=['body']
 def pos(v):return warp(v,KIND[0])
 def V(*a):return Vector(a if len(a)==3 else a[0])
@@ -87,12 +87,12 @@ LEGS={}
 for s,q in ((1,'L'),(-1,'R')):
  LEGS['F'+q]=dict(hip=V(s*.36,.28,.62),knee=V(s*.38,.38,.37),ank=V(s*.38,.30,.12),par='Chest',s=s,front=True)
  LEGS['H'+q]=dict(hip=V(s*.35,-.36,.62),knee=V(s*.38,-.25,.37),ank=V(s*.38,-.36,.12),par='Body',s=s,front=False)
-TAIL=[V(0,-.66,.80),V(0,-.82,.80),V(0,-.96,.88),V(0,-1.04,1.02),V(0,-1.06,1.16)]
+TAIL=[V(0,-.66,.80),V(0,-.86,.84),V(0,-1.00,.96),V(0,-1.04,1.10),V(0,-.96,1.22)]
 GEAR=V(.40,.12,.86)
 
 # ---------------- torso ----------------
 # (f, centre z, half width, half height)
-TOR=[(-.70,.76,.06,.06),(-.64,.76,.20,.20),(-.52,.77,.29,.28),(-.34,.77,.31,.29),(-.12,.78,.31,.29),(.08,.81,.35,.33),(.26,.83,.36,.34),(.40,.83,.30,.29),(.50,.83,.20,.20),(.55,.83,.08,.08)]
+TOR=[(-.70,.78,.06,.05),(-.64,.79,.20,.18),(-.52,.80,.30,.25),(-.34,.81,.32,.26),(-.12,.82,.32,.26),(.08,.84,.36,.29),(.26,.86,.37,.30),(.40,.86,.31,.26),(.50,.85,.20,.17),(.55,.84,.08,.07)]
 def tor(f):
  for a,b in zip(TOR,TOR[1:]):
   if f<=b[0]:
@@ -103,8 +103,8 @@ def tp(f,a,g=0):
 def tw(f):
  t=cl((f+.2)/.3);return {'Body':1-t,'Chest':t}
 layer('Torso','Body')
-fs=[-.70+i*1.25/16 for i in range(17)]
-grid([[tp(f,k*tau/20) for k in range(20)] for f in fs],dark,True,True,True,[tw(f) for f in fs])
+fs=[-.70+i*1.25/20 for i in range(21)]
+grid([[tp(f,k*tau/24) for k in range(24)] for f in fs],dark,True,True,True,[tw(f) for f in fs])
 # overlapping armour bands
 layer('Armor','Body')
 BANDS=[(-.66,-.44),(-.47,-.22),(-.25,.02),(-.01,.24),(.21,.44)]
@@ -153,7 +153,7 @@ layer('Head','Chest');KIND[0]='head'
 tube([(0,.38,.84),(0,.50,.86),(0,.60,.86)],[.2,.19,.17],joint,14,True,['Chest',{'Chest':.5,'Neck':.5},'Neck'])
 owner='Head'
 # skull sections (f, zc, w, h)
-HD=[(.48,.88,.10,.12),(.54,.89,.20,.21),(.64,.89,.24,.23),(.74,.86,.22,.20),(.84,.81,.16,.15),(.94,.77,.12,.11),(1.02,.76,.10,.09)]
+HD=[(.48,.90,.12,.14),(.54,.91,.22,.24),(.64,.92,.27,.26),(.74,.89,.25,.24),(.84,.84,.18,.17),(.94,.79,.13,.12),(1.03,.77,.11,.10)]
 def hd(f):
  for a,b in zip(HD,HD[1:]):
   if f<=b[0]:
@@ -169,11 +169,12 @@ rows=[[hp(f,-A+2*A*k/12,g) for k in range(13)] for f,g in sh]
 grid(rows+[[hp(f,-A+2*A*k/12,-.01) for k in range(13)] for f in (.93,.50)]+[rows[0]],lambda r,k:iron3 if r>=5 else (iron2 if k%4<2 else iron),False)
 tube(rows[0],.016,brass,5);tube([r[0] for r in rows],.014,brass,5);tube([r[-1] for r in rows],.014,brass,5);tube(rows[-1],.012,brass,5)
 # forehead crest
-tube([hp(f,0,g+.005) for f,g in sh],[.02,.03,.035,.03,.02,.005],[brass,brass2],4,False,flat=1.3,up=(0,0,1))
-crystal(hp(.80,0,.05),(0,.7,.7),.16,.035,[brass,brass2,bronze],4)
+tube([hp(f,0,g+.005) for f,g in sh],[.024,.036,.044,.036,.022,.005],[brass,brass2],5,False,flat=1.15,up=(0,0,1))
+crystal(hp(.78,0,.06),(0,.55,.85),.22,.042,[brass,brass2,bronze],4)
 # snout
-disc((0,1.03,.765),(0,1,.1),.105,.05,rose,12)
-disc((0,1.01,.765),(0,1,.1),.115,.025,bronze,12)
+ball((0,1.02,.77),(.12,.09,.09),rose,12,6)
+disc((0,1.08,.77),(0,1,.08),.09,.04,rose2,12)
+disc((0,1.00,.77),(0,1,.1),.125,.022,bronze,12)
 for s in (1,-1):ball((s*.04,1.057,.77),(.02,.01,.03),mouth,8,4)
 for s in (1,-1):
  # eye socket and glowing eye
@@ -185,10 +186,10 @@ for s in (1,-1):
  tube([hp(.72,s*.95,.07),hp(.80,s*.72,.08),hp(.87,s*.62,.05)],[.02,.032,.015],[brass,bronze],5,False)
  # ear
  b=hp(.60,s*.75,.03)
- tube([b,b+V(s*.06,-.04,.10),b+V(s*.10,-.09,.20)],[.07,.06,.004],[iron2,iron],6,False,flat=.45,up=(0,1,0))
- tube([b+V(s*.01,.03,.02),b+V(s*.06,-.01,.10),b+V(s*.09,-.06,.17)],[.04,.035,.003],dark,5,False,flat=.3,up=(0,1,0))
+ tube([b,b+V(s*.05,-.03,.14),b+V(s*.08,-.08,.28)],[.085,.07,.004],[iron2,iron],6,False,flat=.42,up=(0,1,0))
+ tube([b+V(s*.01,.03,.03),b+V(s*.05,-.01,.13),b+V(s*.07,-.05,.24)],[.048,.04,.003],dark,5,False,flat=.28,up=(0,1,0))
  # cheek gear
- gear((s*.28,.68,.88),(s,0,0),.10,.035,10,brass,None)
+ gear((s*.30,.68,.88),(s,0,0),.132,.04,12,brass,[violet,violet2,violet3])
  disc((s*.305,.68,.88),(1,0,0),.03,.03,brass2,8)
  disc((s*.25,.68,.88),(1,0,0),.07,.06,iron3,10)
  # upper teeth
@@ -201,8 +202,8 @@ tube([V(0,.66,.625),V(0,.82,.612),V(0,.95,.63)],[.03,.03,.01],brass,4,False)
 for s in (1,-1):
  # tusks
  pts=[bez([(s*.09,.86,.66),(s*.24,1.0,.62),(s*.27,1.04,.80),(s*.20,1.0,.95)],k/8) for k in range(9)]
- tube(pts,[.05*(1-k/8.3)+.002 for k in range(9)],[ivory,ivory2,ivory],8,True)
- tube(pts[:2],[.056,.053],bronze,8,False)
+ tube(pts,[.062*(1-k/8.3)+.003 for k in range(9)],[ivory,ivory2,ivory],8,True)
+ tube(pts[:2],[.068,.064],bronze,8,False)
 # ---------------- legs ----------------
 for n,L in LEGS.items():
  s=L['s'];h,k,a=L['hip'],L['knee'],L['ank'];KIND[0]=n
@@ -235,7 +236,7 @@ def tailp(t):
  u=cl(t)*4;i=min(3,int(u));return TAIL[i].lerp(TAIL[i+1],u-i)
 for i in range(12):
  t=(i+.5)/12;owner='Tail%d'%min(3,i//3);p=tailp(t);d=(tailp(t+.03)-tailp(t-.03)).normalized()
- r=.04-.012*t
+ r=.078-.022*t
  tube([p-d*.025,p,p+d*.025],[r*.8,r,r*.8],iron2 if i%2 else joint,8,False)
 owner='Tail3'
 e=TAIL[-1];d=(TAIL[-1]-TAIL[-2]).normalized()

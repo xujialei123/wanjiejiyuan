@@ -68,9 +68,9 @@ for g,(v,_,_,w) in parts.items():
  for p,wt in list(zip(v,w))[::2]:
   b=wt if isinstance(wt,str) else max(wt,key=wt.get);SAMP.setdefault(b,[]).append((p-RH[b])[:])
 SAMP={b:np.array(a) for b,a in SAMP.items()}
-def leg(Q,n,off=(0,0,0),pitch=0,free=None):
+def leg(Q,n,off=(0,0,0),pitch=0,free=None,pole_k=1):
  L=LEGS[n];F='Foot.'+n;rp=W3(0,1,0)
- pole=Q.W[L['par']]@(rp+Vector((L['s']*.35,0,0)))
+ pole=Q.W[L['par']]@(rp+Vector((L['s']*.85*pole_k,0,0)))
  if free is None:
   w=rot(pitch);a=RH[F]+W3(*off);low=(SOLE[n]@np.array(w.to_matrix()).T)[:,2].min();a.z=off[2]-low
  else:
@@ -102,12 +102,13 @@ def pose(name,f,end):
   body(Q,(0,0,REST+.012*b),1*b,0,0,(-1.5*b,0,0),(2*sin(t+1),0,5*sin(t)),(3*sin(2*t),0,4*sin(t)),4+4*max(0,sin(2*t)),(4*b,10),t,360*u)
   for n in LEGS:leg(Q,n)
  elif name=='Move':
-  body(Q,(.015*sin(t),0,REST-.01+.015*cos(2*t)),2*sin(2*t),3*sin(t),2*sin(t),(1.5*sin(2*t+1),-2*sin(t),-2*sin(t)),(3*sin(2*t+2),0,0),(-3*sin(2*t+2),0,0),5,(6,12),t,720*u)
+  body(Q,(.015*sin(t),0,REST+.042+.018*cos(2*t)),2*sin(2*t),3*sin(t),2*sin(t),(1.5*sin(2*t+1),-2*sin(t),-2*sin(t)),(3*sin(2*t+2),0,0),(-3*sin(2*t+2),0,0),5,(6,12),t,720*u)
   for n,ph in PHASE.items():
    p=(u+ph)%1
-   if p<DUTY:leg(Q,n,(0,STRIDE/2-STRIDE*p/DUTY,0))
+   L=LEGS[n]
+   if p<DUTY:leg(Q,n,(L['s']*.03,STRIDE/2-STRIDE*p/DUTY,0))
    else:
-    x=(p-DUTY)/(1-DUTY);e=x*x*(3-2*x);leg(Q,n,(0,-STRIDE/2+STRIDE*e,.10*sin(pi*x)),18*sin(pi*x))
+    x=(p-DUTY)/(1-DUTY);e=x*x*(3-2*x);leg(Q,n,(L['s']*.11,-STRIDE/2+STRIDE*e,.16*sin(pi*x)),18*sin(pi*x))
  elif name=='Attack':
   # 0-16 wind-up (crouch, rear up), 16-24 slam, 24 contact, 24-48 recovery
   fr=[0,8,16,20,24,28,36,48];K=lambda *v:cr(fr,v,f)
@@ -126,13 +127,13 @@ def pose(name,f,end):
   fr=[0,5,14,24,34,40,54];K=lambda *v:ease(fr,v,f)
   fall=K(0,0,.1,.35,1,1,1)
   body(Q,(K(0,0,0,0,.05,.25,.25,.25),K(0,-.06,-.06,-.05,-.05,-.05,-.05),REST+K(0,-.05,-.10,-.16,-.30,-.28,-.30)),K(0,-4,3,4,2,2,2),K(0,3,4,20,78,74,76),K(0,-5,0,5,8,8,8),
-       (K(0,-3,3,3,0,0,0),0,0),(K(0,-10,6,6,4,3,4),0,K(0,-8,0,0,8,8,8)),(K(0,-12,6,6,4,2,4),0,0),K(4,25,15,18,22,16,18),(K(0,-15,-10,-20,-30,-30,-30),K(0,10,5,0,0,0,0)),t,K(0,40,90,110,120,120,120))
+       (K(0,-3,5,6,2,1,1),0,K(0,0,2,-2,0,0,0)),(K(0,-10,8,8,6,4,4),0,K(0,-8,2,-3,10,8,8)),(K(0,-12,8,10,8,6,6),0,K(0,0,-3,4,2,0,0)),K(4,25,15,20,26,22,24),(K(0,-15,-16,-26,-34,-32,-32),K(0,10,6,-2,6,4,4)),t,K(0,40,90,110,120,120,120))
   for n,L in LEGS.items():
    F='Foot.'+n;s=L['s']
    m=cl((fall-.1)/.6)
    limp=Q.head('Upper.'+n)+Q.W[L['par']]@(Vector((s*.10,-.10 if L['front'] else .12,-.44)))
    a=RH[F].lerp(limp,m)
-   leg(Q,n,free=(Quaternion().slerp(Q.W[L['par']],m),a))
+   leg(Q,n,free=(Quaternion().slerp(Q.W[L['par']],m),a),pole_k=1.22 if fall>.98 else 1)
   # keep the whole body resting on the ground
   low=min((a@np.array(Q.W[b].to_matrix()).T)[:,2].min()+Q.H[b].z for b,a in SAMP.items())
   dz=max(0,-low) if fall<.9 else -low

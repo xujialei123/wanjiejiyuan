@@ -123,7 +123,8 @@ def capsules(P_,kind):
  cs=[]
  for sd in (-1,1):
   q=side(sd);h,k,a=P_.H['Thigh'+q],P_.H['Shin'+q],P_.H['Foot'+q]
-  cs+=[(h.lerp(k,.25),k,.088),(k,a,.07),(a,P_.tail('Foot'+q),.06)]
+  pad=.02 if kind=='apron' else 0
+  cs+=[(h.lerp(k,.25),k,.088+pad),(k,a,.07+pad),(a,P_.tail('Foot'+q),.06+pad)]
   if kind!='none':
    cs+=[(P_.H['Arm'+q],P_.H['Elbow'+q],.065),(P_.H['Elbow'+q],P_.H['Hand'+q],.055),(P_.H['Hand'+q],P_.tail('Hand'+q),.05)]
  if kind=='tail':
@@ -145,7 +146,7 @@ for c in chains:
  if not c.startswith('Tail'):BASE[c]=pen(CS[c][0],capsules(_rest,'coat'))
 def solve_cloth(P_,c,want,want2,prev=None):
  """want: desired (pitch, roll) degrees in the parent's yaw frame. Search nearby for clearance."""
- c2,par=chains[c];kind='tail' if c.startswith('Tail') else 'coat'
+ c2,par=chains[c];kind='tail' if c.startswith('Tail') else 'apron' if c=='Apron' else 'coat'
  cs=capsules(P_,kind);base=BASE.get(c)
  yawq=Quaternion((0,0,1),P_.W[par].to_euler('XYZ').z)
  def R(p,r):return yawq@rot(p,r)
@@ -213,7 +214,7 @@ def body(name,f,end):
   b2=sin(2*t-1.2)
   cl_={'CoatF.L':((-18+12*c,-10),(10+6*b2,0)),'CoatF.R':((-18-12*c,10),(10+6*b2,0)),
        'CoatB.L':((30+5*b2+6*c,-6),(10+6*b2,0)),'CoatB.R':((30+5*b2-6*c,6),(10+6*b2,0)),
-       'Apron':((-38+6*b2,0),(12+6*b2,0)),'Tail0':((55+6*b2,-10),(8*sin(2*t-2),0)),'Tail1':((45+6*sin(2*t-2),-6),(8*sin(2*t-3),0))}
+       'Apron':((-46+6*b2,0),(12+6*b2,0)),'Tail0':((55+6*b2,-10),(8*sin(2*t-2),0)),'Tail1':((45+6*sin(2*t-2),-6),(8*sin(2*t-3),0))}
   return P_,cl_
  # Slash: guard -> wind-up over the right shoulder -> diagonal cut (contact f=18) -> follow-through -> recover
  fr=[0,6,12,15,18,21,26,34,44]

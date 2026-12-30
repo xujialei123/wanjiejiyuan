@@ -11,7 +11,7 @@
   "SOCKET_weapon"
  ],
  "meshes": 20,
- "triangles": 49090,
+ "triangles": 49386,
  "morphs": [
   "Blink",
   "Determined",
@@ -91,7 +91,7 @@
     "3": {
      "coatxlegs": 0,
      "liningxlegs": 0,
-     "tabardxlegs": 4,
+     "tabardxlegs": 0,
      "scarfxarms": 0,
      "scarfxcoat": 0,
      "bladexbody": 0,
@@ -133,8 +133,8 @@
      "frames_over_10": 0
     },
     "tabardxlegs": {
-     "tri_pairs": 4,
-     "frame": 3,
+     "tri_pairs": 0,
+     "frame": -1,
      "frames_over_10": 0
     },
     "scarfxarms": {
@@ -300,7 +300,7 @@
    "SOCKET_weapon"
   ],
   "meshes": 20,
-  "triangles": 19607,
+  "triangles": 19723,
   "clips": {
    "Idle": {
     "frames": 72,

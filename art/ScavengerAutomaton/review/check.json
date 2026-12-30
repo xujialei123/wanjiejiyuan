@@ -9,7 +9,7 @@
   "SOCKET_head"
  ],
  "meshes": 8,
- "triangles": 13570,
+ "triangles": 14290,
  "morphs": [],
  "clips": {
   "Idle": {
@@ -47,14 +47,14 @@
     }
    },
    "attack_socket_fwd_cm": {
-    "min": 109.9,
-    "max": 112.0,
-    "mean": 111.0
+    "min": 112.1,
+    "max": 114.3,
+    "mean": 113.3
    },
    "attack_socket_z_cm": {
-    "min": 62.8,
-    "max": 73.1,
-    "mean": 67.8
+    "min": 62.1,
+    "max": 72.9,
+    "mean": 67.4
    },
    "mesh_min_z_mm": -0.0
   },
@@ -64,15 +64,15 @@
    "focus": {
     "6": {
      "headxfrontlegs": 0,
-     "lowerlegsxtorso": 68,
+     "lowerlegsxtorso": 0,
      "leftlegsxrightlegs": 0,
      "frontlegsxhindlegs": 0,
      "tailxlegs": 0,
      "feet_z_mm": {
       "FL": 0.0,
-      "FR": 98.5,
-      "HL": 86.6,
-      "HR": -0.0
+      "FR": 157.6,
+      "HL": 138.6,
+      "HR": 0.0
      }
     }
    },
@@ -87,9 +87,9 @@
      "frames_over_10": 0
     },
     "lowerlegsxtorso": {
-     "tri_pairs": 74,
-     "frame": 18,
-     "frames_over_10": 10
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
     },
     "leftlegsxrightlegs": {
      "tri_pairs": 0,
@@ -108,16 +108,16 @@
     }
    },
    "attack_socket_fwd_cm": {
-    "min": 111.2,
-    "max": 111.6,
-    "mean": 111.4
+    "min": 113.4,
+    "max": 113.9,
+    "mean": 113.7
    },
    "attack_socket_z_cm": {
-    "min": 60.5,
-    "max": 73.3,
-    "mean": 66.8
+    "min": 65.3,
+    "max": 78.1,
+    "mean": 71.6
    },
-   "mesh_min_z_mm": -0.0
+   "mesh_min_z_mm": 0.0
   },
   "Attack": {
    "frames": 48,
@@ -143,8 +143,8 @@
      "frontlegsxhindlegs": 0,
      "tailxlegs": 0,
      "feet_z_mm": {
-      "FL": 0.0,
-      "FR": 0.0,
+      "FL": -0.0,
+      "FR": -0.0,
       "HL": 0.0,
       "HR": 0.0
      }
@@ -156,8 +156,8 @@
    "frames_with_contact": 49,
    "clip_max": {
     "headxfrontlegs": {
-     "tri_pairs": 4,
-     "frame": 25,
+     "tri_pairs": 0,
+     "frame": -1,
      "frames_over_10": 0
     },
     "lowerlegsxtorso": {
@@ -182,14 +182,14 @@
     }
    },
    "attack_socket_fwd_cm": {
-    "min": 70.5,
-    "max": 118.2,
-    "mean": 106.7
+    "min": 72.2,
+    "max": 120.3,
+    "mean": 108.9
    },
    "attack_socket_z_cm": {
-    "min": 15.7,
-    "max": 166.0,
-    "mean": 66.8
+    "min": 14.5,
+    "max": 167.2,
+    "mean": 66.3
    },
    "mesh_min_z_mm": -0.0
   },
@@ -228,24 +228,24 @@
     }
    },
    "attack_socket_fwd_cm": {
-    "min": 91.3,
-    "max": 111.5,
-    "mean": 105.5
+    "min": 93.2,
+    "max": 113.8,
+    "mean": 107.6
    },
    "attack_socket_z_cm": {
-    "min": 67.8,
-    "max": 107.6,
-    "mean": 84.0
+    "min": 67.4,
+    "max": 108.5,
+    "mean": 84.1
    },
    "mesh_min_z_mm": -0.0
   },
   "Death": {
    "frames": 54,
    "seconds": 1.8,
-   "foot_min_z_mm": -0.5,
+   "foot_min_z_mm": -1.0,
    "planted_samples": 60,
-   "planted_max_gap_mm": 0.0,
-   "frames_with_contact": 55,
+   "planted_max_gap_mm": 1.2,
+   "frames_with_contact": 49,
    "clip_max": {
     "headxfrontlegs": {
      "tri_pairs": 0,
@@ -253,9 +253,9 @@
      "frames_over_10": 0
     },
     "lowerlegsxtorso": {
-     "tri_pairs": 23,
-     "frame": 16,
-     "frames_over_10": 9
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
     },
     "leftlegsxrightlegs": {
      "tri_pairs": 0,
@@ -274,20 +274,20 @@
     }
    },
    "attack_socket_fwd_cm": {
-    "min": 98.8,
-    "max": 111.5,
-    "mean": 102.7
+    "min": 96.0,
+    "max": 113.8,
+    "mean": 102.4
    },
    "attack_socket_z_cm": {
-    "min": 29.8,
-    "max": 107.3,
-    "mean": 58.9
+    "min": 20.1,
+    "max": 108.2,
+    "mean": 54.1
    },
-   "mesh_min_z_mm": -0.5
+   "mesh_min_z_mm": -0.6
   }
  },
- "height_m": 1.503,
- "rest_min_z_m": 0.0,
+ "height_m": 1.525,
+ "rest_min_z_m": -0.0,
  "rest_overlaps": {
   "headxfrontlegs": 0,
   "lowerlegsxtorso": 0,
@@ -301,11 +301,11 @@
   "contact_time_s": 0.8,
   "socket_at_contact_m": [
    0.0,
-   -1.157,
-   0.212
+   -1.176,
+   0.2
   ],
   "peak_speed_frame": 22,
-  "peak_speed_m_s": 9.74
+  "peak_speed_m_s": 9.87
  },
  "lod1": {
   "file": "ScavengerAutomaton_LOD1.glb",
@@ -317,7 +317,7 @@
    "SOCKET_head"
   ],
   "meshes": 8,
-  "triangles": 6094,
+  "triangles": 6421,
   "clips": {
    "Idle": {
     "frames": 60,

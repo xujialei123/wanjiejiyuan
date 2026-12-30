@@ -13,7 +13,7 @@ export function defeatPose(family,u,drop=0){
  }else if(family==='wing'){
   pose.y+=48*fall*fall;pose.rot=.5*ease;pose.sy=1-.2*fall
  }else if(family==='biped'){
-  pose.rot=-1.42*fall*fall+.08*land;pose.y-=10*fall
+  pose.rot=-1.38*fall*fall+.08*land;pose.y-=24*fall*fall
  }else if(family==='crawler'){
   pose.sx=1+.18*ease;pose.sy=1-.62*ease;pose.y-=4*land
  }else{

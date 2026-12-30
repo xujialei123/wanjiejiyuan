@@ -87,16 +87,18 @@ export function hairstyle(m,r,spec,pivot,pal,low){
    cloth([wing(0,.31),wing(.39,2.07),wing(.72,1.23),wing(1,.061)],role===4?75:67,7,false,.2,pal[1])
   }
  }
- const n=low?3:5
+ const n=low?3:7
  for(let k=0;k<n;k++){
   const i=k/(n-1)*2-1,tail=[]
+  // Staggered lengths and a slight wave keep the tail from reading as one tube.
+  const reach=[.86,1.04,.95,1.1,.9,1,.82][k],curl=(k%2?1:-1)
   for(let j=0;j<=10;j+=low?2:1){
    const u=j*.1,lag=u*u,q=sin(PI*u)
    const wiggle=sin(1.4*t-u*6+2.6*i)+.27*sin(t*2.3-u*7+2.2*i)
-   const dx=(17.75+2.5*i)*sin(2.2*u)+lag*(left*L*.77+wiggle*6+r.drag)+q*i*4
-   const dy=L*u*(.94+.08*i)-lag*left*L*.41+u*(4*wiggle+toss)-sin(min(1,u*2.9)*PI)*9.5
-   const R=(5.54-1.72*i*i)*(.54+q)*min(1,(1-u)*5.1)
-   tail.push([x-dx,y+dy,z+i*(3.45+q*6.53)+lag*8*sin(t-4*u+i)+u*r.twist*31+u*(r.hairTurn||0)*.63,R,R*.71])
+   const dx=(17.75+2.5*i)*sin(2.2*u)+lag*(left*L*.77+wiggle*6+r.drag)+q*i*4+curl*2.2*sin(u*7+k)*u
+   const dy=L*u*reach-lag*left*L*.41+u*(4*wiggle+toss)-sin(min(1,u*2.9)*PI)*9.5
+   const R=(5.54-1.72*i*i)*(low?1:.86)*(.54+q)*min(1,(1-u)*3.6)
+   tail.push([x-dx,y+dy,z+i*(3.45+q*8.2+u*3)+lag*8*sin(t-4*u+i)+u*r.twist*31+u*(r.hairTurn||0)*.63,R,R*.71])
   }
   cloth(tail,map,small,false,i,base)
  }

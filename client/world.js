@@ -163,9 +163,10 @@ export function render(s,id,time){
  const visible=a=>a.x-camera>=-310&&a.x-camera<=(g.wild?1910:1590)&&(!g.wild||a.z-ground>=-100&&a.z-ground<=1280)
  const plan=planCostumes(s.players,id,time,quality,++frame,visible,elapsed)
  const labels=[],blocked=[]
+ // Only mobs well inside the snapshot range count as defeated when they vanish.
+ remains(c,g,time,a=>visible(a)&&(!g.wild||Math.abs(a.x-p.x)<1380&&Math.abs(a.z-p.z)<900),quality>0)
  // Two bodies trading blows on the same depth lane never dissolve into
  // each other. Give the controlled character priority across one footprint.
- remains(c,g,time,visible,quality>0)
  const actorDepth=a=>a.z+(a.id===id&&a.job?39:0)
  for(const a of [...s.players,...g.mobs,...decor].sort((a,b)=>actorDepth(a)-actorDepth(b))){
   if(a.paint){a.paint();continue}

@@ -1,4 +1,5 @@
 import {palmLight} from './rest.js'
+import {ascendant,worn,trade,routeColors} from './adornment.js'
 import {styles,fittedCoat,neckline,pauldrons,torsoLine} from './raiment.js'
 import {aegis,warHammer,armillary} from './implements.js'
 import {footwork,mantle,pattern,brooch} from './tailoring.js'
@@ -98,7 +99,7 @@ function portrait(m,r,p,pal,low){
 function equipment(m,r,p,pal,other,z,low){
  const {loft,ball}=m,[cloth,accent]=pal
  const tier=(p.signet>>12)&7,level=(p.signet>>15)&31
- const gem=tier>=2?inlay[tier]:pal[4]
+ const gem=tier>=2?inlay[tier]:routeColors[p.route]||pal[4]
  const arm=other?r.other:r.arm
  const [x,y]=r.stock&&!other?r.stock:arm[2],a=other?r.offAngle:r.a,dx=cos(a),dy=sin(a)
  if(r.stock&&!other)z=r.stock[2]
@@ -188,8 +189,18 @@ function equipment(m,r,p,pal,other,z,low){
   metal([at(12,0,3.35),at(len-24,0,3.6),at(len-18,0,4.2)],9)
   if(hammer)warHammer(m,r,at,len,z,gem,low,p.job===1)
   else armillary(m,r,at,z,gem,low,false)
+ }else if(p.job==='shade'){
+  // Curved fang dagger with a hooked guard.
+  const curve=d=>-7*sin(PI*max(0,min(1,(d-12)/(len-12))))
+  const edge=(d,k,w,h)=>at(d,k+curve(d),w,h)
+  metal([edge(12,0,3,3),edge(20,0,6,3.4),edge(len*.55,0,6.4,3),edge(len*.8,0,4,2.2),edge(len,0,.15,.2)],76,1.51)
+  loft([edge(16,1,1.6,3.8),edge(len*.55,1,1.8,3.5),edge(len*.85,0,.2)],gem,6)
+  metal([at(12,-13,0),at(9,-7,2.6),at(12,0,5,5),at(10,7,2.6),at(16,12,0)],8)
+  if(!low)loft([at(22,-5,.5),at(27,-11,1.8),at(33,-13,0)],gold,5)
+  m.crystal(x+12*dx,y+12*dy,z+4.6,2.8,gem,r.clock)
+  jewel(-15,0,2.6,gem)
  }else{
-  const w=p.route==='heavy'?11:p.job==='shade'?5:7
+  const w=p.route==='heavy'?11:7
   loft([at(13,-17,0),at(10,-10,3),at(14,0,6),at(10,12,3),at(14,17,0)],gold,5)
   rail(0,[[12,3],[19,w+1,4,0x293867],[29,w,3,0x87c9e6],[len-17,w*.66,2,0xd1edff],[len,0]],gold,7)
   metal([at(17,0,w*.95,4),at(28,0,w*.985,3.7),at(len-18,0,w*.59,2.5),at(len-.4,0,.15,.2)],76,1.51)
@@ -266,22 +277,44 @@ function drawRig(ctx,r,p,low,direct,device){
  const wizard=r.mage||p.job===3||p.job===0
  const smith=p.job===1,stealth=p.job==='shade'
  mantle(m,r,p,theme,spec,pelvis,low)
- if(smith&&!p.dialogue){
-  loft([[nx+12,ny+14,0,2,12],[X+14,Y-2,0,4,14,gold],[X+15,Y+2,0,5,15,0x6a3d2c],[X+17,Y+33,0,3,17,gold],[X+17,Y+36,0,2,17]],0x522f2e,8,true)
+ if(smith){
+  // Curved leather apron following the chest and hips.
+  const rows=[],hemLine=[]
+  // Spine level, clearance in front of the torso and half width.
+  const cut=[[.74,chest+2.2,9],[.6,chest+2.4,10],[.4,W+5,12],[.2,W+6,14],[0,18.5,15.5],[-.35,24,16.5],[-.7,28,17]]
+  cut.forEach(([f,d,w],i)=>{
+   const [cx,cy]=chestAt(f,0,0),row=[]
+   for(let j=0;j<=6;j++){
+    const v=j/6,k=v*2-1,pt=[cx+d-k*k*(f>0?8:6),cy,k*w]
+    row.push([...pt,v,i/6])
+    if(i===6)hemLine.push([...pt,.9])
+   }
+   rows.push(row)
+  })
+  m.panel(rows,57,0x6a3d2c)
+  if(!low){
+   loft(hemLine,gold,5)
+   for(const s of [-1,1]){
+    const [ax,ay]=chestAt(.74,0,0)
+    loft([[ax+chest-5,ay,s*8,1.4],[nx+8,ny+3,s*11,1.4],[nx-6,ny+2,s*10,1.2]],0x4a2c22,5)
+   }
+  }
  }
  if(spec&&p.warden==null)hairstyle(m,r,spec,pivot,pal,low)
- if(p.route)insignia(m,r,p,low)
+ if(p.route){insignia(m,r,p,low);ascendant(m,r,p,low)}
+ if(spec)worn(m,r,p,theme,pivot,pelvis,(p.signet>>12&7)>=2?inlay[p.signet>>12&7]:gem,low)
+ if(civilian&&p.citizen)trade(m,r,job,pelvis,low,p.dialogue)
  if(p.signet>>>20&255)talismans(m,r,p.signet>>>20&255,low)
  if(p.signet>>>28)brooch(m,r,p.signet>>>28,chestAt(.567,0,0),chest*.942,low)
  if(p.job===2){
   const color=pal[2],[hx,hy]=headPoint(-11,-23),L=78
-  for(let i=0;i<3;i++){
+  for(let i=0;i<5;i++){
    const h=[]
    for(let j=0;j<=7;j++){
     const u=j/7,lag=u*u
     h.push([hx-16*sin(u*2.2)-lag*((flow+hem)*L*.43+sin(T*1.5-u*6+i)*5.5+r.drag),
-     hy+L*u*(.85+.08*i)-lag*flow*L*.44+u*4*sin(T*2-u*4+i),-5+i*4,
-     (i===1?10:6)*(.35+sin(PI*u))*min(1,(1-u)*5),4])
+     hy+L*u*[.78,.95,1.04,.92,.8][i]-lag*flow*L*.44+u*4*sin(T*2-u*4+i),-8+i*4+(i-2)*u*2,
+     (i===2?9:6)*(.35+sin(PI*u))*min(1,(1-u)*4),3.4])
    }
    cloth(h,instructorHair()||10,8,false,1.17,color)
   }
@@ -346,13 +379,13 @@ function drawRig(ctx,r,p,low,direct,device){
   }
   sleeve.push(upper(1,rad*.893),lower(.14,rad*.984),lower(.32,rad+.31),lower(.68,4.52),lower(1,3.8))
   cloth(sleeve,wool,N,false,axis,coat)
-  const [u,v]=root,R=(rad+(light?1.18:knight?3.5:job==='tech'?2.65:1.55)+((p.signet&16)?.64:0))*(s<0&&job==='blade'?.86:1)
+  const [u,v]=root,R=(rad+(light?1.18:civilian&&!smith?.6:knight?3.5:job==='tech'?2.65:1.55)+((p.signet&16)?.64:0))*(s<0&&job==='blade'?.86:1)
   const plate=spec?style[2]:knight?(theme===5?27:20):forearm
   if(spec)pauldrons(m,r,p,theme,s,R,root,b,upper,plate,low,N,gem)
   else{
   const cap=(dx,dy,w,h=w)=>[u+dx*R,v+dy*R,z,w*R,h*R]
   cloth([cap(-.16,-.98,.09),cap(-.17,-.87,.52,.56),cap(-.09,-.62,.87,.82),cap(-.025,-.29,1,1.02),cap(.04,.04,1.04,1.07),cap(.08,.27,1.02,1.05),cap(.08,.49,.79,.87)],plate,N,true,s*1.17,coat)
-  if(knight||job==='tech'){
+  if((knight||job==='tech')&&!civilian){
    cloth([upper(.08,R*.78,R*.89),upper(.25,R*.94,R*.98),upper(.43,R*.88,R*.94),upper(.55,R*.67,R*.77)],knight?8:26,N,false,axis)
    loft([upper(.39,R*.915,R*.96),upper(.435,R*.913,R*.95)],gold,N)
   }
@@ -360,7 +393,7 @@ function drawRig(ctx,r,p,low,direct,device){
   if((p.signet&16)&&!light){
    cloth([[u-2,v-R*.62,z,1.6,R*.76],[u-7,v-R*.49,z,R*.74,R*.88],[u-12,v-R,z,1.7,2.1],[u-16,v-R*1.33,z,.1]],plate,8,false,axis)
   }
-  if(knight||job==='tech'){
+  if((knight||job==='tech')&&!civilian){
    const Z=z+s*(R+.4)
    if(!low)loft([[u-9,v-6,Z-s*4,.1],[u-5,v-1,Z-s*1.2,1.4],[u,v+2,Z,.6],[u+8,v-2,Z-s*2,.1]],gold,6)
    ball(u,v-.4,Z,2.55,3.5,1.3,gold)

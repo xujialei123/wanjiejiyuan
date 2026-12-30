@@ -331,7 +331,7 @@ export function fallen(c,p,cache,time,low){
  c.save();c.scale(p.face*scale,scale)
  const base=c.globalAlpha
  c.globalAlpha=base*q.alpha
- c.fillStyle='#06102688';c.beginPath();c.ellipse(q.x*.6,0,54,12,0,0,7);c.fill()
+ c.fillStyle='#06102688';c.beginPath();c.ellipse(q.x*.6,0,(boss?98:54)/scale,12/scale,0,0,7);c.fill()
  c.save();c.translate(q.x,q.y)
  if(family==='float'){c.translate(0,-80);c.rotate(q.rot);c.scale(q.sx,q.sy);c.translate(0,80)}
  else{c.rotate(q.rot);c.scale(q.sx,q.sy)}

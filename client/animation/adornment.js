@@ -49,7 +49,7 @@ export function ascendant(m,r,p,low){
  case 'heavy':{
   // War banner hung from a crossbar behind the far shoulder.
   m.loft([node(-16,40,6,1.5),node(-26,-40,14,1.5),node(-27,-50,15,.2)],0x4a2a2a,6)
-  const bar=v=>[-26-v*24,-40-v*2,14+v*22]
+  const bar=v=>[-26-v*18,-40-v*2,14+v*24]
   m.loft([[...at(...bar(0)),1.2],[...at(...bar(1.05)),1.2]],gold,5)
   const rows=[],R=low?3:6
   for(let i=0;i<=R;i++){
@@ -228,7 +228,8 @@ export function legGear(m,r,p,theme,sign,station,width){
  }
  if(bits&64){
   const [fx,fy,fz]=station(1.8,0)
-  for(let i=0;i<2;i++)leaf(m,fx-1,fy+i*3,fz+sign*5.8*width,-2.55+i*.4,12-i*3,2.6,i?79:cloth,sign*3,-2,6)
+  leaf(m,fx-1,fy,fz+sign*5.8*width,-2.5,11,2.6,plate,sign*3,-2,6)
+  leaf(m,fx-1,fy+3,fz+sign*5.8*width,-2.9,8,2,cloth,sign*2.5,-1.5,6)
  }
 }
 

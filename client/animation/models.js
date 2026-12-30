@@ -308,13 +308,13 @@ function drawRig(ctx,r,p,low,direct,device){
  if(p.signet>>>28)brooch(m,r,p.signet>>>28,chestAt(.567,0,0),chest*.942,low)
  if(p.job===2){
   const color=pal[2],[hx,hy]=headPoint(-11,-23),L=78
-  for(let i=0;i<5;i++){
+  for(let i=0;i<3;i++){
    const h=[]
    for(let j=0;j<=7;j++){
     const u=j/7,lag=u*u
     h.push([hx-16*sin(u*2.2)-lag*((flow+hem)*L*.43+sin(T*1.5-u*6+i)*5.5+r.drag),
-     hy+L*u*[.78,.95,1.04,.92,.8][i]-lag*flow*L*.44+u*4*sin(T*2-u*4+i),-8+i*4+(i-2)*u*2,
-     (i===2?9:6)*(.35+sin(PI*u))*min(1,(1-u)*4),3.4])
+     hy+L*u*[.86,1.02,.93][i]-lag*flow*L*.44+u*4*sin(T*2-u*4+i),-5+i*5+(i-1)*u*3,
+     (i===1?10:7)*(.35+sin(PI*u))*min(1,(1-u)*4),4])
    }
    cloth(h,instructorHair()||10,8,false,1.17,color)
   }

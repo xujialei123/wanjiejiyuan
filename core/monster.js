@@ -29,7 +29,7 @@ export function think(g,m,targets){
  const d=monsterInfo(m,monsters),boss=m.kind==='gate'
  m.jog=false
  fall(m)
- if(m.break===1)m.poise=d.poise+(m.elite?24:0)
+ if(m.break===1)m.poise=m.maxPoise??(d.poise+(m.elite?24:0))
  decay(m,['break','flash','cd','stun','ice','recoil'])
  if(boss&&m.phase===1&&m.hp<=m.max/2){
   m.phase=2;m.turn=1;m.cd=30;m.warn=null;g.emit('界门崩裂',m)

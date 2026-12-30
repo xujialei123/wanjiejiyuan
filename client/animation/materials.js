@@ -3,7 +3,9 @@ const {min,max,round}=Math
 const dyes=swatches.dye.map(x=>parseInt(x.slice(1),16)||0)
 const colors=swatches.color.map(x=>parseInt(x.slice(1),16)||0)
 const eyes=swatches.iris.map(x=>parseInt(x.slice(1),16)||0)
-const skin=[0xf8c19e,0xf2ae82,0xd78f66,0x9d573c]
+// In shadow the neck and ears still pick up the undertone of the cheeks.
+const skin=[0xf8c6a9,0xf3b693,0xd29070,0xa06049]
+const rose=[0xffd1bf,0xf9bca4,0xdf9a7e,0xa56650]
 const guides=[
  [106,150,81,109,130],[101,150,75,111,125],[100,149,74,111,125],
  [106,147,81,106,129],[104,152,80,113,128],[102,147,77,107,126],
@@ -24,7 +26,7 @@ export function appearance(p){
  const heavy=p.job==='saint'||p.job==='tech'
  const build=base.body?[12.55+heavy*.84,8.63+heavy*.44,15.12,5.13]:[14.45+heavy*1.31,10.62+heavy*.75,15.18,6.28]
  spec={...base,id:face,width,bodySize:build.map(n=>n*width),hairColor:colors[base.color],
-  jewel:dyes[base.dye],neckSkin:skin[base.tone],irisColor:eyes[base.iris]}
+  jewel:dyes[base.dye],neckSkin:(base.body?rose:skin)[base.tone],irisColor:eyes[base.iris]}
  if(profiles.size>=96)profiles.delete(profiles.keys().next().value)
  profiles.set(key,spec)
  return spec
@@ -69,11 +71,11 @@ export function cheekReturn(data,spec){
   for(let c=0;c<3;c++)tone[c]/=count
   for(let y=eye+4;y<=stop;y++){
    const d=y-eye
-   const outer=max(6,38.2-.468*d-.192*max(0,d-21))
-   const centre=min(1,(d-4)*.118)
-   for(let x=Math.floor(outer-6);x<81;x++){
+   const outer=max(5,42.3-.19*d-.34*max(0,d-11)-.32*max(0,d-32))
+   const centre=min(1,(d-4)*.145)
+   for(let x=Math.floor(outer-5);x<81;x++){
     const k=4*(y*192+cx+x*sign)
-    let fade=min(1,max(0,(x-outer+5)/9))*centre
+    let fade=min(1,max(0,(x-outer+5)/8.25))*centre
     fade=fade*fade*(3-2*fade)
     const shade=1-.118*min(1,x/65)**2-.091*min(1,max(0,d-25)/34)
     for(let c=0;c<3;c++){
@@ -85,27 +87,38 @@ export function cheekReturn(data,spec){
   }
  }
 }
-// Cache a small section of each iris with a raised limbal arc. The source
-// controls the eye colour, eyelid and lash shapes, including for custom dyes.
+// Compensate for the two bilinear samples on the way to the canvas.
+// Limit the gain to facial ink and keep the portrait source untouched.
+export function featureInk(data,source,spec){
+ const [cx,lip,,eye]=guides[spec.id]
+ for(let y=eye-29;y<=lip+7;y++)for(let x=-43;x<=43;x++){
+  const w=max(0,min(1,(43-Math.abs(x))*.16,(29-Math.abs(y-eye))*.14))
+  const mouth=max(0,min(1,(18-Math.abs(x))*.14,(8-Math.abs(y-lip))*.25))
+  const gain=.71*w+.39*mouth
+  if(gain<=0)continue
+  const i=(y*192+x+cx)*4
+  for(let k=i;k<i+3;k++){
+   const edge=source[k]-.25*(source[k-4]+source[k+4]+source[k-768]+source[k+768])
+   data[k]+=min(26,max(-26,edge*gain))
+  }
+ }
+}
+// Use the original iris, lid and lash positions, including for custom dyes.
 // Indirect sky light catches under the iris and a smaller glint sits above it.
 export function eyeshine(pixels,spec){
  const [,,left,centre,right]=guides[spec.id]
- const origin=new Uint8ClampedArray(pixels)
  const feminine=spec.body===1
  for(const x of [left,right]){
   const y=centre+(spec.id===4?1:0),radius=feminine?6.55:6.23
   for(let t=-14;t<=14;t++)for(let d=-18;d<=18;d++){
    const k=((y+t)*192+x+d)*4
-   const edge=max(0,min(1,(18-Math.abs(d))*.22))
-   const u=t*(1-(feminine?.206:.188)*edge*min(1,(14-Math.abs(t))*.153))
-   const i=(Math.floor(u)+y)*768+(x+d)*4,f=u-Math.floor(u)
    const arc=(d/radius)**2+((t-.85)/6.43)**2
    const w=max(0,min(1,1.58-arc*1.52))
    const glow=w*min(1,max(0,t*.32))
    const glint=max(0,1-((d+2.55)**2+(t+.91)**2)*.34)
    const fleck=max(0,1-((d-2.95)**2+(t-3.1)**2)*.68)
    for(let c=0;c<3;c++){
-    const v=origin[i+c]+(origin[i+c+768]-origin[i+c])*f
+    const v=pixels[k+c]
     const light=v+(c===0?10:c===1?13:17)*glow-.182*(v-22)*w*min(1,max(0,-t*.54))
     pixels[k+c]=mix(light+(255-light)*(glint*.72+fleck*.47))
    }

@@ -11,7 +11,7 @@ const poses={
  soul:[4,13,-12,-.7,33,35,-24,23,39],
  shade:[-2,24,-22,6.4,-14,46,150,24,39],
  trapper:[-2,20,-13,4,11,26,10,37,29],
- saint:[-5,20,-15,-1.92,5,49,32,31,37]
+ saint:[-5,20,-15,-1.92,5,49,32,31,42]
 }
 // Distinctive gestures between breaths. Paths share the ordinary IK
 // targets so movement or speech can interrupt a gesture at any frame.
@@ -28,10 +28,10 @@ const salutes={
  blade:[-3,32,20,-42,14,49,-6],
  tech:[-3,23,17,-9,45,21,6],
  mage:[-6,42,29,-18,24,7,8],
- soul:[1,39,23,-25,33,-7,4],
+ soul:[1,39,26,-23,33,-7,4],
  shade:[8,-14,31,173,27,-4,12],
  trapper:[-2,24,21,-8,44,21,5],
- saint:[-3,25,23,-25,41,23,-7]
+ saint:[-3,28.6,24.7,-22,41,29,-7]
 }
 export function balance(p,clip,v,feet,sway,clock){
  if(clip!=='idle'||!p.inTown||p.citizen||p.dialogue||p.cast||!p.hp)return
@@ -140,7 +140,7 @@ export function settle(cache,next,p,dt){
 }
 // The presenter is a single orbit camera. Apply only a small cue while
 // talking, leaving the player's own drag and zoom intact.
-export const facing={blade:.895,mage:1.10,soul:1.14,tech:.91,shade:1.09,saint:.94}
+export const facing={blade:1.057,mage:1.19,soul:1.16,tech:1.075,shade:1.123,saint:1.091}
 const greetingOrbit={blade:-.109,saint:-.154,mage:-.112,soul:.064,tech:.117,shade:.134,trapper:-.213}
 export function portraitAngle(p,yaw,now){
  return yaw+.032*sin(now*.0018)+.032*(p.feeling?.accent||0)+(greetingOrbit[p.route==='trapper'?'trapper':p.job]||0)*(p.salute||0)*(1-(p.lens||0))

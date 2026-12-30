@@ -14,7 +14,7 @@ export async function verifyClient(p){
   await p.waitForSelector('#net.online')
   const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
   for(const path of ['client/main.js','client/ui/forge.css','client/ui/roster.css','client/media/profiles.webp','client/media/observatory.webp',
-   'client/ui/post.css','client/ui/sets.css','client/media/raiment.webp','client/media/accents.webp',
+   'client/ui/post.css','client/ui/sets.css','client/media/brocade.webp','client/media/inlay.webp','client/media/locks.webp','client/media/pelts.webp','client/media/hunters.webp','client/media/aether.webp','client/media/spirits.webp',
    'client/media/atelier.webp','client/media/citizens.webp','client/media/stations.webp','client/media/heraldry.webp','client/media/post0.mp3','client/media/post15.mp3',
    'client/media/reply0.mp3','client/media/reply15.mp3']){
    const response=await p.request.get(publicGame+path)

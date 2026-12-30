@@ -1,6 +1,6 @@
 import {inertia,articulate} from './kinetics.js'
 import {balance,settle} from './balance.js'
-import {gait} from './gait.js'
+import {gait,plant} from './gait.js'
 import {locomotion,momentum} from './motion.js'
 import {skills} from '../../config/game.js'
 import {clips,sample,guard,focus} from './clips.js'
@@ -269,6 +269,16 @@ export function animate(p,clock,cache){
   }
   if(p.cast){next.v[4]+=d*14;next.v[5]+=d*32}
  }
+ const resting=p.citizen||p.inTown
+ const turn=cache.side??p.face
+ const nextSide=turn+(p.face-turn)*(1-(p.cast||p.dash?.24:p.citizen?.79:.71)**min(5,elapsed))
+ cache.side=nextSide
+ const restAngle=p.citizen&&!p.walk?.69:p.citizen?.36:resting&&!p.walk?.825:
+  p.walk?(p.stroll?.458:.44):p.cast?.369:.538
+ cache.angleBase=restAngle+(cache.angleBase==null?0:(cache.angleBase-restAngle)*.68**dt)
+ const target=cache.angleBase+(cache.depth||0)*.86+sin(clock*.033)*.045+min(.24,max(-.19,next.v[9]*.009))
+ const yaw=PI/2-(PI/2-target)*nextSide
+ plant(p,next,yaw,nextSide,cache.stride)
  cache.last=next
  const rig=skeleton(p,next)
  const rest=next.clip==='idle'?1:0
@@ -283,15 +293,8 @@ export function animate(p,clock,cache){
  cache.drag=(cache.drag??lean)+(lean-(cache.drag??lean))*(1-.79**dt)
  rig.drag=min(15,max(-15,(lean-cache.drag)*.43))
  rig.gaze-=rig.drag*.006
- const resting=p.citizen||p.inTown
- const turn=cache.side??p.face
- const nextSide=turn+(p.face-turn)*(1-(p.cast||p.dash?.24:p.citizen?.79:.71)**min(5,elapsed))
- cache.side=nextSide
- const restAngle=resting&&!p.walk?.69:.36
- cache.angleBase=restAngle+(cache.angleBase==null?0:(cache.angleBase-restAngle)*.68**dt)
- const target=cache.angleBase+(cache.depth||0)*.86+sin(clock*.033)*.054+min(.24,max(-.19,next.v[9]*.009))
  // Keep the dominant hand on the same anatomical side through reversals.
- rig.yaw=PI/2-(PI/2-target)*nextSide
+ rig.yaw=yaw
  const follow=cache.follow??nextSide
  rig.follow=cache.follow=follow+(nextSide-follow)*(1-.74**dt)
  rig.twist=max(-.125,min(.125,(nextSide-cache.follow)*.18-(next.v[9]||0)*.004))

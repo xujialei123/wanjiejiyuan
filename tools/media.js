@@ -3,6 +3,11 @@ import {spawnSync} from 'node:child_process'
 import {mkdirSync} from 'node:fs'
 mkdirSync('client/media',{recursive:true})
 const packs={
+ // Encode the penumbra as coverage once, while retaining opaque lit cores.
+ aether:['format=rgba,colorkey=0x000000:0.027:0.113,scale=864:864:flags=lanczos',94],
+ hunters:['scale=600:800:flags=lanczos',90],pelts:['scale=768:768:flags=lanczos',90],
+ brocade:['scale=896:896:flags=lanczos',91],inlay:['scale=832:832:flags=lanczos',92],
+ locks:['scale=576:768:flags=lanczos',93],
  accents:['scale=768:768:flags=lanczos',92],
  raiment:['scale=896:896:flags=lanczos',92],
  // Cutout sprites sit on luminous skies and dark walls. Remove faint

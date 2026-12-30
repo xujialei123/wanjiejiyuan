@@ -1,6 +1,8 @@
+import {coiffure} from './coiffure.js'
 import {perform} from './expression.js'
-import {appearance,shadeHead,cheekReturn,eyeshine} from './materials.js'
-import {skull,cervical,attend} from './skull.js'
+import {appearance,shadeHead,cheekReturn,eyeshine,featureInk} from './materials.js'
+import {act,intent} from './acting.js'
+import {skull,cervical} from './skull.js'
 // Painted albedo for the head surface. Atlas bounds exclude the gutters.
 // Cache screen-space mip levels once, never read back the gameplay canvas.
 const cells=[
@@ -17,14 +19,18 @@ atlas.fetchPriority='high'
 masks.fetchPriority='low'
 atlas.src=new URL('client/media/faces.webp?v=080b',location.origin+location.pathname.replace(/(?:client\/)?[^/]*$/,'')).href
 masks.src=atlas.src.replace('faces.webp','crests.webp')
-const profiles=new Image(),citizens=new Image()
+const hunters=new Image()
+hunters.fetchPriority='low'
+hunters.src=angles.src.replace('angles.webp?v=092','hunters.webp?v=140')
+const profiles=new Image(),citizens=new Image(),locksAtlas=new Image()
+locksAtlas.src=angles.src.replace('angles.webp?v=092','locks.webp?v=140')
 citizens.src=angles.src.replace('angles.webp?v=092','citizens.webp?v=130')
 const townsfolk=[0,1,2,3].map(i=>({id:i+12,face:i===1?2:0,body:i===0||i===3?1:0,tone:i===1?2:0,iris:0,color:0}))
 profiles.src=angles.src.replace('angles.webp?v=092','profiles.webp?v=120')
-export const faceReady=Promise.allSettled([atlas.decode(),angles.decode(),profiles.decode(),citizens.decode()])
-export const ready=Promise.allSettled([faceReady,masks.decode()])
+export const faceReady=Promise.allSettled([atlas.decode(),angles.decode(),profiles.decode(),citizens.decode(),locksAtlas.decode()])
+export const ready=Promise.allSettled([faceReady,masks.decode(),hunters.decode()])
 export function crest(m,index,x,y,size,tilt,depth=0){
- const src=index>=12?atlas:masks
+ const src=index>=24?hunters:index>=12?atlas:masks
  if(!src.complete||!src.naturalWidth)return false
  const id=-index-1
  let material=cache.get(id)
@@ -33,7 +39,8 @@ export function crest(m,index,x,y,size,tilt,depth=0){
   const c=cv.getContext('2d',{willReadFrequently:true})
   const s=src.naturalWidth/3,j=index%12
   c.imageSmoothingQuality='high'
-  c.drawImage(src,j%3*s+1,Math.floor(j/3)*s+1,s-2,s-2,0,0,n,n)
+  const inset=src===hunters?3.75:1
+  c.drawImage(src,j%3*s+inset,Math.floor(j/3)*s+inset,s-2*inset,s-2*inset,0,0,n,n)
   material={pixels:new Uint32Array(c.getImageData(0,0,n,n).data.buffer),n}
   cache.set(id,material)
  }
@@ -41,9 +48,36 @@ export function crest(m,index,x,y,size,tilt,depth=0){
  return true
 }
 const tinted=new Map()
+// The twelve swatches wrap around the volume of each haircut.
+function profileCloth(spec){
+ if(!locksAtlas.naturalWidth)return null
+ const cv=document.createElement('canvas'),n=cv.width=cv.height=192
+ const c=cv.getContext('2d',{willReadFrequently:true}),d=locksAtlas.naturalWidth/3
+ c.drawImage(locksAtlas,spec.id%3*d+2,Math.floor(spec.id/3)*d+2,d-4,d-4,0,0,n,n)
+ const image=c.getImageData(0,0,n,n)
+ if(spec.color)shadeHead(image.data,spec,true)
+ return {n,texels:new Uint32Array(image.data.buffer),temple:true}
+}
+function neckReturn(texels,spec){
+ const rgb=spec.neckSkin
+ for(let y=97;y<192;y++){
+  const ink=Math.max(0,Math.min(1,(y-97)/17)),shade=.879-.134*Math.min(1,Math.max(0,(y-127)/40))
+  for(let x=0;x<192;x++){
+   const j=y*192+x,v=texels[j]
+   const r=(v&255)*(1-ink)+(rgb>>16)*ink*shade
+   const g=(v>>8&255)*(1-ink)+(rgb>>8&255)*ink*(shade-.028)
+   const b=(v>>16&255)*(1-ink)+(rgb&255)*ink*shade
+   texels[j]=0xff000000|(b<<16)|(g<<8)|r
+  }
+ }
+}
 function albedo(spec,back=false){
  const key=(((spec.id*6+spec.color)*5+spec.iris)*4+spec.tone)*2+Number(back)
- if(tinted.has(key))return tinted.get(key)
+ if(tinted.has(key)){
+  const hit=tinted.get(key)
+  if(back&&spec.id<12&&!hit.weft&&locksAtlas.naturalWidth)hit.weft=profileCloth(spec)
+  return hit
+ }
  const npc=spec.id>=12,columns=npc?4:3
  const i=npc?spec.id-12+(back?4:0):spec.id%6+(back?6:0)
  const source=npc?citizens:spec.id>=6?profiles:angles
@@ -53,8 +87,11 @@ function albedo(spec,back=false){
  const image=c.getImageData(0,0,n,n)
  if(!npc)shadeHead(image.data,spec,back)
  if(!npc&&!back)eyeshine(image.data,spec)
- const icon=back?null:new Uint8ClampedArray(image.data)
- if(!npc&&!back)cheekReturn(image.data,spec)
+ const raw=new Uint8ClampedArray(image.data),icon=back?null:raw
+ if(!npc&&!back){
+  featureInk(image.data,raw,spec)
+  cheekReturn(image.data,spec)
+ }
  const texels=new Uint32Array(image.data.buffer)
  // Extend hair at transparent UV margins without sampling adjacent tiles.
  for(let v=0;v<n;v++)for(const dir of [-1,1]){
@@ -73,6 +110,7 @@ function albedo(spec,back=false){
   texels.copyWithin(row*n,src,src+n)
  }
  const map={n,texels,skin:true,features:!back,icon,tone:spec.tone}
+ if(!npc)map.cut={n,texels:new Uint32Array(raw.buffer),fringe:true}
  if(back){
   // Use only the uninterrupted lock of hair over the nape for the moving
   // strands. The full back atlas also includes earrings and skin.
@@ -83,6 +121,10 @@ function albedo(spec,back=false){
    subset.set(texels.subarray(off,off+side),j*side)
   }
   map.strand={n:side,texels:subset}
+  if(!npc){
+   map.weft=profileCloth(spec)
+   neckReturn(texels,spec)
+  }
  }
  if(tinted.size>=28)tinted.delete(tinted.keys().next().value)
  tinted.set(key,map)
@@ -101,7 +143,7 @@ export function paintFace(canvas,hero){
   cv.getContext('2d').putImageData(new ImageData(head.icon,192,192),0,0)
   const ctx=canvas.getContext('2d'),n=canvas.width
   ctx.clearRect(0,0,n,n);ctx.imageSmoothingQuality='high'
-  ctx.drawImage(cv,1,1,190,190,0,0,n,n)
+  ctx.drawImage(cv,0,0,192,185,0,0,n,n*185/192)
  })
 }
 export function instructorHair(){
@@ -109,7 +151,11 @@ export function instructorHair(){
 }
 export function hairMap(spec){
  if(!angles.naturalWidth||spec.id>=6&&!profiles.naturalWidth)return
- return albedo(spec,true).strand
+ const map=albedo(spec,true)
+ return map.weft||map.strand
+}
+export function headReady(p){
+ return p.citizen?citizens.naturalWidth:angles.naturalWidth&&(!(p.look&1)||profiles.naturalWidth)
 }
 export function visage(m,r,p,low){
  const npc=typeof p.job==='number',job=npc?p.job:slot[p.job]
@@ -118,12 +164,19 @@ export function visage(m,r,p,low){
   const [front,back,locks]=skull(spec.id,low,spec.face),pivot=cervical(r)
   const phase=(r.clock/60+job*.38)%4.37
   const rear=albedo(spec,true)
+  const pose=npc?null:intent(r,p,spec.id,low)
+  if(pose)pivot.jaw=pose.jaw
   m.surface(back,rear,pivot,0)
   m.surface(locks,rear,pivot,0)
   const skin=albedo(spec)
-  if(npc)adorn(m,r,p,pivot,rear,low)
+  if(!npc){
+   coiffure(m,r,pivot,spec,skin,rear,low)
+   pivot.look=pose.look
+   m.surface(front,act(skin,spec.id,pose),pivot,0)
+   return true
+  }
+  adorn(m,r,p,pivot,rear,low)
   pivot.jaw=p.feeling?.jaw||0
-  if(!low&&!npc)pivot.look=attend(r,p)
   const blink=phase<.152?Math.sin(phase*Math.PI/.152)**2:0
   const face=p.feeling||(!low&&blink>.02?{blink}:null)
   m.surface(front,face?perform(skin,spec.id,null,face,r.clock):skin,pivot,face?0:blink)

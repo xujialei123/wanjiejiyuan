@@ -1,3 +1,5 @@
+import {beaconBurst} from './animation/beacon.js'
+import {positionImpact} from './animation/impact.js'
 import {awakening,guardAura,parryFx,artImpact} from './animation/apotheosis.js'
 import {hostile,wake} from './animation/burst.js'
 import {arts} from './animation/familiars.js'
@@ -24,6 +26,14 @@ export function events(list,id){
   }
   if(e.type==='awaken'&&!mine)continue
   // Coalesce stacked hits on pulled enemies without dropping impact sparks.
+  if(e.type==='破韧'){
+   const last=effects.findLast(q=>q.type==='破韧'&&q.born===now&&Math.abs(q.x-e.x)<258&&Math.abs(q.z-e.z)<131)
+   if(last){
+    last.count=(last.count||1)+1
+    last.x+=(e.x-last.x)/last.count;last.z+=(e.z-last.z)/last.count
+    continue
+   }
+  }
   const stacked=effects.findLast(q=>q.born===now&&q.type===e.type&&q.by===e.by&&Math.abs(q.x-e.x)<80&&Math.abs(q.z-e.z)<78)
   if(stacked&&impact&&mine){
    stacked.value+=e.value;stacked.count=(stacked.count||1)+1
@@ -90,7 +100,7 @@ function backlight(c,p,low){
  c.restore()
 }
 // Draw world illumination before enemy telegraphs so red attack lanes stay visible.
-export function setupFx(c,players,p,camera,low){
+export function setupFx(c,players,p,camera,low,time=performance.now()){
  const a=p.cast
  if(a?.ultimate){
   c.save();c.globalAlpha=clamp(a.t/9)*clamp((skills[a.id].end-a.t)/15)
@@ -102,6 +112,31 @@ export function setupFx(c,players,p,camera,low){
   c.save();c.globalAlpha=.35;backlight(c,q,true);c.restore()
  }
  backlight(c,p,low)
+ // Wide luminous strokes frame the silhouettes. Weapon glints, contact
+ // flecks, parries and numbers stay in front and are never replayed.
+ let heavy=0
+ for(const e of effects){
+  const s=skills[e.type]
+  if(!s||!e.mine&&heavy>=5||e.x<camera-550||e.x>camera+1830)continue
+  const u=max(0,time-e.born)/duration(e,s)
+  if(u>=1)continue
+  const cheap=low||!e.mine||heavy>5
+  c.save();c.translate(e.x,480+e.z-e.h-73)
+  c.globalAlpha=clamp((1-u)*1.75)*(e.mine?.94:.37)
+  if(e.zone!=null&&e.az)c.rotate(Math.atan2(e.az*e.face,e.ax*e.face))
+  if(e.zone!=null&&!cheap&&u<.68){
+   const key=school(e.type,e.value,e.route),reach=min(s.reach,365)
+   for(const side of [-1,1])cut(c,e.face*reach*(.32+.51*u),side*(10+31*u),reach*(.43-u*.43),side*.16,key,.72*(1-u))
+  }
+  skill(c,e,u,cheap);heavy++
+  c.restore()
+ }
+}
+function duration(e,s){
+ const k=e.type
+ if(s?.ultimate)return e.value===s.frames.length-1?503:226
+ if(s)return k==='dance'?169:['slash','spark','nova','stab','reprisal'].includes(k)?222:420
+ return k==='ore'?1540:k==='loot'?2380:k==='link'?185:e.impact?535:680
 }
 // The last sword stroke splits the sky along a single vanishing line.
 function skybreak(c,x,u,low){
@@ -171,36 +206,64 @@ function skill(c,e,u,low){
   const side=k==='rise'||k==='slash'&&e.combo===1||i%2===1
   const tilt=k==='rise'?-1.03:(side?-.49:.45)*(1.28-.62*arc)
   const reach=s.reach*(.66+.39*arc)
-  crescent(c,34,-8,reach,56+arc*48,tilt,key,side)
+  crescent(c,43+arc*15,-11,reach*.92,46+arc*43,tilt,key,side)
   if(k!=='slash')cut(c,reach*.56,-7,reach*.79,tilt,key,.75*(1-u))
-  if(!low&&(k==='dance'||k==='eclipse'||k==='nova')){
+  if(!low&&(k==='dance'&&i===s.frames.length-1||k==='eclipse'||k==='nova')){
    c.globalAlpha*=.67
    crescent(c,43,-5,reach*.78,33+37*arc,-tilt,k==='eclipse'?'gold':key,!side)
   }
  }
 }
-function number(c,e,t){
+// A fast spray travels away from the point of contact. Precomputed
+// orientation from the hit event keeps its direction through a reversal.
+function impactSparks(c,e,key,t,size){
+ const [,mid,hot]=palette[key],u=clamp(1.21*t)
+ c.save();c.scale(e.dir,1)
+ c.globalAlpha*=1-u*u
+ for(let i=0;i<8;i++){
+  const speed=(124+52*sin(i*3.47+e.n))*size
+  const h=.78*sin(i*4.21+e.n*.13)-.19
+  const step=speed*u*(1.72-.86*u)
+  const dx=cos(h)*step,dy=sin(h)*step+52*u*u
+  const tail=(1-u)*(6+(i%3)*12)
+  c.fillStyle=i%3===0?mid:hot
+  c.beginPath();c.moveTo(dx,dy-1.33);c.lineTo(dx+6,dy)
+  c.lineTo(dx-tail*cos(h),dy-tail*(sin(h)+.49*u))
+  c.closePath();c.fill()
+ }
+ c.restore()
+}
+const placed=[]
+function number(c,e,t,player,field){
  const big=e.power>1,damage=e.type==='hurt',fire=e.type==='融爆'
- const dir=e.n%2?1:-1
- c.translate(dir*(31+46*t)+(e.n%3)*16,-26-98*t-(e.n%3)*13+37*t*t)
+ const [x,y]=positionImpact(e,t,player,placed,field)
+ c.translate(x,y)
  c.transform(1,0,-.17,1,0,0)
- const pop=1+sin(clamp(t*5)*PI)*.37
+ const pop=1+sin(clamp(t*5)*PI)*.241
  c.scale(pop,pop)
  c.font='900 '+(big?37:26)+'px Georgia';c.textAlign='center'
  c.lineWidth=5;c.strokeStyle='#120e2b';c.lineJoin='round'
+ c.textBaseline='middle'
  const label=String(e.value)
  c.strokeText(label,0,0)
  c.fillStyle=damage?'#ff8b79':fire?'#ffa261':big?'#ffe386':'#ffffff'
  c.fillText(label,0,0)
- if(fire||e.count)text(c,fire?'融 爆':e.count+' 体',0,-35,15,'#ffe8ba')
+ if(fire||e.count){
+  const note=fire?'融 爆':e.count+' 体'
+  c.lineWidth=3;c.font='bold 15px "Microsoft YaHei"'
+  c.strokeText(note,0,-31)
+  text(c,note,0,-31,15,'#ffe8ba')
+ }
 }
-export function paintFx(c,time,low,camera){
+export function paintFx(c,time,low,camera,player,field){
  let active=0,heavy=0
+ placed.length=0
  for(const e of effects){
   const age=max(0,time-e.born),k=e.type,s=skills[k]
-  const life=k==='ore'?1540:k==='loot'?2380:k==='link'?185:s?s.ultimate?(e.value===s.frames.length-1?503:241):['slash','dance','spark','nova','stab','reprisal'].includes(k)?242:450:e.impact?535:680
+  const life=duration(e,s)
   if(age>=life)continue
   effects[active++]=e
+  if(s)continue
   if(k!=='lava'&&(e.x<camera-550||e.x>camera+1830))continue
   const u=age/life,cheap=low||!e.mine||heavy>5
   c.save();c.translate(e.x,480+e.z-e.h-73)
@@ -216,6 +279,8 @@ export function paintFx(c,time,low,camera){
    text(c,materials[e.index][0]+' ×'+e.n,0,-36,19,col)
   }else if(k==='loot'){
    treasure(c,e,u,cheap,camera)
+  }else if(k==='beacon'){
+   beaconBurst(c,e,u,low)
   }else if(k==='rupture'){
    c.translate(0,73);c.fillStyle=e.color;c.strokeStyle='#fff7d9'
    for(let j=0;j<7;j++){
@@ -227,37 +292,26 @@ export function paintFx(c,time,low,camera){
    for(let j=0;j<12;j++)cut(c,j*117,-24,119*(1-u),1.46,'fire',1.8*(1-u))
   }else if(k==='link'){
    const dx=e.tx-e.x,dy=e.ty-e.z+e.h
-   cut(c,dx/2,dy/2+17,Math.hypot(dx,dy)*.56,Math.atan2(dy,dx),e.kind==='trap'?'blood':'jade',.65*(1-u))
+   cut(c,dx/2,dy/2+17,Math.hypot(dx,dy)*.56,Math.atan2(dy,dx),e.kind==='return'?'gold':e.kind==='trap'?'blood':'jade',.65*(1-u))
   }else if(k==='echo')cut(c,0,0,112,-.5,'blade',1-u)
   else if(k==='aid'){
    glow(c,0,0,56,95,'jade',.5)
    text(c,(e.shield?'护盾 +':'+')+e.value,0,-108-84*u,23,'#88ffc0')
-  }else if(s){
-   if(e.mine||heavy<5){
-    c.globalAlpha*=e.mine?1:.44
-    if(e.zone!=null&&e.az){
-     c.rotate(Math.atan2(e.az*e.face,e.ax*e.face))
-    }
-    if(e.zone!=null&&!cheap&&u<.68){
-     const key=school(k,e.value,e.route),reach=Math.min(s.reach,365)
-     for(const side of [-1,1])cut(c,e.face*reach*(.32+.51*u),side*(10+31*u),reach*(.43-u*.43),side*.16,key,.72*(1-u))
-    }
-    skill(c,e,u,cheap);heavy++
-   }
   }else if(e.impact||k==='death'){
    const v=clamp(age/(e.power===3?410:287))
    if(v<1&&(e.mine||heavy<4)){
     const key=k==='hurt'?'fire':e.element||'gold'
-    const size=.59+.28*e.power
+    const size=.54+.267*e.power
     c.save();c.globalAlpha*=e.mine?1:.56
     if(v<.67&&!e.fin){
      star(c,0,0,66*size*(1-v*1.45),key,e.n*.21)
-     if(!cheap)cut(c,0,0,102*size*(1-v),e.n*1.7,key,.5)
+     if(!cheap)cut(c,0,0,88*size*(1-v),e.n*1.7,key,.49)
     }
-    shards(c,v,key,e.n,cheap?6:15,size)
+    shards(c,v,key,e.n,cheap?5:11,size*.82)
+    if(e.mine&&e.dir&&v<.83&&!cheap)impactSparks(c,e,key,v,size)
     c.restore();heavy++
    }
-   if(e.mine&&e.value)number(c,e,u)
+   if(e.mine&&e.value)number(c,e,u,player,field)
   }else if(k==='背袭'||k==='返星'){
    if(e.mine)text(c,k==='背袭'?'背袭  ×1.4':'返星  +'+e.value,0,-103-51*u,22,k==='背袭'?'#ffadc8':'#bdeaff')
   }else if(k==='盾反'||k==='守势'){
@@ -277,7 +331,16 @@ export function paintFx(c,time,low,camera){
   }else if(k==='perfect'){
    seal(c,0,0,126,'blade',u*2)
    text(c,'极限闪避',0,-121-48*u,24,'#a8fcff')
-  }else if(k!=='破韧'||u<.52)text(c,k,0,-143-74*u,21,'#ffe086')
+  }else if(k==='破韧'){
+   if(u<.52){
+    const [x,y]=positionImpact(e,u,player,placed,field)
+    c.textBaseline='middle'
+    const label=e.count?k+' ×'+e.count:k
+    c.font='bold 21px "Microsoft YaHei"';c.lineWidth=4;c.lineJoin='round';c.strokeStyle='#322035'
+    c.textAlign='center';c.strokeText(label,x,y)
+    text(c,label,x,y,21,'#ffe086')
+   }
+  }else text(c,k,0,-143-74*u,21,'#ffe086')
   c.restore()
  }
  effects.length=active

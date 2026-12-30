@@ -3,7 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 base=/opt/epoch-rpg
 conf=/etc/epoch-rpg
-name=alpha0130-$(date -u +%Y%m%d%H%M%S)
+version=0.14.0
+name=alpha${version//./}-$(date -u +%Y%m%d%H%M%S)
+test ! -e "$base/releases/$name"
 test -s server.cjs
 test -s client/main.js
 test -s client/media/observatory.webp
@@ -11,7 +13,7 @@ test -s client/media/profiles.webp
 test -s client/ui/roster.css
 test -s client/ui/post.css
 test -s client/ui/sets.css
-for mat in atelier heraldry citizens stations raiment accents; do test -s "client/media/$mat.webp"; done
+for mat in atelier heraldry citizens stations raiment accents brocade inlay locks hunters pelts aether spirits; do test -s "client/media/$mat.webp"; done
 for chapter in {0..15}; do
   test -s "client/media/post$chapter.mp3"
   test -s "client/media/reply$chapter.mp3"
@@ -38,15 +40,16 @@ switch_to(){
  ln -s "$1" "$base/next-$name"
  mv -Tf "$base/next-$name" "$base/current"
 }
-switch_to "$base/releases/$name"
 systemctl daemon-reload
 systemctl enable epoch-rpg.service
-systemctl restart epoch-rpg.service
+switch_to "$base/releases/$name"
 ready=no
-for i in {1..15}; do
- if curl -sf http://127.0.0.1:18627/health | grep -Fxq wanjie-0.13.0; then ready=yes;break;fi
- sleep 0.4
-done
+if systemctl restart epoch-rpg.service; then
+ for i in {1..15}; do
+  if curl -sf --max-time 2 http://127.0.0.1:18627/health | grep -Fxq "wanjie-$version"; then ready=yes;break;fi
+  sleep 0.4
+ done
+fi
 if [ "$ready" != yes ]; then
  if [ -n "$old" ]; then switch_to "$old";systemctl restart epoch-rpg;fi
  exit 2

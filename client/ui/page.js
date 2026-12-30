@@ -1,3 +1,4 @@
+import {resultNote} from './beacons.js'
 import {destination} from '/config/unlocks.js'
 import {emblem} from '../animation/treasure.js'
 import {materials} from '/config/armory.js'
@@ -15,7 +16,7 @@ export function scene(id,html=''){
 function item(gear){return gear.name+'　攻击 +'+gear.atk+'%　生命 +'+gear.life}
 export function lobby(state,id){
  const {stage,players,host,code}=state,me=players.find(p=>p.id===id)
- const title=state.map===9&&stage!=='lobby'?'守住 '+state.game.wave+' 波':{lobby:'远征小队',won:'试炼通关',lost:'挑战失败'}[stage]
+ const title=state.reprise?(stage==='won'?'灯塔点亮':'回响中断'):state.map===9&&stage!=='lobby'?'守住 '+state.game.wave+' 波':{lobby:'远征小队',won:'试炼通关',lost:'挑战失败'}[stage]
  let rows=players.map((p,i)=>'<button class="entry" id="report'+i+'" title="查看战斗统计" aria-label="查看'+p.name+'的战斗统计"><b>'+(p.id===host?'♛':'✦')+' '+p.name+(p.id===id?' · 我':'')+'</b><small>'+(routes[p.route]?.name||jobs[p.job].name)+
  (stage==='lobby'?'':'　伤害 '+p.damage)+'</small><span>'+(!p.online?'离线':p.id===host?'队长':p.ready?'已就绪':'整备中')+'</span></button>').join('')
  rows+='<div class="empty">＋　等待探索者加入</div>'.repeat(4-players.length)
@@ -28,7 +29,7 @@ export function lobby(state,id){
  const info=stage==='lobby'?'<small>房间号</small><div class="number">'+code+'</div><h3>星门试炼</h3><p>击退边境守军，打破折光的护甲。</p><small>可独自出战，或邀请最多三位同伴从同一主机地址加入。</small>':
  '<small>'+(result?.unlocked?'✦ 已解锁　'+destination(result.unlocked):'试炼用时　'+(state.game.tick/60).toFixed(1)+' 秒')+'</small><h3>'+(stage==='lost'?state.map===9?'无尽试炼结束':'未完成挑战':me.reward?'获得界器':'试炼完成')+'</h3>'+
  (me.reward?'<p>'+item(me.reward)+'</p>'+button('equip','穿戴首领奖励'):'<p>'+(stage==='lost'?'离开红色预警区，或在命中前跳起、闪避。':'再次挑战可获得新的界器。')+'</p>')+
- '<small>'+(state.exam?(stage==='won'?'转职成功，找星港的朔白领取首次通关专武。':'请先完成指定动作，再击败守关人。'):!journal?.routes.length&&me.cleared?'已获得转职试炼资格，回星港找朔白。':'掉落已入包，回城可交付任务。')+'</small>'
+ '<small>'+(state.reprise?resultNote(state,loot):result?.unlocked===8?'二周目已开放，回星港的星门入口选择归星回响。':state.exam?(stage==='won'?'转职成功，找星港的朔白领取首次通关专武。':'请先完成指定动作，再击败守关人。'):!journal?.routes.length&&me.cleared?'已获得转职试炼资格，回星港找朔白。':'掉落已入包，回城可交付任务。')+'</small>'
  scene(stage,'<div class="view">'+label('Starfall　/　'+players.length+' of 4')+'<h2>'+title+'</h2><div class="party">'+rows+'</div><p class="gear">当前界器　'+(me.gear?item(me.gear):'未装备')+'</p>'+spoils+'<div class="side">'+info+choices+'</div></div><div class="actions">'+button('leave','退出房间')+button('gearBag','角色 · 包裹')+(id===host?button('town','返回城镇'):'')+
- (id===host?button('start',stage==='lobby'?'开始试炼':'再次出战','primary'):button('ready',me.ready?'取消准备':'准备就绪','primary'))+'</div>')
+ (id===host?button('start',stage==='lobby'?'开始试炼':state.reprise?'再战回响':'再次出战','primary'):button('ready',me.ready?'取消准备':'准备就绪','primary'))+'</div>')
 }

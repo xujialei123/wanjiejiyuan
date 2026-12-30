@@ -78,7 +78,7 @@ export function arrange(tags,blocked,left,right,ceiling){
   const top=y-tag.above
   let k=blocked.length
   while(k>0&&blocked[k-1].top<top)k--
-  blocked.splice(k,0,{left:x-half-2,right:x+half+2,top,bottom:y+tag.below})
+  blocked.splice(k,0,{left:x-half-2,right:x+half+2,top,bottom:y+tag.below,warning:!!tag.spell})
  }
  return tags
 }

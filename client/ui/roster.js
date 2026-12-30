@@ -1,5 +1,6 @@
 import {jobs,routes,skills,branches} from '/config/game.js'
 import {order,choices,design,pack,swatches,maxRoles,nickname} from '/config/identity.js'
+import {echoNumber} from '/config/reprise.js'
 import {destination} from '/config/unlocks.js'
 import {preview,wardrobe} from '../animation/actors.js'
 import {frameSize} from '../animation/framing.js'
@@ -46,7 +47,7 @@ function studio(hero,editing){
   '<span class="medal">'+badge+'</span><span><b>'+jobs[k].name+'</b><small>'+jobs[k].style+'</small></span></button>').join('')
  return (editing?'':'<div class="tailorTabs">'+btn('pickJobs','职业')+btn('pickLook','外观')+btn('pickRoutes','转职')+'</div>')+
   '<div class="tailorGrid">'+(editing?'':'<div class="chooseJobs"><div class="jobCards">'+picks+'</div><div class="disciplines"></div></div><div class="pathPreview" hidden></div>')+
-  '<div class="palette" aria-label="自定义外观"><div class="lensBar"><span>拖动人物可旋转</span><button id="closer" aria-pressed="false">近看面容</button></div>'+options(hero)+'</div></div>'+
+  '<div class="palette" aria-label="自定义外观"><div class="lensBar"><button id="headOn" aria-label="对照角色头像，转回正面"><canvas width="128" height="128" aria-hidden="true"></canvas>转回正面</button><span>拖动旋转</span><button id="closer" aria-pressed="false">近看面容</button></div>'+options(hero)+'</div></div>'+
   '<div class="nameBox"><label for="name">角色名</label><input id="name" maxlength="20" autocomplete="off" spellcheck="false" placeholder="1 至 10 个字，可留空">'+
   (editing&&legacyName(hero)?'<button id="useOldName">沿用本机旧名</button>':'')+
   '<small id="nameHint"></small></div>'
@@ -141,6 +142,7 @@ export function characterMenu({scene,launch,notify}){
    }
    const palette=$('.palette')
    palette.hidden=!tuning
+   if(tuning)paintFace($('#headOn canvas'),hero)
    const spec=design(hero.job,hero.look)
    for(const b of palette.querySelectorAll('[data-opt]'))b.setAttribute('aria-pressed',Number(b.dataset.val)===spec[b.dataset.opt])
    const input=$('#name')
@@ -149,7 +151,7 @@ export function characterMenu({scene,launch,notify}){
    hint()
   }
   const saved=list&&chosenHero()
-  $('.castIdentity').innerHTML=route?'<strong>'+routes[route].name+'</strong><span>'+job.name+' · 转职预览</span>':saved?'<strong>'+localTitle(hero)+'</strong><span>'+title(hero)+(hero.power?'<em>战力 '+hero.power+'</em>':'')+'</span><small>'+destination(hero.progress)+'</small>':
+  $('.castIdentity').innerHTML=route?'<strong>'+routes[route].name+'</strong><span>'+job.name+' · 转职预览</span>':saved?'<strong>'+localTitle(hero)+'</strong><span>'+title(hero)+(hero.power?'<em>战力 '+hero.power+'</em>':'')+'</span><small>'+(hero.progress===8?'归星回响　'+echoNumber(hero)+' / 8':destination(hero.progress))+'</small>':
    '<strong>'+title(hero)+'</strong><span>'+job.style+'</span>'
  }
  function hint(){
@@ -236,6 +238,7 @@ export function characterMenu({scene,launch,notify}){
   else if(id==='back'){silence();render('list')}
   else if(id==='join'||id==='cancelJoin'){joining=id==='join';actions();if(joining)$('#code').focus()}
   else if(id==='titleVoice'||id==='jobVoice')say(b.dataset.voice,true)
+  else if(id==='headOn')mannequin.focus(true,true)
   else if(id==='closer')mannequin.focus(b.getAttribute('aria-pressed')!=='true')
   else if(id==='pickLook'||id==='pickJobs'||id==='pickRoutes'){
    mannequin.focus(false)

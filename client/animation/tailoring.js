@@ -83,13 +83,17 @@ export function mantle(m,r,p,theme,spec,pelvis,low){
   const curve=sin(u*PI*.52)
   const root=min(1,u*2.1)
   const spine=nx*(1-root)+x*root
-  const shift=9+curve*(theme===4?29:22)+slack*4+length*airflow*u*.73+u*drag*.92
+  const wave=sin(T*3.8-7.4*u+theme*.29),beat=sin(4*PI*r.phase-u*6.9)
+  const feather=(.4+.6*u)*wind*(3.42*wave+1.21*beat)
+  const shift=9+curve*(theme===4?29:22)+slack*4+length*airflow*u*.741+u*drag*.92+u*feather
   for(let j=0;j<=M;j++){
    const v=j/M,k=v*2-1,skew=(theme===4?sin(v*PI*2)*8:0)
-   const ripple=cos(v*PI*5.7+u+breeze*.39)*(.75+2.38*curve)
+   const ripple=cos(v*PI*5.7+u+breeze*.39+wind*wave*.27)*(.75+2.38*curve+wind*1.2*u)
    const X=spine-shift+abs(k)**2*7+ripple+f*5.3*sin(T+k-u*4)
-   const Y=ny+7+u*length*(1-airflow*.35*u)+f*(breeze*5-abs(k)**2*10+skew+(r.toss||0)*.52+.42*ripple)
-   const Z=k*(13+curve*(width-13))+f*(sway*49+5.25*breeze+2.1*sin(T*1.75+k))
+   // Convected waves lag toward the long, asymmetric free hem.
+   const fly=u*wind*(5.9*slack+4.81*sin(T*3.7-7.1*u+1.6*k)+2.31*beat)+1.46*feather*u
+   const Y=ny+7+u*length*(1-airflow*.451*u)+f*(breeze*5-abs(k)**2*10+skew+(r.toss||0)*.46+.57*ripple)+fly
+   const Z=k*(13+curve*(width-13))+f*(sway*49+5.25*breeze+2.1*sin(T*1.75+k)+wind*4.39*sin(T*2.6-8.1*u+k))
    line.push([X,Y,Z,v,u])
    if(!low){
     if(j===0)left.push([X,Y,Z,.57])

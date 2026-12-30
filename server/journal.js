@@ -1,3 +1,4 @@
+import {echoes,echoNumber} from '../config/reprise.js'
 import {branches,routes} from '../config/game.js'
 import {chapters} from '../config/voyage.js'
 import {quests,relics,trial} from '../config/realms.js'
@@ -17,6 +18,24 @@ export function migrate(b,p){
   j.progress=j.best>0?trial:n
  }
  return j
+}
+// Only a resolved, numbered dungeon can light a beacon. Faster times
+// and repeat rewards never advance past a missing first clear.
+export function completeEcho(b,game){
+ const j=b.journal,level=echoNumber(j),map=game.map
+ if(!game.reprise||game.result!=='won'||j.progress!==trial||!Number.isInteger(map)||map<0||map>level||map>=trial)return level
+ const first=map===level
+ if(first)j.echoes=level+1
+ const logs=j.beacons??={}
+ const record=logs[map]??={visits:0}
+ const mode=game.crew>1?'team':'solo'
+ const improved=!record[mode]||record[mode]>game.tick
+ if(improved)record[mode]=game.tick
+ record.visits++
+ const bonus=echoes[map].bonus
+ b.dust+=bonus;b.last.dust+=bonus
+ b.last.reprise={first,bonus,improved,mode,best:record[mode]}
+ return j.echoes
 }
 export function quest(b,id,op){
  const j=b.journal,q=quests[id]

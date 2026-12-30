@@ -1,6 +1,7 @@
 // A single offscreen WebGL 2 context follows the local hero from the
 // roster and fitting room through town and into battle. It uses the same
 // triangles, UVs and vertex light as the CPU path, without pixel readback.
+import {wardrobeBank} from './bank.js'
 const vertex=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -13,7 +14,12 @@ flat out vec4 ink;
 void main(){
  vec2 uv=(position.xy-region.xy+0.5)/region.zw;
  gl_Position=vec4(uv.x*2.-1.,1.-uv.y*2.,-position.z/384.,1.);
- uvLight=material.xyz;layer=int(material.w);ink=color;
+ int tile=int(material.w);
+ uvLight=material.xyz;layer=tile;ink=color;
+ if(tile>=0){
+  uvLight.xy+=vec2(float(tile & 1)*96.,float(tile & 2)*48.);
+  layer=tile >> 2;
+ }
 }`
 const fragment=`#version 300 es
 precision highp float;
@@ -27,8 +33,9 @@ out vec4 result;
 void main(){
  gl_FragDepth=gl_FragCoord.z;
  if(layer>=0){
-  vec3 cloth=texture(bank,vec3((uvLight.xy+.5)/192.,float(layer))).rgb;
-  result=vec4(cloth*uvLight.z+vec3(0.,0.,.01176),ink.a);
+  vec4 cloth=texture(bank,vec3((uvLight.xy+.5)/192.,float(layer)));
+  if(ink.a<.994&&cloth.a<.49)discard;
+  result=vec4(cloth.rgb*uvLight.z+vec3(0.,0.,.01176),ink.a<.994?1.:ink.a);
  }else if(layer==-1){
   result=ink;
  }else{
@@ -68,8 +75,14 @@ void main(){
  vec4 coat=texelFetch(base,p,0);
  float east=height(p+x),south=height(p-y);
  if(coat.a<.5){
-  if(min(min(east,south),min(height(p-x),height(p+y)))<.999){
-   result=vec4(.144,.070,.15,.94);
+  float west=height(p-x),north=height(p+y);
+  if(min(min(east,south),min(west,north))<.999){
+   float alpha=.94;
+   if(reach>=4){
+    float taps=dot(step(vec4(east,south,west,north),vec4(.999)),vec4(1.));
+    alpha=min(.94,.39+.21*taps);
+   }
+   result=vec4(.144,.070,.15,alpha);
   }else result=vec4(0.);
   return;
  }
@@ -86,7 +99,17 @@ void main(){
  float sun=clamp((a-1.7)*.149,0.,1.)+clamp((top-2.5)*.064,0.,.42);
  float sky=clamp((b-2.1)*.142,0.,1.);
  c*=1.-clamp((-min(min(a,b),top)-1.4)*.034,0.,.15);
- c+= (vec3(1.0157,.9725,1.008)-c)*(sun*vec3(.287,.208,.143)+sky*vec3(.093,.187,.341));
+ vec3 sunlight=vec3(.287,.208,.143);
+ if(reach>=4){
+  // Carry the local hue into thin violet and silver strands.
+  sunlight=mix(sunlight,vec3(.176,.138,.224),smoothstep(.027,.123,c.b-c.g));
+  // Ease selected internal depth steps without blurring facial detail.
+  if(coat.a>=.998){
+   if(east<.999&&abs(east-z)>.009)c=mix(c,texelFetch(base,min(p+x,last),0).rgb,.14);
+   if(south<.999&&abs(south-z)>.009)c=mix(c,texelFetch(base,max(p-y,ivec2(0)),0).rgb,.14);
+  }
+ }
+ c+= (vec3(1.0157,.9725,1.008)-c)*(sun*sunlight+sky*vec3(.093,.187,.341));
  result=vec4(c,1.);
 }`
 const extent=1024,capacity=48
@@ -166,25 +189,30 @@ function createStudio(canvas){
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,12)
  gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,32,28)
  if(gl.getError()!==gl.NO_ERROR)throw Error('Studio allocation failed')
- const maps=Array(capacity).fill(null),age=new Float64Array(capacity)
- let frame=0,current=-1,previous=null,cursor=0,glow=.5,wave=0,X,Y,Z,U,V,I
+ const bank=wardrobeBank(capacity)
+ let current=-1,previous=null,cursor=0,glow=.5,wave=0,X,Y,Z,U,V,I
  function material(map){
   if(previous===map)return current
   previous=map
-  current=maps.indexOf(map)
-  if(current<0){
-   if(map.n>192)throw Error('Studio texture too large')
-   current=0
-   for(let i=1;i<capacity;i++)if(age[i]<age[current])current=i
-   if(age[current]===frame)throw Error('Too many studio textures')
-   maps[current]=map
-   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,current,map.n,map.n,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(map.texels.buffer))
+  const entry=bank.use(map)
+  current=entry.slot
+  if(entry.stamp===-1){
+   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,entry.x,entry.y,entry.layer,map.n,map.n,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(map.texels.buffer))
+   entry.stamp=map.version||0
+  }else if(map.version&&map.version!==entry.stamp){
+   // A moving eye or lip dirties only this part of its portrait.
+   const [x,y,r,b]=map.window
+   gl.pixelStorei(gl.UNPACK_ROW_LENGTH,map.n)
+   try{
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,entry.x+x,entry.y+y,entry.layer,r-x,b-y,1,gl.RGBA,gl.UNSIGNED_BYTE,
+     new Uint8Array(map.texels.buffer,(y*map.n+x)*4))
+    entry.stamp=map.version
+   }finally{gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0)}
   }
-  age[current]=frame
   return current
  }
  function begin(x,y,z,u,v,light){
-  frame++
+  bank.begin()
   cursor=0;previous=null;current=-1
   X=x;Y=y;Z=z;U=u;V=v;I=light
  }
@@ -196,7 +224,7 @@ function createStudio(canvas){
  }
  function tri(i,j,k,map,color,shade,smooth){
   const l=map?material(map):-1
-  if(map)color=map.features?0xfeffffff:0xffffffff
+  if(map)color=map.features?0xfeffffff:map.fringe?0xfdffffff:0xffffffff
   put(i,l,smooth?I[i]:shade,color)
   put(j,l,smooth?I[j]:shade,color)
   put(k,l,smooth?I[k]:shade,color)

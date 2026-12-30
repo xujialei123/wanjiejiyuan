@@ -1,3 +1,4 @@
+import {spirit,eclipse,wings,engine} from './aether.js'
 import {clamp,glow,palette,star,seal,crescent,cut,shards} from './astral.js'
 const {cos,sin,PI,min,max}=Math,tau=2*PI
 const ward=new Path2D('M0 -88 Q24 -62 71 -55 L63 2 Q51 62 0 90 Q-51 62 -63 2 L-71 -55 Q-24 -62 0 -88Z')
@@ -23,10 +24,11 @@ function orbit(c,x,y,width,height,angle,key,alpha=1){
  c.strokeStyle=palette[key][2];c.lineWidth=1.45;c.stroke();c.restore()
 }
 function shield(c,x,y,r,key,t){
- jewel(c,ward,key,x,y,r)
+ const metal=spirit(c,7,x,y,197*r,0,.9)
+ if(!metal)jewel(c,ward,key,x,y,r)
  c.save();c.translate(x,y);c.scale(r,r)
- seal(c,0,-4,52,key,t)
- star(c,0,-3,58,key,0)
+ if(!metal)seal(c,0,-4,52,key,t)
+ star(c,0,-3,metal?32:58,key,t*.32)
  cut(c,0,0,71,PI/2,key,.72)
  c.restore()
 }
@@ -63,7 +65,7 @@ export function awakening(c,p,s,low){
  if(id==='heavy'){
   for(let i=-1;i<=1;i++){
    const h=i?1:1.75,X=x+i*136,Y=-269+Math.abs(i)*68+burst*218
-   jewel(c,blade,'gold',X,Y,h*q,PI-i*.23)
+   if(!spirit(c,3,X,Y-24,h*181*q,PI-i*.23,.94,1.28,.38))jewel(c,blade,'gold',X,Y,h*q,PI-i*.23)
    cut(c,X,Y+50,131*h,PI/2,'fire',.7)
    star(c,X,Y,35,'gold',t*.06)
   }
@@ -72,7 +74,8 @@ export function awakening(c,p,s,low){
   for(let i=0;i<n;i++){
    const a=t*.076+i*tau/n,R=(153+q*59)*(1-.8*burst)
    const X=x+R*cos(a),Y=y+R*.56*sin(a)
-   jewel(c,blade,i%2?'mage':'blade',X,Y,.61,a+1.57)
+   const turn=a+PI*(.55+.89*burst)
+   if(!spirit(c,i%2?4:3,X,Y,98+27*sin(a),turn,.95))jewel(c,blade,i%2?'mage':'blade',X,Y,.61,a+1.57)
    cut(c,X,Y,83,a+1.57,'blade',.58)
   }
   crescent(c,x,y,179,93,t*.093,key,false)
@@ -81,33 +84,32 @@ export function awakening(c,p,s,low){
   for(const z of [-1,1]){
    const k=z<0?'ice':'fire',a=t*.104,X=x+z*cos(a)*142*(1-burst),Y=y+z*sin(a)*105*(1-burst)
    crescent(c,x,y,173,140,a+(z<0?PI:0),k,false)
-   glow(c,X,Y,92,92,k,.84);seal(c,X,Y,56,k,z*t*.08)
+   glow(c,X,Y,92,92,k,.84)
+   if(!spirit(c,z>0?1:0,X,Y,z>0?187:112,z*.084*t,.97))seal(c,X,Y,56,k,z*t*.08)
    star(c,X,Y,34+12*sin(t*.5),k,t*.076)
   }
  }else if(id==='orbit'||id==='nightblade'){
   const R=(id==='orbit'?92:72)*q*(1-burst*.67+w)
-  c.beginPath();c.arc(x,y,R,0,tau);c.fillStyle='#080720';c.fill()
-  orbit(c,x,y,R,R,0,key);orbit(c,x,y,R+6,R+6,0,'gold',.65)
+  eclipse(c,x,y,R,t,id==='nightblade',low,burst)
   if(id==='nightblade'){
    crescent(c,x,y,138,130,.4-t*.04,key,false)
    for(let i=0;i<n;i++)cut(c,x+sin(i*8)*149,y+cos(i*13)*84,165,(i%2?1:-1)*.84,key,.63)
-  }else for(let i=-1;i<=1;i++){
-   const a=i*.94+t*.015
-   orbit(c,x,y,R*2.35,R*.45,a,i?'mage':'gold')
-   const u=t*.1+i*3,U=R*2.35*cos(u),V=R*.45*sin(u)
-   star(c,x+U*cos(a)-V*sin(a),y+U*sin(a)+V*cos(a),19,'gold',t*.05)
   }
  }else if(id==='flock'){
   for(let i=0;i<n;i++){
    const a=t*.079+i*tau/n,X=x+193*cos(a)*(1-burst),Y=y+sin(a)*95
    for(const z of [-1,1]){
-    c.save();c.translate(X,Y);c.scale(z,.63+.35*sin(t*.41+i))
-    jewel(c,pinion,i%2?'jade':'gold',0,0,.57,.34);c.restore()
+    const beat=sin(t*.38+i),h=(77+19*beat)*(1+.17*sin(a))
+    c.save();c.translate(X,Y);c.scale(z,1)
+    if(!spirit(c,i%2?8:2,0,0,h,1.14+beat*.51,.94,1.1,.935))jewel(c,pinion,i%2?'jade':'gold',0,0,.57,.34)
+    else if(!low)spirit(c,8,0,0,h*.7,1.67+.43*beat,.88,1.18,.94)
+    c.restore()
    }
    star(c,X,Y,19,'jade',a)
   }
  }else if(id==='union'){
-  jewel(c,mask,key,x,y,1.54*q+.38*burst)
+  if(!spirit(c,6,x,y-7,267*q+61*burst,.03*sin(t*.24)))jewel(c,mask,key,x,y,1.54*q+.38*burst)
+  if(!low)for(const side of [-1,1])star(c,x+side*(32*q+6*burst),y+22,12+5*sin(t*.31),'gold',.15*t)
   for(const z of [-1,1]){
    cut(c,x+z*48,y-5,33,-z*.41,'gold',1.14)
    for(let i=0;i<3;i++)cut(c,x+z*(165+i*22)*(1-burst*.71),y+24,123,z*.99,key,.9)
@@ -115,21 +117,31 @@ export function awakening(c,p,s,low){
  }else if(id==='legion'){
   for(let i=0;i<(low?3:5);i++){
    const X=-85+i*94,Y=-249+sin(t*.19+i)*11-(i%2)*37,a=Math.atan2(-47-Y,x-X)
+   engine(c,X,Y,45,t+i*11,.9,low)
    jewel(c,barrel,i%2?'gold':'blade',X,Y,.72,a)
    const r=(t+4*i)%14/14
    if(q>.75)cut(c,(x+X)/2,(Y-47)/2,Math.hypot(X-x,Y+47)*.5,a,'gold',1.2*(1-r))
   }
  }else if(id==='cannon'){
   for(let i=0;i<4;i++){
-   const X=95+i*75+burst*i*23
-   seal(c,X,-97,75+i*22,key,-t*.095+i,.98)
-   orbit(c,X,-97,15+i*3,84+i*21,0,'gold')
+   const X=93+i*77+burst*i*25,r=(62+i*20)*(.52+.48*q)*(1+.05*sin(t*.27-i))
+   if(low&&i===1)continue
+   if(!engine(c,X,-97,r,t*(i%2?-1:1)+i*4,.26+.038*i,low)){
+    seal(c,X,-97,75+i*22,key,-t*.095+i,.98)
+    orbit(c,X,-97,15+i*3,84+i*21,0,'gold')
+   }
+  }
+  if(!low)for(let i=0;i<12;i++){
+   const u=(t*.053+i/12)%1
+   const z=sin(16*u+t*.21)
+   cut(c,83+u*290,-97+z*(16+59*u),15+u*24,.29*cos(16*u+t*.21),'ice',.36)
   }
   cut(c,x,-97,x,0,key,.64+burst*3)
  }else if(id==='trapper'){
   for(let i=0;i<n;i++){
-   const a=t*.026+i*tau/n,X=x+cos(a)*192,Y=y+sin(a)*121
-   jewel(c,blade,'mage',X,Y,.53,a-PI/2)
+   const a=t*.026+i*tau/n,d=(1-.75*burst)*(1+.09*sin(t*.21+i))
+   const X=x+cos(a)*192*d,Y=y+sin(a)*121*d
+   if(!spirit(c,4,X,Y,112*d+24,a-PI/2,.98))jewel(c,blade,'mage',X,Y,.53,a-PI/2)
    cut(c,X,Y,76,a,'blood',.41)
    cut(c,(x+X)/2,(y+Y)/2,Math.hypot(X-x,Y-y)/2,Math.atan2(Y-y,X-x),'mage',.42)
   }
@@ -139,10 +151,11 @@ export function awakening(c,p,s,low){
  }else if(id==='priest'){
   for(let i=-2;i<=2;i++){
    const X=x+i*66,Y=y+16*Math.abs(i)
-   jewel(c,arch,i%2?'jade':'gold',X,Y,1.72-.27*Math.abs(i))
+   c.save();c.globalAlpha*=.35
+   jewel(c,arch,i%2?'jade':'gold',X,Y,1.72-.27*Math.abs(i));c.restore()
    cut(c,X,Y,131*(q+burst*.51),PI/2,'gold',.75)
   }
-  for(const z of [-1,1]){
+  if(!wings(c,x,y,t,q,burst,w,low))for(const z of [-1,1]){
    c.save();c.translate(x,y);c.scale(z,1)
    for(let i=0;i<3;i++)jewel(c,pinion,'gold',0,i*17,1.65-i*.14,-.33+i*.26+.16*sin(.26*t))
    c.restore()

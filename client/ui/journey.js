@@ -1,5 +1,6 @@
 import {commission,deskUI,sideHome} from './dispatch.js'
 import {errands,stateOf} from '/config/errands.js'
+import {routeCard,gateCard,partyBeacon} from './beacons.js'
 import {converse,endConversation} from './conversation.js'
 import {say,voiceButton,silence} from '../audio/dialogue.js'
 import {playFilm} from './cinema.js'
@@ -63,7 +64,7 @@ function repaint(){
  const npc=tab==='npc',area=state.area,offset=pane.querySelector('section')?.scrollTop||0
  const story=['船坞的铜铃响了三次。一封从明天寄来的信，提醒你去暮风平原寻找坠毁的航船。','矿工最后的账本只写了一句话。所有蓝晶都在向东生长，指向一棵从未见过的巨树。','水面浮现一座倒悬的天文台。被封存的月亮在它的穹顶下，等待最后一名守钟人。','守钟人在最后一页留下四个字，星港未沉。你听见最初出海时的铜铃声。']
  const quest=current(j),v=j.voyage,limit=partyLimit(state)
- const guide=()=>'<div class="letter routeGuide"><b>'+(limit===8?'全境通关':'下一关　'+destination(limit))+'</b>　'+(limit===8?'在夜航堡找澜音开启无尽试炼':regionFor(limit)===area?btn('navigate','前往入口',true):host?btn('nextArea','前往'+towns[regionFor(limit)].name,true):'等待队长带队前往')+'</div>'
+ const guide=()=>limit===8?routeCard(state,j,host):'<div class="letter routeGuide"><b>'+('下一关　'+destination(limit))+'</b>　'+(regionFor(limit)===area?btn('navigate','前往入口',true):host?btn('nextArea','前往'+towns[regionFor(limit)].name,true):'等待队长带队前往')+'</div>'
  if(tab==='voyage'){
   title='失时航线　·　'+Math.min(4,v?.chapter||0)+' / 4'
   const target=quest&&(area!==v?.chapter?(v?.chapter||0)*2:v?.phase===2?quest.map:null)
@@ -93,14 +94,15 @@ function repaint(){
   const stage=stages[state.map],exam=state.exam
   title=stage.name
   const ready=state.players.filter(q=>q.online&&(q.id===state.host||q.ready)).length
-  html='<div class="gateView"><small>'+towns[area].region+'　/　副本入口</small><h3>'+stage.boss+'</h3><p>'+stage.tip+'</p>'+
+  const choice=state.map<8&&state.players.some(q=>q.progress>=8)
+  html=choice?gateCard(state,j,me,host):'<div class="gateView"><small>'+towns[area].region+'　/　副本入口</small><h3>'+stage.boss+'</h3><p>'+stage.tip+'</p>'+
    (exam?'<p>'+routes[exam].name+'　·　第一波内'+relics[exam][2]+'<br>试用技能　'+skills[routes[exam].skill].name+'　/　'+routes[exam].tip+'</p>':'')+
    '<p>'+(state.map===9?'无尽试炼 · 最高 '+j.best+' 波':exam?'两波挑战　·　首领必掉装备':'三个房间　·　留意上路的紫色封印')+'</p>'+
    (state.map>=2&&state.map<=7?'<small>专属掉落　'+heirlooms[me.job][0]+'·'+(state.map%2?'戒指':'项链')+'</small>':'')+
    '<p>就绪 '+ready+' / '+state.players.length+'　'+state.players.map(q=>q.name+(!q.online?' 离线':q.ready||q.id===state.host?' ✓':' …')).join('　')+'</p>'+
    (host?btn('start','进入副本',true):btn('ready',me.ready?'取消准备':'准备就绪',true))+'</div>'
   if(canRing(j,state.map))html+='<div class="letter">失时航线　·　第二间的下方，击响'+quest.prop+'两次并通关。</div>'
-  help=host?'队员就绪后可带领队伍进入':'等待队长带领队伍进入'
+  help=state.reprise?'金环合拢前迎向箭头格挡，可反射攻击':host?'队员就绪后可带领队伍进入':'等待队长带领队伍进入'
  }else if(tab==='areas'){
   title='界域航线　·　'+(state.players.length>1?'小队 ':'')+limit+' / 8'
   html=guide()+'<div class="islands">'+towns.map((t,i)=>{
@@ -109,7 +111,7 @@ function repaint(){
    const detail=why||t.gates.map(k=>(k<limit?'✓ ':k===limit?'◆ ':'锁 ')+stages[k].name).join('　')
    return '<button id="area'+i+'" '+(why?'class="sealed" ':'')+(host&&!why?'':'disabled')+' style="--hue:'+t.tint+';background-image:linear-gradient(90deg,#06162aec,#06162a51),url(client/media/'+['harbor','frontier','grove','rift'][i]+'.webp?v=040)"><small>'+t.region+'　·　'+label+'</small><strong>'+t.name+'</strong>'+detail+'</button>'
   }).join('')+'</div>'
-  help=state.players.length>1?'按队伍中进度最低的角色开放，由队长切换城镇':'◆ 当前挑战　　通关两座副本后开放下一座城镇'
+  help=limit===8?'✦ 亮起的入口可挑战回响　·　无尽试炼在夜航堡找澜音':state.players.length>1?'按队伍中进度最低的角色开放，由队长切换城镇':'◆ 当前挑战　　通关两座副本后开放下一座城镇'
  }else{
   title=npc?residents[n][0]+' · '+residents[n][1]:'探索手记　'+j.done.length+' / '+quests.length
   if(npc){
@@ -153,6 +155,19 @@ function repaint(){
   const voice=e.target.closest('[data-voice]')?.dataset.voice
   if(voice)return say(voice,true)
   const id=e.target.closest('button')?.id
+  if(id==='echoGate'||id==='ordinaryGate'){
+   if((id==='echoGate')!==!!state.reprise)send('reprise',{map:state.map,enabled:id==='echoGate',ticket:state.ticket})
+   return
+  }
+  if(id==='followEcho'&&host){
+   const k=partyBeacon(state)
+   if(k<8){
+    dismiss()
+    if(area===regionFor(k))document.getElementById('gate'+k).click()
+    else send('area',{area:regionFor(k)})
+   }
+   return
+  }
   if(id==='sideTab')return showJourney('side',sideHome(j,area))
   if(id==='mailTab')return showJourney('mail')
   const call=e.target.closest('[data-commission]')

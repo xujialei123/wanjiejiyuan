@@ -211,7 +211,7 @@ export function drawModel(ctx,r,p,low,direct=false){
   const device=studioDevice()
   if(device){
    try{
-    const result=drawRig(ctx,r,p,p.inTown&&!p.preview?false:low,direct,device)
+    const result=drawRig(ctx,r,p,p.inTown&&!p.preview&&!p.crowd?false:low,direct,device)
     p.renderer='webgl2'
     return result
    }catch{stopStudio()}
@@ -230,7 +230,7 @@ function drawRig(ctx,r,p,low,direct,device){
  const hem=r.sweep??r.flow
  const civilian=typeof job==='number',slim=spec?spec.body===1:chest<=13,clock=r.clock,T=clock*.06,flow=r.flow
  const [X,Y]=r.hip,[nx,ny]=r.neck,N=low?8:p.detail&&p.pocket?10:p.pocket&&!device&&p.rotating?11:p.preview?16:12
- m.begin(r.yaw,spec?.dye)
+ m.begin(r.yaw,spec?.dye,spec?r.flashLight:undefined)
  const pivot=cervical(r)
  const headPoint=(u,v)=>[pivot.x+u*cos(pivot.a)-v*sin(pivot.a),pivot.y+u*sin(pivot.a)+v*cos(pivot.a)]
  if(!p.detail)footwork(m,r,p,theme,spec,pelvis,slim,low,N)
@@ -301,7 +301,9 @@ function drawRig(ctx,r,p,low,direct,device){
   const L=(p.citizen?30:47)+i*14+(flow*.26+hem*.74)*46,tail=[]
   for(let k=0;k<=9;k++){
    const u=k/9
-   tail.push([nx-6-u*L,ny+2+u*(53-(flow+hem)*26)+u*9*sin(T*2.4-u*6+i)+r.drag*.67*u,i*10-8+(r.twist||0)*u*24,
+   const swell=sin(T*2.03-u*7.52+i*1.73),flutter=sin(T*3.57-u*9.26+i)
+   const step=sin(r.phase*4*PI-u*6+i)*flow
+   tail.push([nx-6-u*L+u*(3.13*swell+4*step),ny+2+u*(52-(flow+hem)*23)+u*(9.74*swell+flutter*2.9+4.1*step)+r.drag*.67*u,i*10-8+(r.twist||0)*u*24+u*(r.hairTurn||0)*1.4+swell*3.11*u,
     k===9?0:4.7-i+sin(u*3)*2,1.7,k===7?gold:accent])
   }
   cloth(tail,spec?style[0]:theme===0||theme===4?31:14,8,false,1.3,accent)
@@ -335,7 +337,15 @@ function drawRig(ctx,r,p,low,direct,device){
   // Cap, sleeve, forearm and glove share the same elbow centre. The rear
   // bracer follows the grip through depth, including two-handed wind-ups.
   const wool=spec?style[1]:theme===3?26:theme===4?30:theme===0?7:silk
-  cloth([upper(-.06,rad*.58),upper(.13,rad+1.52),upper(.39,rad+1.16),upper(.67,rad+.24),upper(.88,rad*.83),upper(1,rad*.8),lower(.14,rad*.96),lower(.32,rad+.25),lower(.68,4.52),lower(1,3.8)],wool,N,false,axis,coat)
+  const roll=Math.min(1,Math.max(0,1-Math.hypot(d[0]-root[0],d[1]-root[1])/57))
+  const sleeve=[upper(-.06,rad*.58),upper(.13,rad+1.52),upper(.39,rad+1.16),upper(.67,rad+.48)]
+  if(!low&&spec){
+   // The elbow crease compresses as the grip bends towards the shoulder.
+   const crease=.777+roll*.044
+   sleeve.push(upper(crease,rad*(1.05+.138*roll)),upper(crease+.059,rad*.96),upper(.923,rad*(1.04+.07*roll)))
+  }
+  sleeve.push(upper(1,rad*.893),lower(.14,rad*.984),lower(.32,rad+.31),lower(.68,4.52),lower(1,3.8))
+  cloth(sleeve,wool,N,false,axis,coat)
   const [u,v]=root,R=(rad+(light?1.18:knight?3.5:job==='tech'?2.65:1.55)+((p.signet&16)?.64:0))*(s<0&&job==='blade'?.86:1)
   const plate=spec?style[2]:knight?(theme===5?27:20):forearm
   if(spec)pauldrons(m,r,p,theme,s,R,root,b,upper,plate,low,N,gem)

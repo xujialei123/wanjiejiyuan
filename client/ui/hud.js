@@ -1,3 +1,4 @@
+import {echoHelp,echoes} from '/config/reprise.js'
 import {fieldName,fieldHelp} from './frontier.js'
 import {attacks} from '/config/foes.js'
 import {instruction} from '../../core/realm.js'
@@ -40,8 +41,8 @@ export function hud(c,s,p){
   text(c,g.spar?'盾反 '+g.parries+' 次　·　'+(p.reversal?'现在按 J 追击！':g.mobs[0]?.warn?.t<=10?'现在按 F！':'面向敌人，等它挥击再按 F'):p.riposte?'极限闪避 · J 反击':(p.star===100&&!p.route?'星能已满 · 按 V 释放'+skills[finisher(p)].name+'　｜　':'')+(routes[p.route]?.tip||j.tip||(base?'K → 空格 → 空中 J → L 坠星斩':'K 冻结敌人后，按 L 引爆冰印。')),640,75,15)
   text(c,(routes[p.route]?.passive||'按数字键试用转职')+'　　 总伤害 '+p.damage+'　　 最高连击 '+p.best,640,100,14,'#9bfbf2')
  }else{
-  text(c,g.wild?'野外讨伐　'+p.kills:stages[g.map||0].name+'　/　0'+(g.wave+1)+'　',1254,46,21,gold,'right','KaiTi')
-  text(c,g.wild?fieldHelp(p):g.map===8?instruction(g,p):boss?stages[g.map].tip:'消灭守军   '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length,1234,75,16,'white','right')
+  text(c,g.wild?'野外讨伐　'+p.kills:g.reprise?'回响 · '+echoes[g.map].name+'　/　0'+(g.wave+1):stages[g.map||0].name+'　/　0'+(g.wave+1)+'　',1254,46,21,gold,'right','KaiTi')
+  text(c,echoHelp(g)||(g.wild?fieldHelp(p):g.map===8?instruction(g,p):boss?stages[g.map].tip:'消灭守军   '+g.mobs.filter(m=>!m.hp).length+' / '+g.mobs.length),1234,75,16,'white','right')
  }
  if(p.hits>1){
   text(c,p.hits+'  HIT',1234,153,34,gold,'right','Georgia')
@@ -54,7 +55,7 @@ export function hud(c,s,p){
  if(boss){
   text(c,(g.wild?fieldName(g):stages[g.map||0].boss)+'    '+(boss.phase===1?'Ⅰ':'Ⅱ'),640,47,24,gold,'center','KaiTi')
   bar(c,390,60,500,13,boss.hp/boss.max,'#dc4357')
-  bar(c,390,81,500,5,boss.poise/monsters.gate.poise,'#edc269')
+  bar(c,390,81,500,5,boss.poise/(boss.maxPoise||monsters.gate.poise),'#edc269')
   text(c,boss.break?'破韧！集中攻击':attacks[boss.warn?.id]?.name||(boss.phase===2?'狂暴 · 注意预警':'击破金色韧性条'),640,111,15,gold)
  }
  const shade=c.createLinearGradient(0,565,0,720)

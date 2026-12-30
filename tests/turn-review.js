@@ -22,7 +22,7 @@ try{
   if(old)await p.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname.slice(1)
    if(!/^(?:client\/(?:animation|media)|config)\/[a-zA-Z0-9._-]+\.(?:webp|js)$/.test(name))return route.continue()
-   const body=execFileSync('git',['show','d0a069d:'+name],{maxBuffer:6<<20,windowsHide:true})
+   const body=execFileSync('git',['show','c65ceed:'+name],{maxBuffer:6<<20,windowsHide:true})
    return route.fulfill({contentType:name.endsWith('js')?'text/javascript':'image/webp',body})
   })
   await p.goto(url+'/client/login.html')
@@ -92,8 +92,8 @@ try{
      text(320,53,jobs[hero.job].name,34,'#ffe9b7','SimSun',true)
      for(let q=0;q<2;q++){
       const x=q?480:160
-      text(x,552,q?'0.13.0':'0.12.0',27,q?'#ffe9ad':'#d7dcf3','Georgia',true)
-      text(x,596,q?'四城来信':'星港选角',20,q?'#e7cca0':'#bccce3')
+      text(x,552,q?'0.14.0':'0.13.0',27,q?'#ffe9ad':'#d7dcf3','Georgia',true)
+      text(x,596,q?'归星回响':'四城来信',20,q?'#e7cca0':'#bccce3')
      }
      c.restore()
     }

@@ -20,7 +20,7 @@ try{
  const url=(await once(server.stdout,'data'))[0].toString().trim().split(' ').at(-1)
  const executablePath=process.env.CHROME||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
  browser=await chromium.launch({executablePath,headless:true,args:process.env.SOFT?['--disable-webgl']:[]})
- const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
+ const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:Number(process.env.DPR||2)})
  const cpu=Number(process.env.CPU_RATE||1)
  if(cpu>1){
   const debug=await p.context().newCDPSession(p)
@@ -57,7 +57,7 @@ try{
      if(name==='texStorage2D'&&args[2]===this.RGBA8)m.colors+=4*args[3]*args[4]
      if(name==='texStorage2D'&&args[2]===this.DEPTH_COMPONENT24)m.depth+=4*args[3]*args[4]
      if(name==='bufferData')m.vertices+=args[1]?.byteLength||args[1]
-     if(name==='texSubImage3D'){m.copies++;m.traffic+=args[10]?.byteLength||0}
+     if(name==='texSubImage3D'){m.copies++;m.traffic+=args[5]*args[6]*args[7]*4}
      return fn.apply(this,args)
     }
    }

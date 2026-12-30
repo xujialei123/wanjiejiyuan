@@ -52,7 +52,19 @@ export function control(p,keys){
   if(Math.abs(p.knock)<.25)p.knock=0
  }
  if(p.stun){p.brace=0;p.guardQueue=0;return false}
- if(parry||p.guardQueue){p.guardQueue=0;brace(p)}
+ if(parry||p.guardQueue){
+  p.guardQueue=0
+  if(brace(p)){
+   // A touch stick and guard can arrive in the same input packet. Commit
+   // that heading before locking the stance, without taking a free step.
+   const x=Number(keys.includes('d'))-Number(keys.includes('a'))
+   const z=Number(keys.includes('s'))-Number(keys.includes('w'))
+   if(x)p.face=x
+   if(p.zone!=null&&(x||z)){
+    const d=Math.hypot(x,z);p.ax=x/d;p.az=z/d
+   }
+  }
+ }
  if(p.brace){
   if(keys.includes('shift')&&!p.dodge)p.brace=0
   else return false

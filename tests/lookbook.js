@@ -8,7 +8,7 @@ import {chromium} from 'playwright-core'
 import {setTimeout as wait} from 'node:timers/promises'
 import {order} from '../config/identity.js'
 import {jobs,branches,routes,skills} from '../config/game.js'
-const file=resolve(process.argv[2]||'../万界纪元-0.13.0-角色试衣间.html')
+const file=resolve(process.argv[2]||'../万界纪元-0.14.0-角色试衣间.html')
 const path=resolve(process.env.SHOTS||'logs/lookbook')
 const quick=process.argv.includes('--quick')
 mkdirSync(path,{recursive:true})

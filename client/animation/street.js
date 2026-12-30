@@ -139,7 +139,7 @@ export function street(c,area,cam,now,story,cheap,task,walkers=walkersInView(now
  for(const {i,u,px} of walkers){
   c.save();c.translate(px,522+12*i);c.scale(.73,.73)
   dot(c,0,0,55,10,'#18163466')
-  actor(c,{id:'street'+i,job:['blade','mage','shade'][i],hp:1,walk:true,stroll:true,travel:u/.73,x:0,z:0,h:0,face:u>3150?-1:1,stun:0,dash:0,dodge:0},now,now*.06,true,plan)
+  actor(c,{id:'street'+i,crowd:true,job:['blade','mage','shade'][i],hp:1,walk:true,stroll:true,travel:u/.73,x:0,z:0,h:0,face:u>3150?-1:1,stun:0,dash:0,dodge:0},now,now*.06,true,plan)
   c.restore()
  }
 }
@@ -149,7 +149,7 @@ export function resident(c,n,x,now,p,heroX,plan=null){
  c.save();c.translate(x,p.y)
  dot(c,0,0,45,9,'#17133265')
  c.scale(.88,.88)
- actor(c,{id:'citizen'+n,job:n,citizen:true,step:p.step,speed:p.speed,away:p.away,greet:Math.abs(heroX-x)<175,x:0,z:0,h:0,hp:1,walk:p.speed>.05,face,dash:0,dodge:0,stun:0},now,now*.06,true,plan)
+ actor(c,{id:'citizen'+n,crowd:true,job:n,citizen:true,step:p.step,speed:p.speed,away:p.away,greet:Math.abs(heroX-x)<175,x:0,z:0,h:0,hp:1,walk:p.speed>.05,face,dash:0,dodge:0,stun:0},now,now*.06,true,plan)
  c.restore()
  if(job){
   c.save();c.translate(1760,446)

@@ -1,3 +1,4 @@
+import {echoes} from './reprise.js'
 import {materials,slots,weapons} from './armory.js'
 import {towns,residents} from './realms.js'
 import {regalia,gearNames} from './wild.js'
@@ -12,13 +13,14 @@ export const cards=[
 ]
 export const cardLimit=18
 export const equipmentName=(job,area,slot)=>regalia[area].brand+'·'+(slot?gearNames[slot]:weapons[job])
-export const rewardSlots=(area,gear)=>gear==='fixed'?[[4,1,6,2][area]]:gear==='choose'?[[0,2,7,9],[0,3,5,8],[0,1,4,8],[0,3,6,7]][area]:[]
+export const rewardSlots=(area,gear)=>gear==='fixed'?[[4,1,6,2][area]]:gear==='choose'?[[0,2,7,9],[0,3,5,8],[0,1,4,8],[0,3,6,7]][area]:
+ gear==='echo'?[[1,3,5,10],[2,4,6,11],[2,3,7,10],[1,4,8,11]][area]:[]
 export function prizes(q){
  const p=q.prize
  if(!p)return []
  const gifts=['星砂 ×'+p.dust]
  if(p.ore)gifts.push(materials[q.area][0]+' ×'+p.ore)
- if(p.gear)gifts.push(regalia[q.area].brand+(p.gear==='choose'?' · 传说四选一':' · 史诗'+slots[rewardSlots(q.area,p.gear)[0]]))
+ if(p.gear)gifts.push(regalia[q.area].brand+(p.gear==='echo'?' · 神话四选一':p.gear==='choose'?' · 传说四选一':' · 史诗'+slots[rewardSlots(q.area,p.gear)[0]]))
  return gifts
 }
 const news=[
@@ -34,6 +36,10 @@ export function letter(id,row,job){
  if(/^side(\d|1[0-5])$/.test(id)){
   const q=errands[+id.slice(4)],arc=routesOfPost[q.area]
   return {title:q.title,sender:residents[q.npc][1],body:q.letter+(q.part===3?'\n'+arc.result[row.reply]:''),icon:8+q.area,area:q.area,prize:q.prize}
+ }
+ if(/^echo[0-7]$/.test(id)){
+  const i=+id.at(-1),{title,body,area,npc,dust,ore,gear}=echoes[i]
+  return {title:'归星 '+(i+1)+' · '+title,sender:residents[npc][1],body,icon:8+area,area,prize:{dust,ore,gear}}
  }
  if(/^chapter[0-3]$/.test(id)){
   const a=+id.at(-1)

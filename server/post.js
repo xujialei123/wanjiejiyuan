@@ -1,3 +1,4 @@
+import {echoNumber} from '../config/reprise.js'
 import {errands,routesOfPost,stateOf,stepLabel} from '../config/errands.js'
 import {letter,cards,cardLimit,equipmentName,rewardSlots} from '../config/post.js'
 import {sizeOf,planKit} from '../config/collections.js'
@@ -12,6 +13,7 @@ export function syncPost(b){
  const j=b.journal
  if(!j)return
  offer(j,'welcome')
+ for(let i=0;i<echoNumber(j);i++)offer(j,'echo'+i)
  for(let i=0;i<4;i++)if(j.progress>=i*2+2)offer(j,'chapter'+i)
  for(let i=0;i<8;i++){
   const n=sizeOf(b.setHistory?.[i])
@@ -75,7 +77,7 @@ function collect(b,job,id,slot,rng){
   const options=rewardSlots(q.area,gear)
   if(gear==='fixed')slot=options[0]
   if(!options.includes(slot))throw Error('请在信件中选一件装备')
-  item=generate(b,job,'elite',rng,{slot,tier:gear==='choose'?5:4})
+  item=generate(b,job,'elite',rng,{slot,tier:gear==='echo'?6:gear==='choose'?5:4})
   item.name=equipmentName(job,q.area,slot)
   item.lock=true;item.origin=q.area
   b.items.push(item);b.found.push(item.uid)
@@ -102,7 +104,7 @@ export function post(b,job,m,rng=Math.random){
    if(row.taken||row.archived)continue
    const gift=letter(key,row,job)?.prize
    if(!gift)continue
-   if(gift.gear==='choose'){pick++;continue}
+   if(gift.gear==='choose'||gift.gear==='echo'){pick++;continue}
    if(gift.gear&&b.items.length>=capacity){full++;continue}
    collect(b,job,key,undefined,rng);count++
   }

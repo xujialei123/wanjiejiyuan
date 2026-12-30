@@ -208,7 +208,8 @@ document.addEventListener('click',async event=>{
   if(!button.isConnected||!state?.outdoor)return
   button.textContent=label;button.disabled=false
  }
- if(['ready','start','leave','equip','town'].includes(btn))send(btn)
+ if(btn==='ready'||btn==='start')send(btn,{ticket:state?.ticket})
+ else if(['leave','equip','town'].includes(btn))send(btn)
 })
 function sync(){
  const keys=[...new Set([...held,...pad.keys()])]

@@ -1,5 +1,6 @@
 import {jobs,routes} from '/config/game.js'
 import {order,safeLook,nickname,maxRoles} from '/config/identity.js'
+import {echoNumber} from '/config/reprise.js'
 import {trial} from '/config/realms.js'
 
 // Cloud characters are rebuilt from the authenticated list. Only drafts,
@@ -19,7 +20,7 @@ function remember(){
 function summary(h){
  return {job:h.job,name:nickname(h.name),route:routes[h.route]?.job===h.job?h.route:null,look:safeLook(h.look),
   signet:Number.isInteger(h.signet)?h.signet:0,power:Math.max(0,Number(h.power)||0),
-  progress:Math.max(0,Math.min(trial,Math.floor(h.progress)||0)),
+  progress:Math.max(0,Math.min(trial,Math.floor(h.progress)||0)),echoes:echoNumber(h),
   ...(guest?{save:h.save}:{role:h.role})}
 }
 function localHeroes(){

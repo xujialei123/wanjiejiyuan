@@ -4,7 +4,7 @@ import {previewFrame} from './framing.js'
 import {performancePose,portraitAngle,facing} from './balance.js'
 import {progressVoice} from '../audio/dialogue.js'
 import {talking,expression} from '../audio/dialogue.js'
-import {faceReady} from './visage.js'
+import {faceReady,headReady} from './visage.js'
 import {fabrics} from './mesh.js'
 export const wardrobe=Promise.all([fabrics,faceReady])
 import {jobs,routes,skills} from '/config/game.js'
@@ -63,10 +63,29 @@ for(const id of ['stations','overland','soil','legends','faces','wilds','vista',
  art[id]=img
 }
 export function planCostumes(players,id,time,quality,frame,visible,elapsed){
- return remotePaints(players,id,time,quality,tracks,frame,visible,elapsed)
+ return remotePaints(players,id,time,quality,tracks,frame,visible,elapsed,quality>0&&players.length>=3&&!studioDevice())
 }
 export function streetCostumes(visible,time,quality,moving){
  return crowdPaints(visible,time,tracks,quality,moving)
+}
+// A push-off leaves a short, shallow fan of dust where the toe just
+// released. Evaluate from stride distance so the effect never accumulates.
+function pushOff(c,r,p){
+ if(r.clip!=='run'||p.stroll||!p.hp||p.h||p.cast)return
+ const u=(r.phase+.62)%.5
+ if(u>.298)return
+ const t=u/.298,x=-(28+u*148)*p.face
+ c.save();c.translate(x,0);c.scale(p.face,1)
+ c.globalAlpha*=.51*(1-t*t);c.fillStyle='#e0ddff'
+ c.beginPath();c.ellipse(-4-10*t,0,4+20*t,1.76+1.82*t,0,0,6.29);c.fill()
+ const color=jobs[p.job]?.color||'#e8e2fc'
+ for(let i=0;i<5;i++){
+  const a=(8+i*5.98)*t,b=(3+i%3*6.04)*Math.sin(t*Math.PI*.88)
+  c.fillStyle=i===2?color:'#fceccc'
+  c.beginPath();c.moveTo(-a,-b)
+  c.lineTo(-a-3-7.32*t,-b-2.15);c.lineTo(-a+1,-b-1.67);c.fill()
+ }
+ c.restore()
 }
 export function actor(c,p,time,clock,throttle=false,plan=null,local=false,team=false){
  c.save()
@@ -74,6 +93,7 @@ export function actor(c,p,time,clock,throttle=false,plan=null,local=false,team=f
   if(!tracks.has(p.id))tracks.set(p.id,{ghosts:[],pool:[]})
   const cache=tracks.get(p.id),rig=animate(p,clock,cache)
   cache.seen=time
+  if((local||p.inTown&&!throttle)&&!p.light)pushOff(c,rig,p)
   if(tracks.size>32)for(const [id,q] of tracks)if(time-(q.seen??q.at)>4500)tracks.delete(id)
   // The hero in town has neither afterimages nor attacks. Composite the
   // mesh directly at its world transform to avoid an extra readback.
@@ -93,7 +113,10 @@ export function actor(c,p,time,clock,throttle=false,plan=null,local=false,team=f
   // A dungeon shares one depth target across its four heroes. Retain
   // only the final 2D layers for allies, and at most one local snapshot
   // every three ticks for dodge trails. Open fields may have eleven peers.
-  const hardware=!p.inTown&&!p.citizen&&(local||team)&&!!studioDevice()
+  // Sample walkers into their own small layer from the same depth
+  // target as the local hero. There is still only one WebGL context.
+  const wantsLayer=p.crowd||!p.inTown&&!p.citizen&&(local||team)
+  const hardware=!!(wantsLayer&&headReady(p)&&studioDevice())
   if(local&&hardware){
    const echo=afterimage(cache,p,clock,true)
    drawModel(c,rig,{...p,studio:true,echo},!!p.light)
@@ -129,9 +152,9 @@ export function preview(job,style={}){
    if(near>.001){
     const t=near*near*(3-2*near)
     const {neck,yaw}=currentRig
-    const scale=1+1.155*t
+    const scale=1+1.58*t
     const targetX=neck[0]*Math.cos(yaw)
-    ctx.translate(-targetX*t*scale,-109)
+    ctx.translate(-targetX*t*scale,-109+12*t)
     ctx.scale(scale,scale)
     ctx.translate(0,109-(neck[1]+109)*t)
    }
@@ -151,7 +174,7 @@ export function preview(job,style={}){
  let frames=0,paintCost=0
  fit()
  const strike=()=>{cast=performance.now();me.combo=(me.combo+1)%3;focus(false)}
- function focus(on){
+ function focus(on,headOn=false){
   if(on&&!me.closeUp)priorYaw=goal
   else if(!on&&priorYaw!=null){
    goal=priorYaw+Math.round((yaw-priorYaw)/(2*Math.PI))*Math.PI*2
@@ -159,7 +182,8 @@ export function preview(job,style={}){
   }
   me.closeUp=!!on
   if(on){
-   goal=Math.PI*.447+Math.round((yaw-Math.PI*.447)/(Math.PI*2))*Math.PI*2
+   const face=Math.PI*(headOn?.5:.476)
+   goal=face+Math.round((yaw-face)/(Math.PI*2))*Math.PI*2
    cast=-1e4
   }
   canvas.dataset.detail=String(!!on)

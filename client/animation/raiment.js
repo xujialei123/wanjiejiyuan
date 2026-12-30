@@ -28,26 +28,28 @@ export function torsoLine(r){
 // the existing throat opening. Both trim and clasp use the fitted surface.
 function drape(p,yoke,r,co,low){
  const v=p[1]-r.neck[1]
- if(v<-.96||!yoke?.length)return
+ const roll=max(0,Math.abs(r.sway[0])-.85)*(1-co*co)
+ // Start following the high shoulder before it reaches the neck line.
+ const clearance=.96+min(.6,.44*roll)
+ if(v< -clearance||!yoke?.length)return
  const side=co>0?1:-1
  const y=p[1]-r.sway[0]*.037*(p[2]*yoke[0][6]-(p[0]-r.neck[0])*yoke[0][7])+.3*side
  let i=1
  while(i<yoke.length-1&&yoke[i][1]<y)i++
  const a=yoke[i-1],b=yoke[i],u=max(0,min(1,(y-a[1])/max(.01,b[1]-a[1])))
  const cx=a[0]+u*(b[0]-a[0]),cz=a[2]+u*(b[2]-a[2])
- const follow=min(1,(v+.96)/4.3)
+ const follow=min(1,(v+clearance)/4.3)
  p[0]+=max(-9,min(9,cx-r.neck[0]))*follow
  p[2]+=cz*follow
  const c=a[6]+u*(b[6]-a[6]),s=a[7]+u*(b[7]-a[7])
  const x=p[0]-cx,z=p[2]-cz
  const j=side===1?3:5
  // More clearance for broad chords in the low detail mesh.
- const roll=max(0,Math.abs(r.sway[0])-.85)*(1-co*co)
  const margin=low?2.16+1.23*roll:1.36+1.04*roll
  const depth=a[j]+u*(b[j]-a[j])+margin
  const width=a[4]+u*(b[4]-a[4])+margin
  const d=(x*c+z*s)/depth,w=(z*c-x*s)/width
- const shift=max(0,min(.66,1/Math.sqrt(d*d+w*w)-1))*min(1,(v+.96)*.59)
+ const shift=max(0,min(.66,1/Math.sqrt(d*d+w*w)-1))*min(1,(v+clearance)*.59)
  p[0]+=x*shift;p[2]+=z*shift
 }
 export function fittedCoat(m,r,p,theme,spec,chestAt,low){

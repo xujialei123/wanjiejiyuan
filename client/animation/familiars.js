@@ -1,5 +1,34 @@
 import {glow,star,seal,cut,palette} from './astral.js'
 const paths=new Map()
+const familiars=new Image(),tracks=new Map()
+familiars.fetchPriority='low'
+familiars.src=new URL('client/media/spirits.webp?v=140',location.origin+location.pathname.replace(/(?:client\/)?[^/]*$/,'')).href
+const kinds=['fox','deer','eagle','rock','turret','drone']
+function companion(c,q,t,key,low){
+ const id=kinds.indexOf(q.kind)
+ if(id<0||!familiars.naturalWidth||!familiars.complete)return false
+ let a=tracks.get(q.id)
+ if(!a||t-a.t>350||q.ttl>a.life){
+  if(tracks.size>=64)tracks.delete(tracks.keys().next().value)
+  a={x:q.x,z:q.z,t,cycle:0,cd:q.cd,shot:-1000,last:-1000}
+  tracks.set(q.id,a)
+ }
+ const d=Math.hypot(q.x-a.x,q.z-a.z)
+ if(d>.25)a.last=t
+ if(q.cd>a.cd&&q.cd>6)a.shot=t
+ a.cycle=(a.cycle+Math.min(d,21)/92)%1
+ a.x=q.x;a.z=q.z;a.t=t;a.cd=q.cd;a.life=q.ttl
+ const flying=id===2||id===5,age=t-a.shot
+ const n=age<200?27+Math.floor(age/40):q.cd>0&&q.cd<=4?24+Math.floor((4-q.cd)*.72):
+  flying?Math.floor(t/39)%16:t-a.last<90?Math.floor(a.cycle*16):16+Math.floor(t/138)%8
+ const y=[-71,-68,-49,-73,-91,-47][id]
+ const size=[.83,.82,.87,.95,.91,.81][id]
+ c.scale(size,size)
+ if(!low)glow(c,0,y+49,61,44,key,.31)
+ c.drawImage(familiars,n%16*128,(id*2+(n>>4))*96,128,96,-64,y,128,96)
+ if(age<132)star(c,id>=4?40:28,y+49,17*(1-age/132),key,t*.014)
+ return true
+}
 function part(c,path,color,stroke='#171b3e'){
  if(!paths.has(path))paths.set(path,new Path2D(path))
  c.fillStyle=color;c.fill(paths.get(path));c.strokeStyle=stroke;c.lineWidth=1.1;c.stroke(paths.get(path))
@@ -10,6 +39,7 @@ export function familiar(c,q,t,low){
  const key=({deer:'ice',eagle:'mage',turret:'gold',drone:'blade',fox:'fire',trap:'blood',field:'gold'})[k]||'jade'
  const [dark,mid,high]=palette[key]
  c.save();c.translate(q.x,480+q.z-q.h);c.scale(q.face,1)
+ if(companion(c,q,t,key,low)){c.restore();return}
  if(k==='field'||k==='trap'){
   const r=k==='field'?177:86
   seal(c,0,0,r,key,turn,.33);glow(c,0,0,r,48,key,.65)

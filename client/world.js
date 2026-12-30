@@ -1,3 +1,4 @@
+import {beacons} from './animation/beacon.js'
 import {waypoint} from '/config/errands.js'
 import {inventory} from './ui/armory.js'
 import {landscape,weather} from './animation/landscape.js'
@@ -108,7 +109,7 @@ export function render(s,id,time){
   c.fillRect(-10,-10,rules.width+20,730)
  }
  if(!g.wild)contents(c,g,time,camera)
- setupFx(c,s.players,p,camera,quality>0)
+ setupFx(c,s.players,p,camera,quality>0,time)
  for(const a of g.hazards||[]){
   if(a.total){
    const stage=stages[g.map],k=1-a.ttl/a.total,x=a.x-a.rx,y=a.z+480-a.rz
@@ -158,10 +159,14 @@ export function render(s,id,time){
   c.strokeStyle='#ffaca2';c.strokeRect(x,y,2*w.rx,2*w.rz)
   c.fillStyle='#ff6444';c.fillRect(x,y+2*w.rz-6,2*w.rx*(1-w.t/w.total),6)
  }
+ if(g.runes?.length)beacons(c,g.runes,quality>0)
  const visible=a=>a.x-camera>=-310&&a.x-camera<=(g.wild?1910:1590)&&(!g.wild||a.z-ground>=-100&&a.z-ground<=1280)
  const plan=planCostumes(s.players,id,time,quality,++frame,visible,elapsed)
  const labels=[],blocked=[]
- for(const a of [...s.players,...g.mobs,...decor].sort((a,b)=>a.z-b.z)){
+ // Two bodies trading blows on the same depth lane never dissolve into
+ // each other. Give the controlled character priority across one footprint.
+ const actorDepth=a=>a.z+(a.id===id&&a.job?39:0)
+ for(const a of [...s.players,...g.mobs,...decor].sort((a,b)=>actorDepth(a)-actorDepth(b))){
   if(a.paint){a.paint();continue}
   if(!a.job&&!a.hp||!visible(a))continue
   const x=a.x,y=480+a.z,mine=a.id===id
@@ -173,7 +178,6 @@ export function render(s,id,time){
    c.beginPath();c.moveTo(52,-8);c.lineTo(72,0);c.lineTo(52,8);c.lineTo(57,0);c.fill();c.restore()
   }
   c.translate(0,-a.h)
-  if(!mine&&Math.abs(a.x-p.x)<64&&Math.abs(a.z-p.z)<39&&a.z>=p.z)c.globalAlpha=.6
   if(a.flash>3&&quality<2)c.filter='brightness(1.82)'
   if(a.ward||a.block||a.fusion){
    c.strokeStyle=a.fusion?'#69ffcf':'#fce397';c.lineWidth=2;c.beginPath();c.ellipse(0,-82,71,98,0,0,7);c.stroke()
@@ -183,7 +187,8 @@ export function render(s,id,time){
   const rig=actor(c,a,time,g.tick,!mine&&(quality>0||s.players.length>=3),plan,mine,!g.wild)
   if(a.job&&rig)blocked.push(headroom(a,rig,mine))
   if(a.seals?.[id])text(c,'◆'.repeat(a.seals[id]),0,-115,15,'#ff99bb')
-  if(a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push(nameplate(a,mine))
+  const counter=mine&&(a.reversal>42||a.riposte>35)
+  if(!counter&&a.kind!=='gate'&&(!p.cast?.ultimate||a.job&&!mine))labels.push(nameplate(a,mine))
   c.restore()
  }
  const notice=g.room&&(g.open||g.tick-g.since<=176)
@@ -207,7 +212,9 @@ export function render(s,id,time){
   c.beginPath();c.moveTo(-44,0);c.lineTo(0,-9);c.lineTo(17,0);c.lineTo(0,9);c.fill()
   c.fillStyle='#be6aff';c.beginPath();c.moveTo(-26,0);c.lineTo(0,-6);c.lineTo(9,0);c.lineTo(0,6);c.fill();c.restore()
  }
- paintFx(c,time,quality>0,camera);c.restore()
+ const field={left:camera+15,right:camera+(g.wild?1625:1265),blocks:blocked,
+  top:g.wild?ground+603:119,bottom:g.wild?ground+1205:567}
+ paintFx(c,time,quality>0,camera,p,field);c.restore()
  if(g.wild){weather(c,p,time,quality>0);hud(c,s,p);return}
  const off=g.mobs.find(m=>m.hp>0&&(m.x-camera>1270||m.x-camera<10))
  if(off)text(c,off.x<camera+10?'◀ 敌人':'敌人 ▶',off.x<camera+10?58:1222,335,19,'#ffdfa5')

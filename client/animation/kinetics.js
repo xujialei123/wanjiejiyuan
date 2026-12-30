@@ -1,3 +1,4 @@
+import {skills} from '../../config/game.js'
 import {armature} from './arms.js'
 import {recordSwing} from './weaponlight.js'
 const {abs,min,max,sin,PI}=Math
@@ -25,6 +26,15 @@ export function inertia(cache,rig,p,dt){
  rig.gaze+=bounded(head.x,.09)
  const hair=cache.lock=spring(cache.lock,bounded(-lift*1.6-1.6*move+4.4*land,9),dt,.102,.31)
  rig.toss=bounded(hair.x,10)
+ // Hair roots turn with the skull. Tips carry the direction change,
+ // footfalls, landings and deceleration beyond the peak of body movement.
+ const turnRate=dt>0?bounded((rig.yaw-(cache.hairAngle??rig.yaw))/dt,.82):0
+ cache.hairAngle=rig.yaw
+ const flick=cache.flick=spring(cache.flick,turnRate*7.9+rig.twist*4.6,dt,.106,.32)
+ const follow=cache.flutter=spring(cache.flutter,
+  (rig.flow-rig.sweep)*5.93+stride*sin(cycle+.14)*.49-move*.26+land*1.48,dt,.128,.32)
+ rig.hairTurn=bounded(flick.x,4.84)
+ rig.drift=bounded(follow.x,2.15)
  const guard=rig.clip==='brace'?1:0
  const load=rig.stance*(p.inTown?1.84:1)+guard*2.85
  const open=cache.open=spring(cache.open,load+stride*1.53+abs(rig.v[9])*.23,dt,.18,.5)
@@ -39,6 +49,7 @@ export function turntable(cache,r,yaw,ms){
  const pull=cache.pull=spring(cache.pull,bounded(d/max(.2,dt)*23,7),dt,.19,.58)
  r.drag+=bounded(pull.x,7)
  r.toss+=.21*abs(pull.x)
+ r.hairTurn=bounded((r.hairTurn||0)+pull.x*.49,5)
  r.hemYaw=bounded((r.hemYaw||0)+pull.x*.03,.5)
  r.yaw=yaw
 }
@@ -53,6 +64,12 @@ export function articulate(cache,r,p,dt){
  const phase=r.phase*2*PI,n=r.clock*.042
  const step=(p.citizen?p.speed:cache.stride)||0,rest=r.stance
  const active=p.cast&&p.hp&&!p.stun
+ let reflected=0
+ if(active)for(const hit of skills[p.cast.id]?.frames||[]){
+  const age=p.cast.t-hit
+  if(age>=-2&&age<10)reflected=max(reflected,age<0?1+age*.5:(1-age*.1)**2)
+ }
+ r.flashLight=reflected*(p.cast?.ultimate?1:.68)
  const foot=sin(phase-.54)*step,exhale=sin(n)*rest*breath
  const pitch=bounded(r.pitch,.9)
  const open=bounded(r.v[9]*.031,.33),load=bounded(r.v[0]*.013,.16)
@@ -67,7 +84,8 @@ export function articulate(cache,r,p,dt){
  const target=bounded(.32*r.twist+twist*.31+r.drag*.008+.053*foot,.38)
  const hem=cache.hem=spring(cache.hem,target,dt,.075,.29)
  r.hemYaw=bounded(hem.x,.37)
- r.twist=bounded(r.twist-.17*twist+.021*exhale+.031*foot,.16)
+ const eyesFirst=cache.headLead=spring(cache.headLead,step*.062+.035*rest,dt,.18,.53)
+ r.twist=bounded(r.twist-.17*twist+.021*exhale+.031*foot+eyesFirst.x,.204)
  // The eyes level out ahead of the chest while the free wrist and cape
  // continue moving after the contact. No IK endpoint is moved here.
  const catchUp=cache.level=spring(cache.level,pitch,dt,.23,.47)
@@ -75,6 +93,14 @@ export function articulate(cache,r,p,dt){
  r.sleeve=bounded(mass*(foot*.87+sin(n-.47)*rest*.48)+r.hemYaw*3,1.98)
  const sway=cache.hand=spring(cache.hand,active?kick*(r.drag*.011+load*.2):.072*foot+.048*exhale,dt,.14,.42)
  r.wrist=bounded(sway.x,.23)
+ // Pose the neck toward the viewer while the shoulders retain their
+ // three-quarter silhouette. This is fixed in skeleton space during drag.
+ if(p.preview){
+  const angle={blade:.34,mage:.23,soul:.24,tech:.31,shade:.29,saint:.29}[p.job]||0
+  const ease=(r.stance||0)*(1-(p.lens||0))
+  r.twist+=angle*ease
+  r.gaze-=.035*ease
+ }
  const shield=cache.guardLift=spring(cache.guardLift,p.brace||p.block||p.cast?.id==='aegis'?1:0,dt,.26,.57)
  r.guardLift=max(0,min(1,shield.x))
  armature(cache,r,p,dt)

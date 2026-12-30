@@ -1,3 +1,4 @@
+import {startReprise,pulse} from './reprise.js'
 import {realmWave,erupt,resolveHazard} from './realm.js'
 import {layout,enterRoom,finishRoom} from './rooms.js'
 import {follow} from './companions.js'
@@ -8,11 +9,12 @@ import {playSkill,fly,strike} from './skill.js'
 import {enemy,think} from './monster.js'
 import {loot} from './loot.js'
 export class Dungeon {
- constructor(players,training=false,map=0,random=Math.random){
+ constructor(players,training=false,map=0,random=Math.random,reprise=false){
   this.map=map;this.pattern=stages[map].waves;this.hazards=[];this.drops=[]
   this.training=training
   this.explore=!training&&map<8
   if(this.explore)layout(this,random)
+  if(this.explore&&reprise){this.reprise=true;this.returns=0;this.crew=players.length}
   this.players=players
   players.forEach((p,i)=>{spawn(p,i);p.reward=null})
   this.units=[];this.defeated=[];this.tick=0;this.events=[];this.serial=0;this.next(0)
@@ -28,6 +30,7 @@ export class Dungeon {
    m.forge=true
    if(m.kind==='gate'){m.hp=m.max=Math.round(m.max*1.29);m.blast=71}
   }
+  if(this.reprise)startReprise(this)
  }
  emit(type,m,value,by,extra){
   this.events.push({n:++this.serial,type,x:m.x,z:m.z,h:m.h||0,face:m.face,value,by,...extra})
@@ -51,6 +54,7 @@ export class Dungeon {
   if(!king)this.hazards.length=0
   if(king&&live.length&&--king.blast<=0)erupt(this,king,live)
   this.hazards=this.hazards.filter(a=>resolveHazard(this,a,live))
+  if(this.reprise)pulse(this,live.filter(p=>p.hp>0))
   for(const m of this.mobs){
    if(!m.hp&&!m.counted){m.counted=true;this.defeated.push(m.kind);this.drops.push(m)}
    think(this,m,live.filter(p=>p.hp>0))
@@ -73,6 +77,6 @@ export class Dungeon {
   }
  }
  snapshot(){
-  return {spar:this.spar,parries:this.parries,chime:this.chime,room:this.room,since:this.since,event:this.event,secret:this.secret,exit:this.exit,crystal:this.crystal,open:this.open,proved:this.proved,theme:this.theme,map:this.map,hazards:this.hazards,training:this.training,tick:this.tick,wave:this.wave,units:this.units,mobs:this.mobs,bolts:this.bolts,events:this.events.splice(0)}
+  return {reprise:this.reprise,runes:this.runes,returns:this.returns,spar:this.spar,parries:this.parries,chime:this.chime,room:this.room,since:this.since,event:this.event,secret:this.secret,exit:this.exit,crystal:this.crystal,open:this.open,proved:this.proved,theme:this.theme,map:this.map,hazards:this.hazards,training:this.training,tick:this.tick,wave:this.wave,units:this.units,mobs:this.mobs,bolts:this.bolts,events:this.events.splice(0)}
  }
 }

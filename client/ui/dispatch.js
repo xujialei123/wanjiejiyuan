@@ -135,7 +135,7 @@ export function deskUI(pane,show,dismiss){
    }).join('')||'<p class="emptyList">这里还没有信件</p>'
    list+='<div class="readAll">'+action('allRead','全部已读','',!unread)+'</div>'
    if(open){
-    const l=letter(n,row,job),pending=l.prize&&!row.taken,g=l.prize?.gear,choice=g==='choose'
+    const l=letter(n,row,job),pending=l.prize&&!row.taken,g=l.prize?.gear,choice=g==='choose'||g==='echo'
     town=l.area
     const date=new Date(row.at).toLocaleDateString('zh-CN',{month:'long',day:'numeric'})
     body='<div class="station">'+sigil(l.icon)+'<div><small>'+l.sender+'　·　'+date+'</small><h3>'+l.title+'</h3></div>'+action('star',row.star?'★ 已星标':'☆ 星标',row.star?'chosen':'')+'</div>'+

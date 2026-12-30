@@ -39,12 +39,16 @@ try{
   const cv=document.createElement('canvas'),W=cv.width=300,H=cv.height=190
   const c=cv.getContext('2d',{willReadFrequently:true})
   const {sin,cos}=Math,K=2.57
+  const worstImages=document.createElement('canvas')
+  worstImages.width=W*3;worstImages.height=H*6
+  const issues=worstImages.getContext('2d');issues.fillStyle='#192847';issues.fillRect(0,0,W*3,H*6)
   const result=[]
   for(const [i,job] of order.entries()){
    let worst=0,pose='',worstEyes=0,total=0,obscured=0,area=0
    for(let pass=0;pass<(quick?1:3);pass++){
     const hero={job,hp:1,h:0,combo:0,face:1,inTown:true,preview:true,lens:0,look:pass===2?pack(job,{body:originalSex[i]^1,build:2,hair:1}):0,
      route:pass?branches(job)[pass-1]:null,signet:pass===1?(13<<28)>>>0:0}
+    let peak=-1
     const cache={}
     for(let n=0;n<80;n++){
      const age=n<60?n*3:180+(n-60)*12
@@ -84,6 +88,12 @@ try{
      }
      if(visible<540)throw Error(job+' landmark region clipped '+n+' '+visible)
      if(lip+eye>3)obscured++
+     if(lip+eye>peak){
+      peak=lip+eye
+      issues.fillStyle='#192847';issues.fillRect(pass*W,i*H,W,H)
+      issues.drawImage(cv,pass*W,i*H)
+      issues.fillStyle='white';issues.fillText(job+' '+age+' · '+lip+' / '+eye,pass*W+6,(i+1)*H-6)
+     }
      worstEyes=Math.max(worstEyes,eye)
      if(lip+eye>worst){worst=lip+eye;pose='variant '+pass+' tick '+age}
      area+=lip+eye;total++
@@ -95,10 +105,13 @@ try{
    }
    result.push({job,total,obscured,worst,worstEyes,area,pose})
   }
+  window.issues=worstImages
   return result
  },process.argv.includes('--quick'))
  console.table(result)
  await p.screenshot({path:out+'/greetings.png'})
+ await p.evaluate(()=>document.body.replaceChildren(window.issues))
+ await p.locator('canvas').screenshot({path:out+'/closest.png'})
  assert.deepEqual(errors,[])
  assert.equal(result.reduce((n,x)=>n+x.obscured,0),0,'greeting weapon crosses eyes or lips')
 }finally{await browser?.close();server.kill()}

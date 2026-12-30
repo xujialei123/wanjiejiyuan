@@ -16,6 +16,7 @@ import {inventory} from './armory.js'
 import {rating} from '/config/armory.js'
 import {street,resident,walkersInView} from '../animation/street.js'
 import {chronicle} from '/config/expedition.js'
+import {partyBeacon} from './beacons.js'
 import {actor,streetCostumes} from '../animation/actors.js'
 import {frameBudget} from '../animation/budget.js'
 import {text} from './hud.js'
@@ -49,7 +50,8 @@ export function port(scene,state,id,button){
  const list=state.players.map(q=>'<div class="crew"><span>'+q.name+'</span><small>'+jobs[q.job].name+'</small><b>'+(!q.online?'离线':state.host===q.id?'队长':q.ready?'就绪':'整备')+'</b></div>').join('')
  const t=towns[state.area],j=inventory()?.journal
  const limit=partyLimit(state)
- const gateLabel=k=>(k>limit?'锁 · ':k===limit?'◆ ':'✓ ')+stages[k].name
+ const beacon=limit===8?partyBeacon(state):-1
+ const gateLabel=k=>(k===beacon?'✦ ':k>limit?'锁 · ':k===limit?'◆ ':'✓ ')+stages[k].name
  const start=performance.now()-(state.townTime||0)*1000
  const spots=[...gates,...npcX,853,2980],buttonsAt=spots.map((at,i)=>{
   const k=i-2
@@ -276,7 +278,7 @@ export function port(scene,state,id,button){
    c.save();c.translate(at,mine?y:w?.y??560)
    c.fillStyle='#32162b62';c.beginPath();c.ellipse(0,0,66,13,0,0,7);c.fill()
    text(c,q.name,0,-204,18,mine?'#fff5b4':'#dcffff')
-   actor(c,{...q,light:cheap,studio:mine&&accelerated,inTown:true,stroll:mine&&stroll,id:'port'+q.id,x:0,z:0,h:0,hp:1,dash:0,dodge:0,walk:mine?dist>.1:step>.3,face:mine?face:w?.dest.face||1,travel:mine?travel:w?.travel||0,cast:null,stun:0},now,now*.06,!mine,plan)
+   actor(c,{...q,light:cheap,crowd:!mine&&accelerated,studio:mine&&accelerated,inTown:true,stroll:mine&&stroll,id:'port'+q.id,x:0,z:0,h:0,hp:1,dash:0,dodge:0,walk:mine?dist>.1:step>.3,face:mine?face:w?.dest.face||1,travel:mine?travel:w?.travel||0,cast:null,stun:0},now,now*.06,!mine,plan)
    c.restore()
   }
   c.restore()

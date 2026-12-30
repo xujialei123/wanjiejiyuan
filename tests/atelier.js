@@ -66,6 +66,11 @@ try{
    await measure(job+' rotation '+i)
    if(i===2||i===5)await snap(job+'-turn-'+i)
   }
+  await tap('#headOn');await delay(580)
+  assert.equal(await p.getAttribute('#closer','aria-pressed'),'true')
+  await measure(job+' return to front')
+  const avatar=await p.locator('#headOn canvas').evaluate(cv=>cv.getContext('2d').getImageData(64,70,1,1).data[3])
+  assert.ok(avatar>200)
   await tap('#closer');await tap('#pickJobs')
   await c.tap();await delay(390);await measure(job+' strike')
   await c.press('ArrowRight');for(let i=0;i<7;i++)await c.press('ArrowRight')
@@ -75,6 +80,9 @@ try{
  for(const [width,height] of [[320,568],[390,844],[568,320],[844,390],[1280,720]]){
   await p.setViewportSize({width,height})
   await tap('#pick-body-0');await tap('#pick-hair-0')
+  const dims=await p.locator('.lensBar').evaluate(el=>[el.clientWidth,el.scrollWidth])
+  assert.ok(dims[1]<=dims[0]+1,'lens bar clipped at '+width+': '+dims)
+  await tap('#headOn')
   await snap('face-'+width);await measure('face-'+width)
   await tap('#pick-dress-0');await snap('body-'+width);await measure('body-'+width)
   assert.equal(await p.getAttribute('#portrait','data-detail'),'false')

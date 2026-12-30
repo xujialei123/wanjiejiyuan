@@ -25,7 +25,7 @@ export function frameBudget(){
 // Pick remote costumes by time since last paint. Animations, world position,
 // damage, trails and the local character continue every frame. This prevents
 // every ally becoming due on the same frame once frame time exceeds 41 ms.
-export function remotePaints(players,id,time,tier,tracks,frame,visible,elapsed=33){
+export function remotePaints(players,id,time,tier,tracks,frame,visible,elapsed=33,software=false){
  if(!tier||players.length<3)return null
  const due=[]
  for(const p of players){
@@ -39,8 +39,21 @@ export function remotePaints(players,id,time,tier,tracks,frame,visible,elapsed=3
  // At 45-60 fps, one new ally per frame keeps three companions moving at
  // 15-20 fps. Pick up a second when two strikes or old samples coincide.
  const catchUp=elapsed>=25||due.length>1&&due[1].score>90
- const budget=tier===1?2:1+(catchUp?frame&1:0)
+ // With no hardware depth buffer, catching up on a long frame can
+ // itself stall the next frame. Spend that time on the local attack.
+ const budget=software?1:tier===1?2:1+(catchUp?frame&1:0)
  return new Set(due.slice(0,budget).map(q=>q.id))
+}
+// Use a continuous phase for each monster instead of starting all their
+// animation timers on the spawn frame. Warning and recoil transitions are
+// immediate. Hit boxes, motion and telegraphs still run every frame.
+export function sampleEnemy(cache,time,id,low,warning,hit,boss=false){
+ if(cache.at==null||cache.warning!==warning||hit>cache.impact||time<cache.at)return true
+ const period=warning||hit?1000/30:low&&!boss?80:50
+ const age=time-cache.at
+ if(age<period*.34)return false
+ const phase=cache.beat??=(Number(id?.slice(1))||0)*.381966%1
+ return Math.floor(time/period+phase)>Math.floor(cache.at/period+phase)
 }
 // Keep the nearest walkers animated without redrawing the entire crowd in
 // a single tick. Actors still advance their positions and joint clocks on

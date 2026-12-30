@@ -1,3 +1,4 @@
+import {echoNumber,echoLock} from '../config/reprise.js'
 import {syncPost,advanceSide,side,post,postcard,setKit} from './post.js'
 import {archive,catalog} from '../config/codex.js'
 import {Frontier} from './frontier.js'
@@ -7,7 +8,7 @@ import {itinerary,current,canRing} from '../config/voyage.js'
 import {accept,investigate,resolveStory} from './voyage.js'
 import {randomUUID,randomInt} from 'node:crypto'
 import {createBag,change,syncGear,drop,harvest} from './armory.js'
-import {migrate,quest,count,certify,redeem} from './journal.js'
+import {migrate,quest,count,certify,redeem,completeEcho} from './journal.js'
 import {towns,gateX,regionFor,quests,trial,endless} from '../config/realms.js'
 import {profiles,nickname} from './progress.js'
 import {safeLook,signet,maxRoles} from '../config/identity.js'
@@ -31,7 +32,7 @@ export function partyService(log,folder,auth){
  function summary(role,job,data){
   const progress=Math.max(0,Math.min(trial,data.bag?.journal?.progress??data.progress??(data.cleared?1:0)))
   return {role,job,name:nickname(data.name),route:routes[data.route]?.job===job?data.route:null,
-   progress,power:rating(job,data.gear),look:safeLook(data.look),signet:data.bag?signet(data.bag):data.signet||0}
+   progress,...(progress===trial?{echoes:echoNumber(data.bag?.journal||data)}:{}),power:rating(job,data.gear),look:safeLook(data.look),signet:data.bag?signet(data.bag):data.signet||0}
  }
  function roster(owner){
   if(!owner||!auth?.heroFiles)return []
@@ -60,7 +61,7 @@ export function partyService(log,folder,auth){
  const townTime=r=>(Date.now()-r.since)/1000
  function broadcast(r){
   if(r.field){for(const s of r.seats.values())r.field.broadcast(s);return}
-  const payload=JSON.stringify({type:'state',outdoor:r.outdoor,street:r.stage==='lobby'?[...r.seats.values()].filter(q=>q.pos).map(q=>q.pos):undefined,townTime:r.stage==='lobby'?townTime(r):undefined,area:r.area,gate:r.gate,exam:r.exam,map:r.map,code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
+  const payload=JSON.stringify({type:'state',reprise:r.reprise,ticket:r.ticket,outdoor:r.outdoor,street:r.stage==='lobby'?[...r.seats.values()].filter(q=>q.pos).map(q=>q.pos):undefined,townTime:r.stage==='lobby'?townTime(r):undefined,area:r.area,gate:r.gate,exam:r.exam,map:r.map,code:r.code,host:r.host,stage:r.stage,players:r.players,game:r.game?.snapshot()})
   for(const s of r.seats.values())if(s.p.online&&s.ws.readyState===1&&(s.ws.bufferedAmount<18000||r.stage!=='fight'))s.ws.send(payload)
  }
  function leave(s){
@@ -166,6 +167,8 @@ export function partyService(log,folder,auth){
    p.look=safeLook(stored?data.look:m.look)
    p.progress=migrate(bag,p).progress
    if(!r.training){
+    if(p.progress===trial)p.echoes=echoNumber(bag.journal)
+    if(r.reprise&&echoLock([p],r.map))return error('队伍正在挑战归星回响，'+echoLock([p],r.map))
     const target=r.gate?r.map:towns[r.area].gates[0]
     if(p.progress<requirement(target))return error('队伍位于未解锁区域，请'+prerequisite(target))
     p.cleared=p.progress>0
@@ -256,7 +259,7 @@ export function partyService(log,folder,auth){
    for(const q of r.seats.values()){q.x=null;q.pos=null;q.talking=null}
   }
   function resetGate(){
-   r.gate=false;r.exam=null;r.outdoor=false
+   r.gate=false;r.exam=null;r.outdoor=false;r.reprise=undefined;r.ticket=undefined
    for(const q of r.players)q.ready=false
   }
   if(m.type==='area'&&host&&lobby&&Number.isInteger(m.area)&&towns[m.area]){
@@ -282,6 +285,19 @@ export function partyService(log,folder,auth){
     if(!p.cleared||typeof m.id!=='string'||routes[m.id]?.job!==p.job)return error('请先通关任意普通副本，再选择本职业路线')
    }
    resetGate();r.gate=true;r.map=m.map;r.exam=m.map===trial?m.id:null
+   return broadcast(r)
+  }
+  // A switch invalidates readiness for all seats. A slow click or an
+  // older client cannot approve a different difficulty implicitly.
+  if(m.type==='reprise'){
+   if(!host||!lobby||!r.gate||r.outdoor||r.exam||r.map>=trial||m.map!==r.map||m.ticket!==r.ticket||typeof m.enabled!=='boolean')return error('请由队长在当前普通副本入口选择难度')
+   if(!!r.reprise===m.enabled)return
+   if(m.enabled){
+    const reason=echoLock(r.players,r.map)
+    if(reason)return error(reason)
+   }
+   r.reprise=m.enabled;r.ticket=randomUUID().slice(0,12)
+   for(const q of r.players)q.ready=false
    return broadcast(r)
   }
   if(m.type==='cancelGate'&&lobby&&host){resetGate();return broadcast(r)}
@@ -358,6 +374,7 @@ export function partyService(log,folder,auth){
    }catch(e){return error(e.message)}
    persist(s);return inventory(s)
   }
+  if((m.type==='ready'||m.type==='start')&&m.ticket!==r.ticket)return error('挑战难度已更改，请重新确认')
   if((m.type==='armory'||m.type==='equip'&&p.reward)&&!r.training){
    const quick=m.type==='equip',op=quick?'wear':m.op,uid=quick?p.reward.uid:m.uid
    if(typeof op!=='string')return
@@ -374,6 +391,7 @@ export function partyService(log,folder,auth){
   else if(m.type==='start'&&p.id===r.host){
    if(!r.training&&!r.gate)return error('请先走到副本入口')
    if(!r.training&&lockReason(r,r.map))return error(lockReason(r,r.map))
+   if(r.reprise&&echoLock(r.players,r.map))return error(echoLock(r.players,r.map))
    if(r.players.some(q=>!q.online||q.id!==r.host&&!q.ready))return error('请等待队员就绪')
    for(const q of r.players){q.ready=false;resetInput(r,q)}
    for(const seat of r.seats.values()){
@@ -386,7 +404,7 @@ export function partyService(log,folder,auth){
     return broadcast(r)
    }
    if(r.exam){s.original=p.route;s.borrowed=true;p.route=r.exam}
-   r.game=new Dungeon(r.players,r.training,r.map);r.stage='fight'
+   r.game=new Dungeon(r.players,r.training,r.map,Math.random,r.reprise);r.stage='fight'
    if(r.game.explore&&[...r.seats.values()].some(t=>canRing(t.bag.journal,r.map)))r.game.chime={hp:2,x:1020,z:49}
    log('start',r.code,r.players.length)
   }else return error('当前无法执行此操作')
@@ -457,9 +475,11 @@ export function partyService(log,folder,auth){
      }
      if(r.stage==='won'&&!r.training){
       const j=s.bag.journal
-      if(r.map<trial&&r.map===j.progress){
+      if(r.reprise)s.p.echoes=completeEcho(s.bag,r.game)
+      else if(r.map<trial&&r.map===j.progress){
        s.p.progress=++j.progress
        s.bag.last.unlocked=j.progress
+       if(j.progress===trial)s.p.echoes=echoNumber(j)
       }
       advanceSide(s.bag,'win',r.map)
       resolveStory(j,r.game);s.p.cleared=true;count(s.bag,r.map)

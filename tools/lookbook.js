@@ -6,8 +6,8 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {relative,resolve} from 'node:path'
 import {cast} from '../config/cast.js'
 import {order} from '../config/identity.js'
-const previous='d0a069d'
-const media={fabric:'couture',atelier:'atelier',patches:'heraldry',raiment:'raiment',accents:'accents',angles:'angles',atlas:'faces',masks:'crests',profiles:'profiles',citizens:'citizens'}
+const previous='c65ceed'
+const media={hunters:'hunters',pelts:'pelts',brocade:'brocade',inlay:'inlay',locksAtlas:'locks',fabric:'couture',atelier:'atelier',patches:'heraldry',raiment:'raiment',accents:'accents',angles:'angles',atlas:'faces',masks:'crests',profiles:'profiles',citizens:'citizens'}
 const art={},voices={}
 const embed=(name,ext='webp')=>'data:'+(ext==='webp'?'image/webp':'audio/mpeg')+';base64,'+readFileSync('client/media/'+name+'.'+ext).toString('base64')
 for(const id of [...Object.values(media),'observatory'])art[id]=embed(id)
@@ -38,7 +38,8 @@ async function library(old){
     if(f.endsWith('/visage.js')||f.endsWith('/mesh.js')){
      source=source.replace(/^(\w+)\.src=.+$/gm,(_,name)=>{
       if(!media[name])throw Error('Missing image '+name)
-      return name+'.src=book.art.'+media[name]
+      const updated=old?null:{raiment:'brocade',accents:'inlay'}[name]
+      return name+'.src=book.art.'+(updated||media[name])
      })
     }
     return {contents:source,resolveDir:resolve(args.path,'..')}
@@ -50,7 +51,7 @@ const source=readFileSync('tools/lookbook.html','utf8')
 const prior=await library(true),next=await library(false)
 const data='const book='+JSON.stringify({art,voices}).replaceAll('<','\\u003c')+';'
 const document=source.replace('/* RENDERERS */',()=>data+'\n'+prior+'\n'+next)
-const path=resolve(process.argv[2]||'../万界纪元-0.13.0-角色试衣间.html')
+const path=resolve(process.argv[2]||'../万界纪元-0.14.0-角色试衣间.html')
 if(!path.endsWith('.html'))throw Error('Choose an HTML destination')
 writeFileSync(path,document)
 console.log('Standalone fitting room',Buffer.byteLength(document),'bytes')

@@ -1,12 +1,14 @@
+import {defeatPose,defeatSpan} from './defeat.js'
 import {sampleEnemy} from './budget.js'
 import {retainer} from './retinue.js'
-import {hide,paw,pupil,tail,wingFeather,spur,skins} from './wildlife.js'
+import {hide,paw,pupil,tail,wingFeather,kiteWing,spur,skins} from './wildlife.js'
+import {sentinel,membrane,flyerBody,reaper,toadstool,leviathan,crownPiece,eliteMark} from './creatures.js'
 import {attacks} from '/config/foes.js'
 import {hunts} from '/config/hunt.js'
 import {crest} from './visage.js'
 import {humanoid,champion} from './warden.js'
 import {canvasMesh} from './mesh.js'
-import {glow,star,seal} from './astral.js'
+import {glow,star,seal,shards} from './astral.js'
 const {cos,sin,PI,min,max}=Math
 const black=0x1e1a34,metal=0x3e4563,bone=0xffefcf,brass=0xe6a348
 // Fighting silhouettes share a motion family. Individual horns, antennae,
@@ -28,12 +30,13 @@ function claw(m,x,y,z,a,len,width,col){
 function quadruped(m,d){
  const {loft,ball}=m,{k,t,run,wind,hit,dark,plate,light,boss}=d
  const tall=k==='stag',cat=k==='fox'||k==='hound',machine=k==='scrap'
- const stride=t*(k==='mole'?6:k==='hound'?11:k==='fox'?9:8),h=tall?81:cat?52:k==='lion'?63:47
+ const stride=t*(k==='mole'?6:k==='hound'?11:k==='fox'?9:8),h=tall?81:cat?52:k==='lion'?63:k==='lizard'?38:k==='mole'?42:47
  const y=-h+4*run*sin(2*stride)+12*wind-5*hit+2*sin(t*3)
  const x=34+19*hit-12*wind+run*4*cos(stride)
+ if(boss)crownPiece(m,d,x-30,y-(tall?62:44))
  for(const s of [-1,1])for(const end of [-1,1]){
   const X=end*32,phase=stride+(s===end?0:PI)+end*.5
-  const foot=X+end*4+run*18*cos(phase)-wind*9*end,Y=-8-run*21*max(0,sin(phase))
+  const foot=X+end*4+run*18*cos(phase)-wind*9*end+(d.air||0)*end*14,Y=-8-run*21*max(0,sin(phase))-(d.air||0)*(10+6*sin(t*14+end+s))
   const z=s*15
   if(d.den){
    const H=X-end*7,K=y*.58+3*run*cos(phase)
@@ -78,7 +81,7 @@ function quadruped(m,d){
  }
  for(let i=0;i<(k==='hound'?3:1);i++){
   const z=i===0?0:i===1?22:-22,ux=x+12-i*5,uy=y-(tall?43:15)+13*wind+9*hit+(i?10:0)+(d.den&&cat?[-12,6,-3][i]+sin(t*3+i*1.5)*4:0)
-  m.cloth([[x-12,y,0,18],[ux-11,uy+6,z,13],[ux,uy,z,11]],skins[k][1],7,false,.86,dark)
+  m.cloth([[x-12,y,0,18],[ux-11,uy+6,z,13],[ux,uy,z,11]],skins[d.hide||k][1],7,false,.86,dark)
   if(d.den&&!cat){
    m.cloth([[x-17,y,0,15],[x+1,y-5,0,25],[ux-3,uy+6,0,17],[ux+8,uy+3,0,7]],14,10)
    for(const s of [-1,1])m.crystal(x,uy+10,s*23,5,light,t*60)
@@ -110,6 +113,7 @@ function airborne(m,d){
  if(wing){
   for(const s of [-1,1]){
    const v=sin(t*(k==='wasp'?24:11)+s*.12),z=18*s
+   if(k==='kite'&&!d.den)kiteWing(m,d,x,y,z,v)
    for(let i=0;i<4;i++){
     if(d.den){
      const u=i*13,X=x-82-u*.48,Y=y-35+u*1.28-v*49+16*wind
@@ -118,11 +122,12 @@ function airborne(m,d){
       [X+17,Y-6-v*4,z*2.6,7,4],[X,Y,z*2.84,.12,.1]],i%2?4:9,8,false,1)
      m.cloth([[x-6,y-2,z*.38,2],[x-26,Q-5,z*1.35+s*5,4.6],[x-45-u*.5,Q+u*.36-v*7-7,z*2.1+s*4,2.5],[X,Y,z*2.84,.1]],i===0?8:4,6)
      if(!d.low)m.crystal(x-40-u*.5,Q+u*.36-v*7,z*2.1+s*7,3,light,t*60+i)
-    }else wingFeather(m,d,x,y,z,i,v)
+    }else if(k==='bat'){if(!i)membrane(m,d,x,y,z,v)}
+    else wingFeather(m,d,x,y,z,i,v)
    }
-   for(let j=0;j<2;j++){
+   if(k!=='bat')for(let j=0;j<2;j++){
     const a=1.42+sin(t*4+j)*.53+.32*wind
-    spur(m,x+j*13-10,y+8,z,a,21,3.7,k==='wasp'?81:k==='bat'?92:80,-5.5,2)
+    spur(m,x+j*13-10,y+8,z,a,21,3.7,k==='wasp'||d.forge?81:80,-5.5,2)
    }
   }
   if(d.den){
@@ -141,25 +146,11 @@ function airborne(m,d){
    m.crystal(x+32,y-4,11,6,light,t*60)
    return
   }
-  const tile=k==='wasp'?81:k==='bat'?92:88
-  m.cloth([[x-59,y-9,0,.1],[x-37,y,0,10,9],[x-23,y,0,14,13],[x-13,y,0,15,14],[x-5,y,0,14,12],[x+22,y,0,.2]],tile,9,false,.78)
-  if(!d.low)for(let i=0;i<3;i++){
-   const u=x-36+i*12
-   m.cloth([[u-9,y-15,0,.16],[u-3,y-12,0,7,11],[u,y-4,0,7,15],[u-2,y+9,0,7,12],[u-7,y+15,0,.2]],i===1?81:tile,8,true,1.36)
-  }
- }else{
-  for(let i=0;i<6;i++){
-   const a=t*(1.9+wind)+i*PI/3,dx=36*cos(a),dy=32*sin(a)
-   const z=21*sin(a*2),Q=1-.29*wind+.16*hit
-   spur(m,x+dx*Q,y+dy*Q,z,a+.56,23,7,k==='eye'?93:k==='wisp'?92:i%2?88:81,1.66)
-   if(!d.low)m.crystal(x+dx*Q,y+dy*Q,z+5.6,3.18+1.52*wind,light,t*60+i)
-  }
-  if(k==='wisp')for(let j=0;j<4;j++)claw(m,x-j*8,y,0,-1.84+.4*sin(t*5+j),57+j*5,10,j%2?light:plate)
-  if(k==='orb')for(let j=0;j<4;j++)claw(m,x-15,y,15*cos(j),.98+j*.33,57+sin(t*3+j)*9,5,brass)
-  claw(m,x,y+13,0,PI/2,36,9,plate)
- }
- if(wing&&d.mask!=null&&crest(m,d.mask,x+19,y+20,k==='bat'?48:42,-.16*hit+.08*sin(t*4),8))return
- pupil(m,d,x+(wing?16:0),y,wing?16:27,wing)
+  flyerBody(m,d,x,y)
+ }else return sentinel(m,d)
+ if(d.mask==null)return
+ if(crest(m,d.mask,x+19,y+20,k==='bat'||k==='kite'?48:42,-.16*hit+.08*sin(t*4),8))return
+ pupil(m,d,x+16,y,16,true)
 }
 // The silk queen plants four pairs of legs. The leaf reaper uses three
 // pairs for walking and two articulated scythes to lead its attack.
@@ -172,8 +163,8 @@ function carapace(m,d){
    const j=i-(legs-1)*.5,w=sin(t*9+i*2.15+s)*run,X=j*(mantis?42:36),z=s*(21+9*cos(j))
    const upper=X*.91+w*8,H=y-21+9*w+6*sin(3*t+s+i)-wind*12
    const fx=X*1.36+w*20,fy=-1-16*max(0,w)
-   cloth([[X*.36,y,0,6],[X*.57,y-6,z*.74,5],[upper,H,z,4.2],[upper+1,H+2,z,7,6],
-    [X*1.16+w*9,H*.52,z*1.23,4.2],[fx,fy-13,z*1.4,2.7],[fx-4,fy,z*1.4,.15]],9,7)
+   cloth([[X*.36,y,0,8],[X*.57,y-6,z*.74,6.6],[upper,H,z,5.8],[upper+1,H+2,z,8.4,7.2],
+    [X*1.16+w*9,H*.52,z*1.23,5.8],[fx,fy-13,z*1.4,3.6],[fx-4,fy,z*1.4,.2]],9,8)
    cloth([[upper-3,H+7,z,1],[upper,H-2,z,7],[upper,H-7,z,6],[upper-3,H-16,z,.1]],v,8)
    cloth([[upper,H+4,z,6],[X*1.16+w*9,H*.52,z*1.23,5.6],[fx,fy-13,z*1.4,.2]],i%2?v:8,6)
    crystal(upper,H,z+s*6,2.8,light,t*60+i)
@@ -224,36 +215,26 @@ function stalker(m,d){
  const y=-51+wind*12+sin(t*4)*4
  for(const s of [-1,1])for(let i=0;i<4;i++){
   const v=sin(t*8+i*2+s)*run,X=i*33-51,z=s*19
-  const mat=k==='spider'?93:k==='cap'?92:85
+  const mat=93
   m.cloth([[X*.36,y,0,7],[X*.84,y-21+v*11,z,6,6],[X*1.15+v*9,-19,z,4,4],[X*1.25+v*15,-2-13*max(0,v),z,.35]],mat,6,false,.93)
   if(s>0&&!d.low)m.crystal(X*.84,y-21+v*11,z+6,2.33,light,t*60+i)
  }
- const coat=k==='spider'?93:k==='cap'?94:85
- m.cloth([[-48,y-8,0,.1],[-38,y-6,0,17],[-24,y-9,0,25,23],[-9,y-7,0,26,25],[4,y-5,0,23,22],[17,y,0,13]],coat,10,false,.83)
- m.cloth([[3,y,0,10],[14,y,0,18,19],[22,y-2,0,16.3,18],[33,y+1,0,12],[39,y+6,0,1]],k==='spider'?80:coat,9,false,1.24)
+ const coat=93
+ m.cloth([[-54,y-10,0,.1],[-42,y-8,0,20],[-26,y-11,0,30,28],[-8,y-8,0,32,30],[6,y-5,0,27,26],[18,y,0,15]],coat,10,false,.83)
+ m.cloth([[3,y,0,10],[14,y,0,18,19],[22,y-2,0,16.3,18],[33,y+1,0,12],[39,y+6,0,1]],80,9,false,1.24)
  for(let i=0;i<(d.low?3:5);i++){
   const u=i*11-36
-  spur(m,u,y-23,0,-1.83,12.1+sin(i)*5+wind*8,5,coat,-6)
+  spur(m,u,y-23,(i%2)*8-4,-1.83,20+sin(i)*7+wind*8,7,i%2?89:coat,-6)
   if(!d.low)m.crystal(u,y-3,24-2.4*Math.abs(i-2),2.58,light,t*60+i)
- }
- if(k==='cap'){
-  m.cloth([[-3,y-59,0,.25],[-3,y-51,0,24,23],[-3,y-19,0,42,42],[-3,y-13,0,37,35],[-2,y-14,0,.15]],92,12,true,1.43)
-  for(let i=-2;i<=2;i++)m.crystal(-3+i*12,y-32+cos(i)*5,32-i*i*3,3.23+i*.52,creamColor,t*60)
  }
  for(const s of [-1,1]){
   if(!d.mask){
    m.crystal(31,y-4,s*9,5.18,light,t*60)
    claw(m,27,y+4,s*9,.7+wind,20,4,bone)
   }
-  if(k==='mantis'){
-   const A=-1.52-1.6*wind+2*hit
-   spur(m,0,y,s*19,A,67,7,85)
-   spur(m,64*cos(A),y+64*sin(A),s*19,A+2.42,61,9,94,15.2)
-  }
  }
  if(d.mask!=null)crest(m,d.mask,28,y+16,46,.14*wind-.13*hit+.039*sin(t*4),15)
 }
-const creamColor=0xffdcaf
 export function beast(c,p,cache,time,low){
  const boss=p.kind==='gate',theme=p.skin??(p.forge?7:6)
  const k=types[p.breed]||(boss?p.world===0?'soarer':p.crown===8?'paladin':kings[theme]||'knight':p.kind==='wing'?'kite':p.kind==='shell'?'scrap':'lens')
@@ -269,11 +250,11 @@ export function beast(c,p,cache,time,low){
  if(skill&&(p.warn||hit)){
   const a=skill.fx
   c.translate(0,-leap)
-  if((a==='twirl'||a==='guard')&&!den)c.rotate(u*u*PI*2)
-  else c.rotate((hit-wind)*(a==='swoop'?.43:a==='draw'?.23:a==='bind'?-.14:.09))
+  if(!(a==='twirl'||a==='guard'))c.rotate((hit-wind)*(a==='swoop'?.43:a==='draw'?.23:a==='bind'?-.14:.09))
  }
- if(p.break)c.rotate(-.27)
- if(p.flash>0){c.translate(-p.flash*1.6,-p.flash);c.rotate(-p.flash*.032)}
+ if(p.break)c.rotate(champ?-.27:-.1+.03*sin(time*.012))
+ if(p.flash>0){c.translate(-p.flash*1.6,-p.flash);c.rotate(-p.flash*.032);c.scale(1-p.flash*.008,1+p.flash*.01)}
+ if(p.h>0&&!champ)c.rotate(-min(.35,p.h*.006))
  if(p.ice)c.filter='brightness(1.25) hue-rotate(133deg)'
  if(p.elite||boss){
   glow(c,0,-72,106,108,p.phase===2?'blood':key,.58)
@@ -292,10 +273,11 @@ export function beast(c,p,cache,time,low){
    star(c,-8+cos(a)*(champ?78:54+wind*12),pos+sin(a)*(champ?78:54+wind*12),5+wind*4,tint,a)
   }
  }
- const stamp=k+theme+p.elite+p.phase+p.crown+p.world+p.warden
+ const stamp=k+theme+p.elite+p.phase+p.crown+p.world+p.warden+!!p.break+!!p.forge
+ cache.seen=time;cache.mob=p;cache.died=null;cache.form=[k,scale,key]
  const notice=p.warn?.id
- if(!cache.cv||cache.stamp!==stamp||sampleEnemy(cache,time,p.id,low,notice,hit,boss||champ)){
-  cache.warning=notice;cache.impact=hit
+ if(!cache.cv||cache.stamp!==stamp||p.flash>0&&!cache.hurt||sampleEnemy(cache,time,p.id,low,notice,hit,boss||champ)){
+  cache.warning=notice;cache.impact=hit;cache.hurt=p.flash>0
   if(!cache.cv){
    const cv=document.createElement('canvas');cv.width=430;cv.height=328
    cache.cv=cv;cache.ctx=cv.getContext('2d',{willReadFrequently:true});cache.ctx.translate(205,302)
@@ -316,23 +298,55 @@ export function beast(c,p,cache,time,low){
  c.restore()
 }
 function carve(cache,p,k,boss,den,theme,dark,plate,light,wind,hit,low,u){
-  const m=canvasMesh(!!(boss||den)&&!low)
+  const m=canvasMesh(!!(boss||den)&&!low),fx=attacks[p.warn?.id]?.fx
   const mask=boss?(p.crown??(theme<6?theme+2:theme-6)):masks[k]
   const tempo=[1.11,.86,1.35,.76,1.2,.92,1.34,.68,1.03,1.2,1.26,1.11,.78,.85,.77,1.12,.8,1.29][p.breed]||1
-  const d={k,boss,den,low,mask,dark,plate,light:den?den.color:p.phase===2?0xff6532:light,wind,hit,t:cache.t*tempo,run:cache.run}
-  m.begin(.29+sin(cache.t*1.6)*.06+wind*.22+(den?.zone===4&&p.warn&&attacks[p.warn.id]?.fx==='twirl'?u*u*(3-2*u)*2*PI:0),den?[1,4,5,5,3,2,2,2][den.zone]:0)
+  const forge=!!p.forge&&!boss,stagger=p.break?1:0,hurt=min(1,(p.flash||0)/7)
+ const d={k,boss,den,low,mask:forge&&k==='kite'?34:mask,dark,plate,light:den?den.color:p.phase===2?0xff6532:light,
+  wind:max(wind,stagger*.75),hit,t:cache.t*tempo,run:cache.run,forge,hide:forge&&k==='scrap'?'ember':null,
+  rage:boss&&p.phase===2,world:p.world,stagger,hurt,air:p.h>0?min(1,p.h/30):0}
+  // Spins turn the body about its own axis instead of flipping the sprite.
+  const spin=p.warn&&(den?den.zone===4&&fx==='twirl':fx==='twirl'||fx==='guard')?u*u*(3-2*u)*2*PI:0
+  m.begin(.29+sin(cache.t*1.6)*.06+wind*.22+spin,den?[1,4,5,5,3,2,2,2][den.zone]:0)
   if(k==='soarer'){
-   const y=-101+12*sin(cache.t*2)+wind*9
-   m.loft([[-137,y-24,0,2],[-84,y,0,18],[-39,y,0,31],[10,y,0,48],[58,y,0,25],[69,y,0,0]],dark,10)
-   for(let j=0;j<7;j++){
-    claw(m,-34+j*9,y,23,-2.36+sin(cache.t*3)*.51+j*.23,104-j*6,11,j%2?light:plate)
-    claw(m,-55+j*6,y+9,19,2.77-sin(cache.t*2)*.24-j*.12,87-j*5,8,j%2?brass:plate)
-   }
-   crest(m,11,45,y+41,94,.12*wind,17)
-  }else if(animal.has(k))quadruped(m,d)
+  leviathan(m,d,(x,y)=>crest(m,11,x,y,90,.12*wind-.1*hit,17))
+ }else if(animal.has(k))quadruped(m,d)
   else if(flight.has(k))airborne(m,d)
   else if(den)carapace(m,d)
-  else if(['mantis','cap','spider'].includes(k))stalker(m,d)
-  else retainer(m,d)
+ else if(k==='mantis')reaper(m,d,(x,y)=>crest(m,mask,x,y,44,.14*wind-.13*hit+.039*sin(d.t*4),15))
+ else if(k==='cap')toadstool(m,d)
+ else if(k==='spider')stalker(m,d)
+ else retainer(m,d)
+ if(p.elite&&!den&&!boss)eliteMark(m,d,animal.has(k)?-6:0,animal.has(k)?-92:k==='spider'?-92:k==='cap'?-112:k==='mantis'?-140:flight.has(k)?(k==='lens'||k==='orb'?-150:-122):-156)
   return m.end(cache.ctx,null,true)
+}
+// Reuse the last painted layer: no extra rasterisation while a pack falls.
+export function fallen(c,p,cache,time,low){
+ if(!cache.cv||!cache.form)return
+ cache.died??=time
+ const [k,scale,key]=cache.form,boss=p.kind==='gate'
+ const u=min(1,max(0,(time-cache.died)/defeatSpan(boss)))
+ const champ=humanoid(p.warden)
+ const family=champ?'biped':k==='soarer'||k==='wasp'||k==='bat'||k==='kite'?'wing':flight.has(k)?'float':animal.has(k)?'beast':k==='spider'||k==='mantis'||k==='cap'?'crawler':'biped'
+ const q=defeatPose(family,u,-(p.h||0)/scale)
+ c.save();c.scale(p.face*scale,scale)
+ const base=c.globalAlpha
+ c.globalAlpha=base*q.alpha
+ c.fillStyle='#06102688';c.beginPath();c.ellipse(q.x*.6,0,(boss?98:54)/scale,12/scale,0,0,7);c.fill()
+ c.save();c.translate(q.x,q.y)
+ if(family==='float'){c.translate(0,-80);c.rotate(q.rot);c.scale(q.sx,q.sy);c.translate(0,80)}
+ else{c.rotate(q.rot);c.scale(q.sx,q.sy)}
+ if(q.flash>0&&!low)c.filter='brightness('+(1+q.flash*1.4).toFixed(2)+')'
+ const rect=cache.box
+ if(rect)c.drawImage(cache.cv,rect[0],rect[1],rect[2],rect[3],rect[0]-205,rect[1]-302,rect[2],rect[3])
+ else c.drawImage(cache.cv,-205,-302)
+ c.restore()
+ c.globalAlpha=base
+ if(!low){
+  c.save();c.translate(q.x,-50)
+  glow(c,0,0,70,70,key,.7*(1-u))
+  shards(c,u,key,cache.t||0,boss?16:8,boss?1.1:.7)
+  c.restore()
+ }
+ c.restore()
 }

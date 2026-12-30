@@ -1,4 +1,5 @@
 import {styles} from './raiment.js'
+import {legGear} from './adornment.js'
 // Cut patterns are expressed in local model units. All panels use the same
 // projected depth as the boots, weapon and body. A hem follows a running knee,
 // while its back seam follows the delayed rotation of the pelvis.
@@ -25,6 +26,8 @@ export function mantle(m,r,p,theme,spec,pelvis,low){
  const opening=light?max(.48,slit):slit
  const sway=r.hemYaw||0
  const lower=theme===1?.92:theme===3?.65:1
+ // Separate cuts per body: a fuller, longer skirt or a straighter, squarer hem.
+ const soft=spec?.body===1,firm=spec?.body===0
  if(!p.detail)for(const sign of [-1,1]){
   const fabric=[],seam=[],edgeLine=[],leg=sign>0?r.front:r.back
   const lift=max(0,leg[0][1]+41-leg[1][1])*.64,patrol=light?.62:1
@@ -38,18 +41,18 @@ export function mantle(m,r,p,theme,spec,pelvis,low){
     const a=sign*(d+(PI-d)*t)+sway*f*.53+(r.hipYaw||0)*(1-u)
     const frontness=cos(a),near=sin(a)
     const w=frontness*.5+.5,pleat=sin(t*PI*(wing?8:6)-1.04+gust*.22)
-    const length=(front*w+back*(1-w)+(sign>0?1:-1)*sin(PI*t)*(theme===1?10:2))*patrol
-    const fold=pleat*u*(wing?2.45:1.55)
+    const length=(front*w+back*(1-w)+(sign>0?1:-1)*sin(PI*t)*(theme===1?10:2))*patrol*(soft?1.05+w*.25:firm?.92:1)
+    const fold=pleat*u*(wing?2.45:1.55)*(soft?1.45:1)
     const backdraft=wind*(.26+.73*t)
     const narrow=(1-u)*.3
     const skirt=sin(t*PI*2)*(theme===1?3:1.2)+cos(t*PI*4)*(theme===2?3:1.3)
-    const gore=spec?[9,6,4,3,10,5][theme]*Math.pow(abs(sin(PI*t*2)),3):0
+    const gore=spec?[9,6,4,3,10,5][theme]*(soft?.8*abs(sin(PI*t*3)):Math.pow(abs(sin(PI*t*2)),3)):0
     const bottom=(length+skirt)*u+gore*f
     const push=(max(0,drive)+lift*.38)*knee*w*w
-    const skirtX=x+frontness*(13.35+u*(9+flare*.22)+fold)+push-(1-w)*u*6
+    const skirtX=x+frontness*(13.35+u*(9+flare*.22+(soft?3:0))+fold)+push-(1-w)*u*6
       -backdraft*bottom*.58*u+f*(2.2*gust-.56*drag)+max(0,-drive)*knee*min(0,frontness)*.65
     const skirtY=y-.89+near*pelvis*(r.hipTilt||0)*(1-u)+bottom-lift*w*w*knee*lower-f*backdraft*length*.17+f*gust*2.35+bounce
-    const skirtZ=near*(pelvis+1.38+u*(flare+1.62)+fold-narrow+wind*u*3.2)+shift*(1-u)+lean+sign*.38
+    const skirtZ=near*(pelvis+1.38+u*(flare+1.62+(soft?6:firm?-1:0))+fold-narrow+wind*u*3.2)+shift*(1-u)+lean+sign*.38
     const point=[skirtX,skirtY,skirtZ,t,u]
     arc.push(point)
     if(!low&&!j)seam.push([skirtX+.08,skirtY,skirtZ+sign*.22,.59])
@@ -74,7 +77,7 @@ export function mantle(m,r,p,theme,spec,pelvis,low){
  }
  if(light||!full&&(theme===3||npc&&theme!==1))return
  const length=(full?126:[128,116,99,76,105,124][theme])*(npc?.75:1)
- const width=(full?41:wing?33:theme===4?21:34)
+ const width=(full?41:wing?33:theme===4?21:34)*(soft?.9:firm?1.06:1)
  const cape=[],rim=[],left=[],right=[]
  const M=low?6:p.preview?14:10
  for(let i=0;i<=rows;i++){
@@ -122,7 +125,7 @@ export function footwork(m,r,p,theme,spec,pelvis,slim,low,N){
  const boot=spec?64+theme:patterns[theme][7]
  const shoeTile=spec?[60,55,56,63,60,61][theme]:boot
  const greave=spec?styles[theme][2]:patterns[theme][8],metal=theme===0||theme===5
- const bootWidth=[.974,.881,.926,1.096,.912,.972][theme]*(spec?.width||1)
+ const bootWidth=[.974,.881,.926,1.096,.912,.972][theme]*(spec?.width||1)*(spec?(slim?.9:1.06):1)
  const stance=r.stance||0
  const flare=theme===1||theme===2,roll=r.legRoll||0
  for(const sign of [-1,1]){
@@ -170,9 +173,10 @@ export function footwork(m,r,p,theme,spec,pelvis,slim,low,N){
     m.ball(X+.4,Y,Z+sign*5.67,1.46,1.61,.91,trim,6)
    }
   }
+  if(spec&&p.signet&&!low&&p.warden==null)legGear(m,r,p,theme,sign,station,bootWidth)
   // Ankle and toe box taper gradually into the outsole, without a gap.
-  m.cloth([shoe(-6.5,2,1.5,3),shoe(-5,.75,6,5.16),shoe(-1,0,8.35,5.94),shoe(4,1.4,6.96,5.94),shoe(8,3.1,5.18,5.67),shoe(toe-3,4.7,3.45,4.73),shoe(toe,5,1.4,2)],shoeTile,N,false,.34*sign)
-  m.loft([shoe(-6.45,5.2,1.26,4.3),shoe(-5.4,6.42,3.48,5.58),shoe(0,6.43,3.31,5.64),shoe(5,6.24,2.08,5.69),shoe(9,7.24,2.39,5.69),shoe(toe-2,7.85,1.64,4.7),shoe(toe,6,.8,1.65)],0x241c2c,8)
+  m.cloth([shoe(-8.2,2.4,2.3,3.5),shoe(-5,.75,6.3,5.3),shoe(-1,0,8.5,6.05),shoe(4,1.4,7.15,6.05),shoe(8,3.1,5.4,5.8),shoe(toe-2,4.9,3.6,4.9),shoe(toe+1.6,5.2,1.15,1.7)],shoeTile,N,false,.34*sign)
+  m.loft([shoe(-8.1,5.4,1.5,4.5),shoe(-5.4,6.42,3.6,5.7),shoe(0,6.43,3.4,5.7),shoe(5,6.24,2.2,5.75),shoe(9,7.24,2.5,5.75),shoe(toe-1,7.9,1.7,4.8),shoe(toe+1.4,6.1,.7,1.5)],0x241c2c,8)
   if(!low){
    m.loft([shoe(6,5.6,.24,5.13),shoe(toe-3,6.55,.65,5.32),shoe(toe+.1,5.68,.56,1.6)],trim,6)
    if(metal)m.cloth([shoe(7,2.1,1.9,5.4),shoe(11,2.8,2.25,5.55),shoe(toe-1,4,.57,3)],spec?61:greave,8,false,.67*sign)

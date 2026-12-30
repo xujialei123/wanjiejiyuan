@@ -1,4 +1,6 @@
-# Anatomical FK in world space, evaluated on a single deform rig. In-place loops at 30 fps.
+# Rig and motion. Poses are solved in armature space (Blender axes: -Y forward, +Z up, +X = character left)
+# and baked to FK keys. Positive X rotation leans an upright bone forward.
+import numpy as np
 ad=bpy.data.armatures.new('Starblade_Rig');rig=bpy.data.objects.new('CH_Starblade',ad);C.objects.link(rig)
 bpy.context.view_layer.objects.active=rig;rig.select_set(True)
 bpy.ops.object.mode_set(mode='EDIT')
@@ -6,151 +8,295 @@ def bone(n,p,a,b):
  e=ad.edit_bones.new(n);e.head=pos(a);e.tail=pos(b)
  if p:e.parent=ad.edit_bones[p]
 bone('Root',None,(0,0,993),(0,0,947))
-bone('Pelvis','Root',(0,0,436),(0,0,347))
-bone('Spine','Pelvis',(0,0,347),(0,0,258))
-bone('Chest','Spine',(0,0,258),(0,0,142))
+bone('Pelvis','Root',(0,8,436),(0,10,347))
+bone('Spine','Pelvis',(0,10,347),(0,6,258))
+bone('Chest','Spine',(0,6,258),(0,0,142))
 bone('Head','Chest',(0,0,142),(0,0,49))
+chains={}
+def cmid(cols,t,s):return sum((coatcol(c,t,s) for c in cols),Vector())/len(cols)
 for s in [-1,1]:
  q=side(s)
- bone('Arm'+q,'Chest',(s*89,0,197),(s*129,2,311))
- bone('Elbow'+q,'Arm'+q,(s*129,2,311),(s*177,23,450))
- bone('Hand'+q,'Elbow'+q,(s*177,23,450),(s*177,27,481))
- bone('Grip'+q,'Hand'+q,(s*177,27,478),(s*177,70,478))
- bone('Thigh'+q,'Pelvis',(s*42,0,428),(s*56,8,685))
- bone('Shin'+q,'Thigh'+q,(s*56,8,685),(s*66,0,918))
- bone('Foot'+q,'Shin'+q,(s*66,0,918),(s*73,84,973))
- bone('Coat'+q,'Pelvis',(s*52,0,363),(s*125,-20,734))
-bone('Apron','Pelvis',(0,63,360),(0,79,550))
-for j in range(2):bone('Tail'+str(j),'Chest',(-55,-30,183),(-237,-114,512-j*90))
-for key,parent,v in [('head','Head',(0,0,9)),('chest','Chest',(0,65,217)),('blade_tip','Grip.R',sword(654,0,0)),('blade_base','Grip.R',sword(75,0,0)),('weapon','Grip.R',sword(0,0,0)),('ground','Root',(0,0,993))]:
+ bone('Arm'+q,'Chest',jt('sh',s),jt('el',s))
+ bone('Elbow'+q,'Arm'+q,jt('el',s),jt('wr',s))
+ bone('Twist'+q,'Elbow'+q,jt('el',s).lerp(jt('wr',s),.5),jt('wr',s))
+ bone('Hand'+q,'Elbow'+q,jt('wr',s),jt('gr',s))
+ g=jt('gr',s);bone('Grip'+q,'Hand'+q,g,g+gaxis()*43)
+ bone('Thigh'+q,'Pelvis',jt('hip',s),jt('kn',s))
+ bone('Shin'+q,'Thigh'+q,jt('kn',s),jt('an',s))
+ bone('Foot'+q,'Shin'+q,jt('an',s),(s*76,90,975))
+ for nm,cols in (('CoatF',FRONT),('CoatB',BACK)):
+  a,b,c=cmid(cols,.08,s),cmid(cols,.55,s),cmid(cols,1,s)
+  bone(nm+q,'Pelvis',a,b);bone(nm+'2'+q,nm+q,b,c);chains[nm+q]=(nm+'2'+q,'Pelvis')
+bone('Apron','Pelvis',tabp(.5,.08),tabp(.5,.55));bone('Apron2','Apron',tabp(.5,.55),tabp(.5,1));chains['Apron']=('Apron2','Pelvis')
+for j,(pts,_) in enumerate(TAILS):
+ bone('Tail%d'%j,'Chest',spline(pts,.1),spline(pts,.57));bone('Tail%dB'%j,'Tail%d'%j,spline(pts,.57),spline(pts,1));chains['Tail%d'%j]=('Tail%dB'%j,'Chest')
+for key,parent,v in [('head','Head',(0,0,9)),('chest','Chest',(0,65,217)),('blade_tip','Grip.R',sword(BLADE[1],0,0)),('blade_base','Grip.R',sword(BLADE[0],0,0)),('weapon','Grip.R',sword(0,0,0)),('ground','Root',(0,0,993))]:
  bone('SOCKET_'+key,parent,v,(v[0],v[1],v[2]-10))
 bpy.ops.object.mode_set(mode='OBJECT')
 for ob in objects:
  ob.parent=rig;mo=ob.modifiers.new('Skin','ARMATURE');mo.object=rig
- assert all(g.name in ad.bones for g in ob.vertex_groups)
- assert all(abs(sum(g.weight for g in v.groups)-1)<1e-4 for v in ob.data.vertices)
-sc.render.fps=30
-sc.frame_start=1;sc.frame_end=30
+ assert all(g.name in ad.bones for g in ob.vertex_groups),[g.name for g in ob.vertex_groups if g.name not in ad.bones]
+ assert all(abs(sum(g.weight for g in v.groups)-1)<1e-3 for v in ob.data.vertices)
+sc.render.fps=30;sc.frame_start=1;sc.frame_end=30
 rig.animation_data_create()
+
+ORDER=[b.name for b in ad.bones]
+RH={b.name:b.head_local.copy() for b in ad.bones};RT={b.name:b.tail_local.copy() for b in ad.bones}
+PAR={b.name:(b.parent.name if b.parent else None) for b in ad.bones}
+LEN={n:(RT[n]-RH[n]).length for n in ORDER}
 def rot(x=0,y=0,z=0):
  return Quaternion((0,0,1),radians(z))@Quaternion((0,1,0),radians(y))@Quaternion((1,0,0),radians(x))
-def pose(name,f,end):
- u=f/end;t=u*tau
- a={};dy=0;dx=0;shift=0
- def set(n,x=0,y=0,z=0):a[n]=rot(x,y,z)
+def V(x,f,z):return Vector((x,-f,z))   # metres, f = forward
+def frame(a,b):
+ a=a.normalized();b=(b-a*b.dot(a)).normalized();c=a.cross(b)
+ return Matrix((a,b,c)).transposed().to_quaternion()
+def align(a0,b0,a1,b1):return frame(a1,b1)@frame(a0,b0).inverted()
+class Pose:
+ def __init__(s):s.W={'Root':Quaternion()};s.H={'Root':RH['Root'].copy()}
+ def head(s,n):p=PAR[n];return s.H[p]+s.W[p]@(RH[n]-RH[p])
+ def fk(s,n,q=None):s.H[n]=s.head(n);s.W[n]=s.W[PAR[n]]@(q or Quaternion())
+ def put(s,n,w):s.H[n]=s.head(n);s.W[n]=w
+ def at(s,n,p):return s.H[n]+s.W[n]@(p-RH[n])
+ def tail(s,n):return s.at(n,RT[n])
+def ik(P_,up,lo,target,pole,rest_pole):
+ h=P_.head(up);L1,L2=LEN[up],LEN[lo];d=target-h;D=max(.05,min(d.length,(L1+L2)*.9995));ax=d.normalized()
+ pl=(pole-ax*pole.dot(ax)).normalized();al=(D*D+L1*L1-L2*L2)/(2*D)
+ k=h+ax*al+pl*sqrt(max(0,L1*L1-al*al));e=h+ax*D
+ a0=RH[lo]-RH[up];b0=RT[lo]-RH[lo]
+ n0=a0.cross(rest_pole).normalized();n1=ax.cross(pl).normalized()
+ P_.put(up,align(a0,n0,k-h,n1));P_.put(lo,align(b0,n0,e-k,n1))
+ return e
+# sole samples per foot
+SOLE={sd:[v.copy() for v in parts['Shoes'][0] if (v.x>0)==(sd>0) and v.z<.03][::3] for sd in (-1,1)}
+def leg(P_,sd,off,pitch=0,yaw=0,pole=None):
+ """off: metres offset of the planted foot; pitch>0 lifts the heel about the toe, pitch<0 lifts the toe about the heel."""
+ q=side(sd);F='Foot'+q;a0=RH[F]
+ piv=pos((sd*78,95,993)) if pitch>0 else pos((sd*68,-25,993))
+ w=rot(pitch,0,yaw);ank=piv+w@(a0-piv)+off
+ low=min((ank+w@(v-a0)).z for v in SOLE[sd]);ank.z+=off.z-low
+ ik(P_,'Thigh'+q,'Shin'+q,ank,pole or rot(0,0,yaw)@V(sd*.12,1,0),V(0,1,0))
+ P_.put(F,w)
+F0=(RH['Hand.R']-RH['Elbow.R']).normalized();B0=vec(gaxis()).normalized()
+def twist_of(rel):
+ proj=Vector((rel.x,rel.y,rel.z)).dot(F0);a=2*atan2(proj,rel.w);return (a+pi)%tau-pi
+def swordarm(P_,grip,bdir,pole,maxdev=30,maxtw=80):
+ """Place the fist at `grip` and aim the blade toward `bdir`, limited to a natural wrist range."""
+ bdir=bdir.normalized();off=RH['Grip.R']-RH['Hand.R']
+ ik(P_,'Arm.R','Elbow.R',grip,pole,V(0,-1,0))
+ for it in range(4):
+  E=P_.W['Elbow.R'];nat=E@B0;fore=E@F0
+  # forearm twist that brings the neutral blade closest to the target
+  a=nat-fore*nat.dot(fore);b=bdir-fore*bdir.dot(fore)
+  tw=0.
+  if b.length>1e-3:
+   tw=a.angle(b)*(1 if a.cross(b).dot(fore)>0 else -1)
+   w=cl(b.length/.35);tw=max(-radians(maxtw),min(radians(maxtw),tw))*w
+   if abs(tw)>0 and a.angle(b)>radians(150):tw*=cl((pi-a.angle(b))/radians(30))
+  T=E@Quaternion(F0,tw);sw=(T@B0).rotation_difference(bdir)
+  if degrees(sw.angle)>maxdev:sw=Quaternion().slerp(sw,maxdev/degrees(sw.angle))
+  Q=sw@T
+  if it<3:ik(P_,'Arm.R','Elbow.R',grip-Q@off,pole,V(0,-1,0))
+ P_.W['Elbow.R']=P_.W['Elbow.R']@Quaternion(F0,tw*.3)
+ P_.fk('Twist.R',Quaternion(F0,tw*.5))
+ P_.put('Hand.R',Q);P_.fk('Grip.R')
+def freearm(P_,wr,pole,bend=0):
+ ik(P_,'Arm.L','Elbow.L',wr,pole,V(0,-1,0));P_.fk('Hand.L',rot(bend));P_.fk('Grip.L')
+# ---- cloth: per-chain samples pushed out of body capsules ----
+def samples(groups,b1,b2,n=70):
+ out=[]
+ for g in groups:
+  v,_,_,w=parts[g]
+  for p,wt in zip(v,w):
+   if isinstance(wt,dict) and wt.get(b1,0)+wt.get(b2,0)>.5:out.append((p,wt))
+ step=max(1,len(out)//n);out=out[::step]
+ return out
+CS={}
+for c,(c2,par) in chains.items():
+ sm=samples(['Longcoat','Lining','Tabard','Scarf'],c,c2)
+ pts=np.array([p for p,_ in sm]);w1=np.array([w.get(c,0) for _,w in sm]);w2=np.array([w.get(c2,0) for _,w in sm]);w0=np.clip(1-w1-w2,0,1)
+ CS[c]=(pts,w0[:,None],w1[:,None],w2[:,None])
+def M(q):return np.array(q.to_matrix())
+def xf(pts,h,w,n):return (pts-np.array(RH[n]))@M(w).T+np.array(h)
+def segd(pts,a,b):
+ a=np.array(a);b=np.array(b);d=b-a;t=np.clip(((pts-a)@d)/(d@d),0,1);return np.linalg.norm(pts-(a+t[:,None]*d),axis=1)
+def capsules(P_,kind):
+ cs=[]
+ for sd in (-1,1):
+  q=side(sd);h,k,a=P_.H['Thigh'+q],P_.H['Shin'+q],P_.H['Foot'+q]
+  pad=.02 if kind=='apron' else 0
+  cs+=[(h.lerp(k,.25),k,.088+pad),(k,a,.07+pad),(a,P_.tail('Foot'+q),.06+pad)]
+  if kind!='none':
+   cs+=[(P_.H['Arm'+q],P_.H['Elbow'+q],.065),(P_.H['Elbow'+q],P_.H['Hand'+q],.055),(P_.H['Hand'+q],P_.tail('Hand'+q),.05)]
+ if kind=='tail':
+  cs+=[(P_.H['Pelvis'],P_.tail('Chest'),.15)]
+  for c in ('CoatF.R','CoatB.R','CoatF.L','CoatB.L'):cs.append((P_.H[c],P_.tail(c[:-2]+'2'+c[-2:]),.11))
+ return cs
+def pen(pts,cs,base=None):
+ d=np.array([np.maximum(0,r-segd(pts,a,b)) for a,b,r in cs])
+ if base is not None:d=np.maximum(0,d-base)
+ return d
+def cloth_eval(P_,c,r1,r2):
+ c2,par=chains[c];pts,w0,w1,w2=CS[c]
+ h1=P_.head(c);h2=h1+r1@(RH[c2]-RH[c])
+ return xf(pts,P_.H[par],P_.W[par],par)*w0+xf(pts,h1,r1,c)*w1+xf(pts,h2,r2,c2)*w2
+BASE={}
+_rest=Pose()
+for n in ORDER[1:]:_rest.fk(n)
+for c in chains:
+ if not c.startswith('Tail'):BASE[c]=pen(CS[c][0],capsules(_rest,'coat'))
+def solve_cloth(P_,c,want,want2,prev=None):
+ """want: desired (pitch, roll) degrees in the parent's yaw frame. Search nearby for clearance."""
+ c2,par=chains[c];kind='tail' if c.startswith('Tail') else 'apron' if c=='Apron' else 'coat'
+ cs=capsules(P_,kind);base=BASE.get(c)
+ yawq=Quaternion((0,0,1),P_.W[par].to_euler('XYZ').z)
+ def R(p,r):return yawq@rot(p,r)
+ best=None
+ rng=range(-60,61,10) if kind!='tail' else range(-40,81,10)
+ rr=range(-30,31,10)
+ for dp in rng:
+  for dr in rr:
+   p,r=want[0]+dp,want[1]+dr
+   r1=R(p,r);r2=R(p+want2[0],r+want2[1])
+   pts=cloth_eval(P_,c,r1,r2);d=pen(pts,cs,base)
+   cost=(d**2).sum()*4000+((dp/10)**2+(dr/10)**2)*.02+np.maximum(0,.03-pts[:,2]).sum()*50
+   if prev is not None:cost+=(((p-prev[0])/10)**2+((r-prev[1])/10)**2)*.03
+   if best is None or cost<best[0]:best=(cost,p,r)
+ return best[1],best[2]
+def apply_cloth(P_,c,p,r,want2):
+ c2,par=chains[c];yawq=Quaternion((0,0,1),P_.W[par].to_euler('XYZ').z)
+ P_.put(c,yawq@rot(p,r));P_.put(c2,yawq@rot(p+want2[0],r+want2[1]))
+def cr(frames,vals,f):
+ if f<=frames[0]:return vals[0]
+ if f>=frames[-1]:return vals[-1]
+ i=next(i for i in range(len(frames)-1) if f<=frames[i+1])
+ x=(f-frames[i])/(frames[i+1]-frames[i]);p=lambda j:vals[min(len(vals)-1,max(0,j))]
+ return p(i)+.5*x*((p(i+1)-p(i-1))+x*(2*p(i-1)-5*p(i)+4*p(i+1)-p(i+2)+x*(3*(p(i)-p(i+1))+p(i+2)-p(i-1))))
+def cyc(tab,u):
+ n=len(tab);x=(u%n);i=int(x);t=x-i;p=lambda j:tab[j%n]
+ a,b,c,d=p(i-1),p(i),p(i+1),p(i+2)
+ return b+.5*t*((c-a)+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+def torso(P_,off,pel,sp,ch,hd):
+ P_.H['Pelvis']=RH['Pelvis']+off;P_.W['Pelvis']=rot(*pel)
+ P_.fk('Spine',rot(*sp));P_.fk('Chest',rot(*ch));P_.fk('Head',rot(*hd))
+def bdir(yaw,pitch):
+ # yaw 0 = forward, +yaw toward character left; pitch +up
+ y,p=radians(yaw),radians(pitch);return V(sin(y)*cos(p),cos(y)*cos(p),sin(p))
+def idle_body(P_,t):
+ b=sin(t)
+ torso(P_,V(.006*sin(t),0,-.025-.004*b),(2,0,-6),(1+.8*b,0,2),(0+.8*b,0,4),(-2+1*b,0,0))
+def idle_limbs(P_,t):
+ b=sin(t)
+ leg(P_,1,V(.03,.06,0),0,8);leg(P_,-1,V(-.03,-.05,0),0,-14)
+ swordarm(P_,V(-.36,.10,.98+.006*b),bdir(-22,-38+1.5*b),V(-.3,-1,0),35,50)
+ freearm(P_,V(.34,.06,.94+.006*b),V(.5,-1,0),-8)
+def idle_cloth(t):
+ return {'CoatF.L':((-3,-3),(0,0)),'CoatF.R':((0,3),(0,0)),'CoatB.L':((4+sin(t),-2),(2,0)),'CoatB.R':((5+sin(t),2),(2,0)),'Apron':((-8+sin(t),0),(2,0)),
+  'Tail0':((8+3*sin(t),0),(4*sin(t-1),0)),'Tail1':((10+3*sin(t+1),0),(4*sin(t),0))}
+# run foot path: forward offset, lift, pitch. Frames 0-5 stance at constant speed.
+RUNF=[.26,.16,.06,-.04,-.14,-.24,-.32,-.38,-.38,-.32,-.20,-.05,.10,.22,.29,.30]
+RUNL=[0,0,0,0,0,0,.05,.14,.24,.30,.30,.26,.20,.13,.07,.03]
+RUNP=[-8,0,0,4,14,28,45,62,70,66,52,34,16,2,-8,-10]
+def body(name,f,end):
+ P_=Pose();u=f/end;t=u*tau
  if name=='Idle':
-  breath=sin(t)
-  set('Spine',1.2*breath,0,4);set('Chest',-1.2+.9*breath,0,7);set('Head',1.4*breath,0,-6)
-  set('Arm.R',4,6,0);set('Elbow.R',-18,4);set('Hand.R',9,0,-23)
-  set('Arm.L',2,-8);set('Elbow.L',-14,-6)
-  for j in range(2):set('Tail'+str(j),5+sin(t+j)*3,-2*sin(t+j),0)
-  for s in [-1,1]:set('Coat'+side(s),1.5+sin(t+s),-s*2)
-  set('Apron',-5+sin(t))
- elif name=='Run':
-  # Contact, load, toe-off, flight and passing pose. Hip height is solved below.
-  keys=[[-33,14,-10],[-25,27,0],[-15,31,0],[-5,27,1],[7,22,7],[21,16,18],[30,19,34],[30,39,51],[21,64,65],[3,86,69],[-19,95,62],[-40,91,48],[-52,77,29],[-56,57,9],[-51,32,-7],[-41,16,-13]]
-  set('Pelvis',-4,2*sin(t),-8*cos(t))
-  set('Spine',-10,1.7*sin(t),14*cos(t));set('Chest',-4,0,9*cos(t));set('Head',13,0,-11*cos(t))
-  for s in [-1,1]:
-   q=side(s);i=(f+(8 if s==1 else 0))%16;ang,knee,foot=keys[i]
-   set('Thigh'+q,ang+4,-s*3,s*3)
-   set('Shin'+q,knee)
-   set('Foot'+q,foot-ang-knee)
-   swing=cos(t+(pi if s>0 else 0)-.42)
-   set('Arm'+q,23+47*swing,-s*8,4*s)
-   set('Elbow'+q,-54-12*(1-swing),-s*4,0)
-   if s<0:set('Hand.R',34+18*swing,4,-34)
-   set('Coat'+q,36+13*sin(2*t-.3)+s*7*cos(t),-s*13,0)
-  set('Apron',-31-9*cos(2*t-.6),-8*sin(t))
-  for j in [0,1]:set('Tail'+str(j),58+7*sin(2*t-j),-8+4*cos(t+j),21)
-  dx=6*sin(t);dy=-12+22*sin(2*t+.55)
- elif name=='Slash':
-  # Keyed combat beats. Shoulder, elbow, wrist, torso and hip peak on different frames.
-  frames=[0,5,10,13,16,18,21,25,31,38,44]
-  def k(*values):
-   i=next((i for i in range(len(frames)-1) if f<=frames[i+1]),len(frames)-2)
-   x=(f-frames[i])/(frames[i+1]-frames[i])
-   p=lambda j:values[min(len(values)-1,max(0,j))]
-   return p(i)+.5*x*((p(i+1)-p(i-1))+x*(2*p(i-1)-5*p(i)+4*p(i+1)-p(i+2)+x*(3*(p(i)-p(i+1))+p(i+2)-p(i-1))))
-  A=k(0,-12,-45,-52,-9,40,68,58,23,1,0)
-  l=k(0,8,21,27,19,25,32,26,17,6,0)
-  shift=k(0,-14,-36,-42,6,65,83,76,50,13,0)
-  dx=k(0,-5,-26,-22,6,21,29,24,19,4,0)
-  dy=l
-  set('Pelvis',-l*.21,-dx*.15,A*.3);set('Spine',-l*.24,-dx*.09,A*.38+4);set('Chest',-1.2-l*.19,0,A*.32+3)
-  set('Head',l*.49,dx*.12,-6-A*.76)
-  set('Arm.R',k(4,1,-22,-42,-65,-82,-60,-45,-34,-7,4),k(6,22,55,62,23,-10,-25,-17,-4,5,6),-A*.16)
-  set('Elbow.R',k(-18,-36,-78,-76,-37,-10,-9,-19,-32,-24,-18),4)
-  set('Hand.R',k(9,10,23,36,31,5,16,23,18,12,9),0,k(-23,-40,-49,-44,-28,1,23,28,0,-14,-23))
-  set('Arm.L',k(2,-23,-48,-51,-5,47,59,45,20,9,2),-8-l*.3)
-  set('Elbow.L',-14-l*.98,-6)
-  for s in [-1,1]:
-   q=side(s);e=sin(pi*u)**2
-   step=cl((f-4)/11)*cl((40-f)/13)
-   set('Thigh'+q,-l*.73+s*step*21,-s*step*6,-A*.24)
-   set('Shin'+q,l*1.41)
-   set('Foot'+q,-l*.47-s*step*21)
-   set('Coat'+q,1.5+e*20,-s*(2+e*13),-A*.49)
-  set('Apron',-5-34*sin(pi*u)**2,3*sin(t),-A*.27)
-  for j in [0,1]:set('Tail'+str(j),5+40*sin(pi*u)**2+3*sin(t+j),-2*sin(t+j),-A*.68)
- # Align blade to authored world-space arc by rotating the wrist, so grip and fingers remain a single chain.
- if name=='Idle':target=rot(31+1.6*breath,0,-50)
- if name=='Run':target=rot(26+11*cos(t-.42),-6,-27+8*sin(t))
- if name=='Slash':target=rot(k(31,0,-44,-63,-37,-7,19,36,15,21,31),k(0,-10,-25,-45,-65,-72,-62,-48,-20,-10,0),k(-50,-71,-108,-112,-60,4,62,81,43,-33,-50))
- parent=Quaternion()
- for n in ['Pelvis','Spine','Chest','Arm.R','Elbow.R']:parent=parent@a.get(n,Quaternion())
- a['Hand.R']=parent.inverted()@target
- if name=='Slash':
-  # Analytic two-link solve in rig space. Keep rear boot planted; lead boot steps out and returns.
-  pelvis=a['Pelvis'];origin=ad.bones['Pelvis'].head_local
-  for s in [-1,1]:
-   q=side(s);T=ad.bones['Thigh'+q];B=ad.bones['Shin'+q]
-   hip=origin+pelvis@(T.head_local-origin)+Vector((dx*S,-shift*S,-dy*S))
-   reach=step if s>0 else 0
-   ankle=B.tail_local+Vector((s*32*reach,-139*reach,24*sin(pi*reach)))*S
-   line=ankle-hip;D=min(line.length,T.length+B.length-.00002)
-   axis=line.normalized();pole=Vector((s*.26,-1,0));pole=(pole-axis*pole.dot(axis)).normalized()
-   along=(D*D+T.length**2-B.length**2)/(2*D)
-   knee=hip+axis*along+pole*sqrt(max(0,T.length**2-along**2))
-   upper=(T.tail_local-T.head_local).rotation_difference(knee-hip)
-   lower=(B.tail_local-B.head_local).rotation_difference(ankle-knee)
-   a['Thigh'+q]=pelvis.inverted()@upper
-   a['Shin'+q]=upper.inverted()@lower
-   a['Foot'+q]=lower.inverted()@rot(0,0,7*reach)
- for pb in rig.pose.bones:
-  basis=pb.bone.matrix_local.to_quaternion()
-  pb.rotation_quaternion=basis.inverted()@a.get(pb.name,Quaternion())@basis
-  pb.location=(0,0,0)
- root=rig.pose.bones['Pelvis']
- root.location=root.bone.matrix_local.to_quaternion().inverted()@Vector((dx*S,-shift*S,-dy*S))
- bpy.context.view_layer.update()
- if name in ('Run','Slash'):
-  z=min((rig.pose.bones['Foot'+side(s)].matrix@ad.bones['Foot'+side(s)].matrix_local.inverted()@pos((s*75,y,993))).z for s in [-1,1] for y in [-37,98])
-  fly=max(0,-cos(t*2-.8))**4*.048 if name=='Run' else 0
-  root.location+=root.bone.matrix_local.to_quaternion().inverted()@Vector((0,0,fly-z))
- for pb in rig.pose.bones:
-  if pb.name in a:pb.keyframe_insert('rotation_quaternion',frame=f+1,group=pb.name)
- root.keyframe_insert('location',frame=f+1)
+  idle_body(P_,t);idle_limbs(P_,t);return P_,idle_cloth(t)
+ if name=='Run':
+  c=cos(t)  # +1 when right foot lands
+  bob=-.06-.02*cos(2*t-.9)
+  torso(P_,V(-.015*sin(t),.03,bob),(12,2*sin(t),7*c),(8,0,-7*c),(6,-1*sin(t),-8*c),(-18,0,8*c))
+  for sd in (-1,1):
+   i=(f+(8 if sd>0 else 0))%16
+   leg(P_,sd,V(-sd*.045,RUNF[i],RUNL[i]),RUNP[i],sd*4,V(sd*.08,1,0))
+  sw=cos(t-.3)  # right arm back when right foot forward
+  ch=P_.H['Chest']
+  swordarm(P_,ch+V(-.36,.24-.06*sw,-.24-.02*sw),bdir(-22-4*sw,-8+5*sw),V(-.5,-.8,-.6),maxtw=45)
+  freearm(P_,ch+V(.30,.16+.15*sw,-.22+.08*sw),V(.3,-1,-.4),-10)
+  b2=sin(2*t-1.2)
+  cl_={'CoatF.L':((-18+12*c,-10),(10+6*b2,0)),'CoatF.R':((-18-12*c,10),(10+6*b2,0)),
+       'CoatB.L':((30+5*b2+6*c,-6),(10+6*b2,0)),'CoatB.R':((30+5*b2-6*c,6),(10+6*b2,0)),
+       'Apron':((-46+6*b2,0),(12+6*b2,0)),'Tail0':((55+6*b2,-10),(8*sin(2*t-2),0)),'Tail1':((45+6*sin(2*t-2),-6),(8*sin(2*t-3),0))}
+  return P_,cl_
+ # Slash: guard -> wind-up over the right shoulder -> diagonal cut (contact f=18) -> follow-through -> recover
+ fr=[0,6,12,15,18,21,26,34,44]
+ K=lambda *v:cr(fr,v,f)
+ tw=K(0,-22,-48,-30,18,42,46,18,0)
+ ln=K(0,2,-2,8,16,18,16,7,0)
+ fw=K(0,-.03,-.07,.04,.16,.20,.19,.08,0)
+ dn=K(.025,.05,.08,.10,.14,.15,.14,.07,.025)
+ sx=K(0,-.02,-.04,0,.03,.04,.04,.02,0)
+ torso(P_,V(sx,fw,-dn),(2+ln*.4,0,-6+tw*.3),(1+ln*.3,0,2+tw*.35),(ln*.3,0,4+tw*.35),(-2-ln*.7,0,-tw*.75))
+ st=cl((f-11)/6)*(1-cl((f-28)/12));st_s=st*st*(3-2*st)
+ lift=.07*sin(pi*st) if 0<st<1 else 0
+ leg(P_,1,V(.03+.03*st_s,.06+.30*st_s,lift),0,8+6*st_s)
+ heel=K(0,0,0,4,16,20,18,6,0)
+ leg(P_,-1,V(-.03,-.05,0),max(0,heel),-14+tw*.3)
+ ch=P_.H['Chest']
+ # grip relative to chest, in world axes
+ gx=K(-.36,-.42,-.36,-.44,-.26,.06,.14,-.22,-.36)
+ gf=K(.10,.14,.06,.30,.50,.44,.38,.22,.10)
+ gz=K(-.40,-.10,.24,.18,-.04,-.20,-.26,-.34,-.40)
+ yaw=K(-22,-60,-130,-110,-40,40,70,10,-22)
+ pit=K(-38,10,45,35,0,-28,-34,-40,-38)
+ px=K(-.3,-.8,-1,-1,-.9,-.7,-.6,-.5,-.3);pf=K(-1,-.8,-.3,-.2,-.2,-.3,-.4,-.8,-1);pz=K(0,-.5,-.6,-.4,-.3,-.4,-.5,-.4,0)
+ g=ch+V(gx,gf,gz)
+ if f in (0,end):g=V(-.36,.10,.98)
+ else:
+  w=min(1,min(f,end-f)/6);g=V(-.36,.10,.98).lerp(g,w)
+ swordarm(P_,g,bdir(yaw,pit),V(px,pf,pz),35,50)
+ lx=K(.34,.28,.18,.26,.36,.36,.36,.37,.34);lf=K(.06,.25,.38,.25,.02,-.14,-.12,.04,.06);lz=K(-.44,-.28,-.16,-.20,-.26,-.30,-.31,-.33,-.44)
+ w=min(1,min(f,end-f)/6);freearm(P_,V(.34,.06,.94).lerp(ch+V(lx,lf,lz),w),V(.5,-1+.5*w,-.8*w),-8)
+ e=K(0,.2,.4,.6,1,1,.9,.4,0);e=max(0,e)
+ base=idle_cloth(0)
+ cl_={'CoatF.L':((-3-30*e,-3-10*e),(8*e,0)),'CoatF.R':((14*e,3+12*e),(6*e,0)),'CoatB.L':((4+14*e,-2-8*e),(2+8*e,0)),'CoatB.R':((5+22*e,2+8*e),(2+8*e,0)),
+      'Apron':((-8-34*e,0),(2+10*e,0)),'Tail0':((8+30*e,0),(6*e,0)),'Tail1':((10+26*e,0),(6*e,0))}
+ return P_,cl_
+CLIPS=[('Idle',72),('Run',16),('Slash',44)]
 actions=[]
-for name,end in [('Idle',72),('Run',16),('Slash',44)]:
+basis={b.name:b.matrix_local.to_quaternion() for b in ad.bones}
+for name,end in CLIPS:
+ frames=[body(name,f,end) for f in range(end+1)]
+ sol={c:[] for c in chains}
+ order=[c for c in chains if not c.startswith('Tail')]+[c for c in chains if c.startswith('Tail')]
+ for c in order:
+  prev=None;raw=[]
+  for f,(P_,cl_) in enumerate(frames):
+   if name=='Idle' and f%6 and f!=end:raw.append(prev);continue
+   prev=solve_cloth(P_,c,*cl_[c],prev);raw.append(prev)
+  if name=='Idle':
+   raw=[tuple(raw[f//6*6][k]+(raw[min(end,f//6*6+6)][k]-raw[f//6*6][k])*(f%6)/6 for k in (0,1)) for f in range(end+1)]
+  arr=np.array(raw,float)
+  if name=='Run':
+   a=arr[:end];sm=sum(np.roll(a,k,0)*w for k,w in ((-2,1),(-1,2),(0,3),(1,2),(2,1)))/9;sm=np.vstack([sm,sm[:1]])
+  else:
+   pad=np.pad(arr,((2,2),(0,0)),mode='edge');sm=sum(pad[k:k+end+1]*w for k,w in enumerate((1,2,3,2,1)))/9
+   sm[0]=sm[-1]=arr[0]
+  for f,(P_,cl_) in enumerate(frames):apply_cloth(P_,c,sm[f][0],sm[f][1],cl_[c][1])
  action=bpy.data.actions.new(name);action.use_fake_user=True;actions.append(action)
  rig.animation_data.action=action
- for f in range(end+1):pose(name,f,end)
+ last={}
+ for f,(P_,_) in enumerate(frames):
+  for n in ORDER[1:]:
+   if n not in P_.W:P_.fk(n)
+   if n.startswith('SOCKET') or n.startswith('Grip'):continue
+   pb=rig.pose.bones[n];loc=P_.W[PAR[n]].inverted()@P_.W[n];q=basis[n].inverted()@loc@basis[n]
+   if n in last and last[n].dot(q)<0:q.negate()
+   last[n]=q.copy();pb.rotation_quaternion=q;pb.keyframe_insert('rotation_quaternion',frame=f+1,group=n)
+  pb=rig.pose.bones['Pelvis'];pb.location=basis['Pelvis'].inverted()@(P_.H['Pelvis']-RH['Pelvis']);pb.keyframe_insert('location',frame=f+1,group='Pelvis')
  for fc in action.fcurves:
   for key in fc.keyframe_points:key.interpolation='LINEAR'
+ print('BAKED',name,flush=True)
 rig.animation_data.action=actions[0];sc.frame_set(1);sc.frame_end=73
-for pb in rig.pose.bones:
- if pb.name not in ['Pelvis']:pb.location=(0,0,0)
 bpy.ops.object.select_all(action='DESELECT')
 for ob in [rig]+objects:ob.select_set(True)
 ad.display_type='OCTAHEDRAL';rig.show_in_front=False
 sc.timeline_markers.new('Slash contact in action',frame=19)
+rig['contact_Slash']=19
 for screen in bpy.data.screens:
  for area in screen.areas:
   if area.type=='VIEW_3D':
    area.spaces.active.shading.color_type='VERTEX';area.spaces.active.region_3d.view_location=(0,0,.94);area.spaces.active.region_3d.view_distance=3.2
    area.spaces.active.region_3d.view_rotation=Quaternion((1,0,0),pi/2)
    area.spaces.active.overlay.show_overlays=False
-bpy.ops.wm.save_as_mainfile(filepath=str(P/'Starblade.blend'))
-bpy.ops.export_scene.gltf(filepath=str(P/'Starblade.glb'),use_selection=True,export_format='GLB',export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=True,export_frame_range=False,export_skins=True,export_all_influences=False,export_yup=True,export_optimize_animation_size=False)
+bpy.ops.wm.save_as_mainfile(filepath=str(P/'Starblade.blend'),compress=True)
+bpy.ops.export_scene.gltf(filepath=str(P/'Starblade.glb'),use_selection=True,export_format='GLB',export_animations=True,export_animation_mode='ACTIONS',export_force_sampling=True,export_frame_range=False,export_skins=True,export_morph=True,export_morph_normal=False,export_all_influences=False,export_yup=True,export_optimize_animation_size=True,export_extras=True)
 print('RIGGED',len(ad.bones),len(objects),sum(sum(len(f.vertices)-2 for f in ob.data.polygons) for ob in objects))

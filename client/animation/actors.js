@@ -8,7 +8,8 @@ import {faceReady,headReady} from './visage.js'
 import {fabrics} from './mesh.js'
 export const wardrobe=Promise.all([fabrics,faceReady])
 import {jobs,routes,skills} from '/config/game.js'
-import {beast} from './bestiary.js'
+import {beast,fallen} from './bestiary.js'
+import {collectFallen} from './defeat.js'
 import {animate} from './rig.js'
 import {studioDevice} from './studio.js'
 import {drawModel} from './models.js'
@@ -49,6 +50,15 @@ function assemble(cache,p,rig,clock,low,hardware){
  if(echo)stamp(echo,slot)
 }
 export function resetActors(){tracks.clear()}
+let scene=null
+// Defeated monsters collapse beneath the living fighters.
+export function remains(c,g,time,visible,low){
+ scene=[g.wild?1:0,g.area,g.zone,g.pocket,g.map,g.room,g.wave].join()
+ for(const cache of collectFallen(tracks,g.mobs,time,scene,visible)){
+  c.save();c.translate(cache.mob.x,480+cache.mob.z)
+  fallen(c,cache.mob,cache,time,low);c.restore()
+ }
+}
 export const art={}
 export function loadArt(id){
  if(!art[id].src)art[id].src='client/media/'+id+'.webp?v='+(id==='stations'?'130':['soil','overland'].includes(id)?'092':'040')
@@ -136,7 +146,9 @@ export function actor(c,p,time,clock,throttle=false,plan=null,local=false,team=f
  }else{
   const id='mob:'+p.id
   if(!tracks.has(id))tracks.set(id,{})
-  beast(c,p,tracks.get(id),time,throttle)
+  const cache=tracks.get(id)
+  cache.scene=scene
+  beast(c,p,cache,time,throttle)
  }
  c.restore()
 }

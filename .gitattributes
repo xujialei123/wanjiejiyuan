@@ -5,3 +5,5 @@
 *.blend binary
 *.glb binary
 art/Starblade/Preview.html binary linguist-generated=true
+*.mp4 binary
+art/ScavengerAutomaton/Preview.html binary linguist-generated=true

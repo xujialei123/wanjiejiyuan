@@ -6,7 +6,7 @@ import {attacks} from '/config/foes.js'
 import {nameplate,headroom,arrange} from './ui/nameplates.js'
 import {contents,roomNotice} from './animation/rooms.js'
 import {frameBudget} from './animation/budget.js'
-import {art,actor,planCostumes} from './animation/actors.js'
+import {art,actor,planCostumes,remains} from './animation/actors.js'
 import {text,bar,hud} from './ui/hud.js'
 import {familiar} from './animation/familiars.js'
 import {glow,star} from './animation/astral.js'
@@ -163,6 +163,8 @@ export function render(s,id,time){
  const visible=a=>a.x-camera>=-310&&a.x-camera<=(g.wild?1910:1590)&&(!g.wild||a.z-ground>=-100&&a.z-ground<=1280)
  const plan=planCostumes(s.players,id,time,quality,++frame,visible,elapsed)
  const labels=[],blocked=[]
+ // Only mobs well inside the snapshot range count as defeated when they vanish.
+ remains(c,g,time,a=>visible(a)&&(!g.wild||Math.abs(a.x-p.x)<1380&&Math.abs(a.z-p.z)<900),quality>0)
  // Two bodies trading blows on the same depth lane never dissolve into
  // each other. Give the controlled character priority across one footprint.
  const actorDepth=a=>a.z+(a.id===id&&a.job?39:0)

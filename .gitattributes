@@ -2,3 +2,6 @@
 *.cmd text eol=crlf
 *.png binary
 *.jpg binary
+*.blend binary
+*.glb binary
+art/Starblade/Preview.html binary linguist-generated=true

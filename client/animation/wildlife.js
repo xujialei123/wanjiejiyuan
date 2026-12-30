@@ -6,9 +6,10 @@ export const skins={
  // back, chest, limb, claws, crest, gem
  boar:[82,82,82,91,82,81],scrap:[80,81,80,91,81,89],
  stag:[83,94,83,91,94,85],lion:[82,82,82,91,82,81],fox:[83,83,83,91,92,92],
+ ember:[90,81,81,91,90,90],
  hound:[84,90,84,91,84,90],lizard:[93,80,93,91,93,89],mole:[80,93,80,91,86,89]
 }
-function shell(m,x,y,z,rx,ry,rz,tile,n=8,axis=.95){
+export function shell(m,x,y,z,rx,ry,rz,tile,n=8,axis=.95){
  const point=(u,s)=>[x,y+ry*u,z,s*rx,s*rz]
  m.cloth([point(-1,.02),point(-.79,.66),point(-.35,.96),point(.12,1),point(.79,.64),point(1,.02)],tile,n,true,axis)
 }
@@ -18,7 +19,7 @@ export function spur(m,x,y,z,a,l,w,tile,fork=0,end=0){
  m.cloth([arc(0,.57),arc(.19,1),arc(.53,.68),arc(.83,.26),arc(1,.016)],tile,6,false,1.16)
 }
 export function paw(m,d,X,y,z,end,phase,foot,Y,tall,cat){
- const [back,,hide,claws]=skins[d.k],front=end>0
+ const [back,,hide,claws]=skins[d.hide||d.k],front=end>0
  const s=Math.sign(z),plated=hide===80||hide===81
  const lift=max(0,sin(phase)),step=d.run
  const load=front?d.wind:.29*d.hit
@@ -26,7 +27,7 @@ export function paw(m,d,X,y,z,end,phase,foot,Y,tall,cat){
  const knee=y*.61+(front?-2:-7)-step*9*lift+5*load
  const heel=foot-(front?5:8)-step*(1-lift)*4
  const heelY=Y-(tall?21:12)-6*step*lift
- const width=tall?6.1:cat?8.3:10.8
+ const width=tall?6.1:cat?8.3:d.k==='mole'?12.5:d.k==='lizard'?9.6:10.8
  const thick=front?1:1.13,angle=s*.9
  const B=(x,y,r,v=r)=>[x,y,z,r,v]
  const n=d.low?6:9
@@ -44,17 +45,20 @@ export function paw(m,d,X,y,z,end,phase,foot,Y,tall,cat){
    spur(m,hock+1,knee,z+3,front?2:2.46,tall?8:11,3.43,back,1.7,2)
   }
  }
- if(!tall)for(const lane of d.low?[1]:[-2.6,2.6])spur(m,foot+5,Y+2,z+lane,-.12,7.72,2.03,claws,3.1)
+ const dig=d.k==='mole'&&front
+ if(!tall)for(const lane of d.low?[1]:dig?[-4,0,4]:[-2.6,2.6])spur(m,foot+5,Y+2,z+lane,-.12,dig?15:7.72,dig?3.2:2.03,claws,3.1)
 }
 export function hide(m,d,x,y){
- const [back,chest,,,crown]=skins[d.k],{wind,hit,t,run}=d
+ const [back,chest,,,crown]=skins[d.hide||d.k],{wind,hit,t,run}=d
  const engine=d.k==='scrap',fox=d.k==='fox',lion=d.k==='lion',stag=d.k==='stag'
  const sway=sin(t*3.7)*1.28+run*1.8*cos(t*9)
- const depth=engine||lion?1.12:stag||fox?.85:.96
+ const depth=({scrap:1.12,lion:1.12,stag:.85,fox:.85,boar:1.14,mole:1.16,lizard:.84})[d.k]||.96
  const n=d.low?7:11
  const p=(a,b,h,w=h)=>[a,y+b,0,h*depth,w*depth]
- m.cloth([p(-52,3,.2),p(-46,0,12),p(-37,-2,19,17),p(-27,-1,21,18),p(-18,0,18,16),
-  p(-3,-5+sway,16,15),p(9,-5+sway,21,19),p(19,-6,24,22),p(28,-7,23,21),p(x,-7,18,16),p(x+11,-9,.5)],back,n,false,1.13)
+  // Boars and moles carry a heavy barrel; lizards stay long and even.
+ const gut=({boar:1.35,mole:1.4,lizard:1.05,hound:.86})[d.k]||1,L=d.k==='lizard'?1.18:1
+ m.cloth([p(-52*L,3,.2),p(-46*L,0,12),p(-37*L,-2,19,17),p(-27*L,-1,21,18),p(-18,0,18*gut,16*gut),
+  p(-3,-5+sway,16*gut,15*gut),p(9,-5+sway,21,19),p(19,-6,24,22),p(28,-7,23,21),p(x,-7,18,16),p(x+11,-9,.5)],back,n,false,1.13)
  // Shoulder buries the neck joint, rising with a breath or an impending leap.
  const neck=stag?-35:-12
  m.cloth([p(3,-2,8),p(10,-3,18),p(21,-5,22,21),p(31,-7,20,19),p(x+6,neck+6,17,17),
@@ -65,16 +69,20 @@ export function hide(m,d,x,y){
   const h=wind*(7+3*i)+2*hit
   if(engine){
    m.cloth([[X-4,Y-12,0,1],[X-2,Y-9,0,11,13],[X,Y,0,13,21+u*4],[X-1,Y+10,0,12,22+u*5],
-    [X-5,Y+19,0,8,18+u*3],[X-9,Y+25,0,1]],i%2&&d.k==='scrap'?81:80,n,true,.89)
-   spur(m,X,Y-6,0,-2.25+.13*wind,12+u*9+h*.47,5.85,81,3)
+    [X-5,Y+19,0,8,18+u*3],[X-9,Y+25,0,1]],i%2&&d.k==='scrap'?81:back,n,true,.89)
+   spur(m,X,Y-6,0,-2.25+.13*wind,(12+u*9+h*.47)*(d.forge?1.5:1),5.85,crown,3)
    if(!d.low){
     const z=23+u*4
     shell(m,X,Y+6,z-1,5.6,5.9,3.57,81,7)
     m.crystal(X+.39,Y+6,z+1.66,2.71,d.light,t*60+i)
    }
   }else{
-   const bristle=lion?15:fox?7:11
-   spur(m,X+3,Y,(i%2?3:-2),-2.34+.12*sin(4*t+i)+.18*wind,bristle+u*5+h*.4,5.4,crown,-2)
+   const bristle=lion?15:fox?7:d.k==='lizard'?15:d.k==='boar'?13:11
+   if(d.k==='mole'){
+    // Overlapping digging plates over the back.
+    m.cloth([[X-3,Y-9,0,1],[X,Y-4,0,12,16],[X,Y+8,0,12,24],[X-4,Y+18,0,6,22],[X-6,Y+20,0,1]],i%2?81:80,n,true,.9)
+    if(i%2&&!d.low)spur(m,X,Y-4,6,-1.9,14+h*.5,6,89)
+   }else spur(m,X+3,Y,(i%2?3:-2),-2.34+.12*sin(4*t+i)+.18*wind,bristle+u*5+h*.4,d.k==='lizard'?7:5.4,crown,-2)
   }
  }
  if(!d.low&&engine){
@@ -103,7 +111,7 @@ export function tail(m,d,y,i,many){
  const lizard=k==='lizard'
  const lane=i-(many-1)*.5,spread=lane/max(1,(many-1)*.5)
  const length=fox?74+8*cos(i*3):metal?43:k==='stag'?25:k==='mole'||k==='boar'?22:lizard?79:69
- const N=d.low?5:8,nodes=[],tile=skins[k][0]
+ const N=d.low?5:8,nodes=[],tile=skins[d.hide||k][0]
  for(let j=0;j<=N;j++){
   const u=j/N,q=sin(PI*u),tip=sin(t*4.82-4*u+lane*.86),lift=4*run+13*wind
   const X=-42-length*u-(metal?3:9)*q+u*u*(8*tip+4*hit)+u*spread*7
@@ -123,6 +131,8 @@ export function tail(m,d,y,i,many){
    spur(m,x,y-1,z+r*.42,-2.05,fox?16:9,r*.67,fox?83:93,4)
   }
   if(fox&&!d.low)m.crystal(X+3,Y+4,Z,2.12,d.light,t*60+i)
+ }else if(k==='hound'){
+  spur(m,X+6,Y+3,Z,-2.2+sin(t*9)*.2,24,8,90,6)
  }else if(k==='lion'){
   spur(m,X+8,Y+4,Z,-2.4,24,9,82,6)
  }
@@ -130,7 +140,7 @@ export function tail(m,d,y,i,many){
 export function wingFeather(m,d,x,y,z,i,v){
  const {k,wind,t}=d,u=i*12,side=Math.sign(z)
  const wasp=k==='wasp',bat=k==='bat'
- const tile=wasp?91:bat?92:i%2?87:86
+ const tile=wasp?91:bat?92:d.forge?(i%2?82:90):i%2?87:86
  const X=x-(wasp?65:bat?79:76)-u*.4,Y=y-(bat?27:19)+u-v*(bat?49:41)+wind*12
  const A=[x-7,y,z*.36,3]
  const B=[x-23,y-22-u*.17-v*16,z*1.58,5.47,4.1]
@@ -139,7 +149,7 @@ export function wingFeather(m,d,x,y,z,i,v){
  m.cloth([A,B,C,D,E],tile,d.low?6:8,false,side*1.36)
  if(!d.low&&side===1){
   const vein=(a,w)=>[a[0]-.73,a[1]-1,a[2]+(a[4]||3.1)*.98,w]
-  m.loft([vein(B,.66),vein(C,.88),vein(D,.31),E],bat?0xf48a75:wasp?0xe5ae54:0x8de6ff,4)
+  m.loft([vein(B,.66),vein(C,.88),vein(D,.31),E],bat?0xf48a75:wasp?0xe5ae54:d.forge?0xffb347:0x8de6ff,4)
   if(i===1)m.crystal(C[0],C[1],C[2]+5,2.41,d.light,t*60)
  }
 }

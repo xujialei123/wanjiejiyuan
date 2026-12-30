@@ -2,6 +2,7 @@
 // pole, while the hands remain on the string, shield, or weapon haft.
 import {spur} from './wildlife.js'
 import {crest} from './visage.js'
+import {crownPiece} from './creatures.js'
 const {min,max,sin,cos,hypot,sqrt,PI}=Math
 const gold=0xe6b567,ivory=0xffecd6
 // Coat, cloak, harness, pauldrons, shaft, greave. Individual masks are
@@ -12,6 +13,8 @@ const kits={
  knight:[95,58,95,92,90,80],paladin:[48,59,80,88,76,64],
  engine:[80,88,81,88,81,80],smith:[95,57,80,90,81,80]
 }
+// World bosses dress apart from the dungeon guardian sharing their frame.
+const thrones={1:[51,57,81,90,90,80],5:[80,57,81,81,91,80],7:[55,55,73,89,89,65],3:[95,58,90,90,90,80]}
 function hinge(a,b,left,right,pole){
  const x=b[0]-a[0],y=b[1]-a[1],d=hypot(x,y)||1
  const l=min(left+right-.1,max(d,Math.abs(left-right)+.12))
@@ -25,18 +28,27 @@ export function retainer(m,d){
  const {k,t,run,wind,hit,light,boss,low}=d
  const bow=k==='archer'||k==='ranger',mage=k==='witch'||k==='wraith',engine=k==='engine'||k==='smith'
  const sword=k==='duelist',guard=k==='shield'||k==='knight'||k==='paladin'
- const [coat,cape,belt,armor,tool,boots]=kits[k]||kits.knight
- const scale=engine?1.31:guard?1.12:mage?.91:.96,N=low?6:9
+ const [coat,cape,belt,armor,tool,boots]=thrones[d.world]||kits[k]||kits.knight
+ const scale=(engine?1.31:guard?1.12:mage?.91:.96)*(boss?1.12:1),N=low?6:9
  const stride=t*(sword?11:bow?9:engine?6:7.81),pace=sin(stride)*run
- const y=(mage?-66:-60)+wind*10+run*3.26*cos(2*stride)+sin(t*3.1)*1.44
+ const y=(mage?-74+4*sin(t*2.2):-60)+wind*10+(d.stagger||0)*8+run*3.26*cos(2*stride)+sin(t*3.1)*1.44
  const x=11*hit-7*wind+pace*2,hip=[x,y,0]
  const ry=8*wind-3.2*hit+1.9*sin(3.2*t+.3)
- const rx=19*hit-(mage?12:8)*wind+3.1*run+1.46*pace
+ const rx=19*hit-(mage?12:8)*wind-(d.hurt||0)*12+(d.stagger||0)*22+3.1*run+1.46*pace
  const X=x+5+rx,Y=y-44+ry
  const neck=[X,Y,0],width=scale*15,breath=sin(t*3.1)*.36
- for(const s of [-1,1]){
+ if(boss)crownPiece(m,d,X-4,Y+4)
+ if(mage){
+  // Casters drift above the floor inside a long, tattered robe.
+  const sway=-10*run-8*hit+5*sin(t*2.6)
+  m.cloth([at(hip,0,-6,0,12,14),at(hip,sway*.2,14,0,15,18),at(hip,sway*.6,36,0,19,22),at(hip,sway,54,0,22,25),at(hip,sway,58,0,8)],cape,N,true,.9)
+  for(let i=0;i<(low?3:5);i++){
+   const o=(i/((low?3:5)-1)-.5)*2
+   spur(m,x+sway+o*16,y+50,o*12+6,1.75+o*.2+sin(t*4+i)*.15,20+(i%2)*8,7,i%2?coat:cape,5)
+  }
+ }else for(const s of [-1,1]){
   const a=stride+PI*(s===1?1:0)
-  const lift=run*16*max(0,sin(a))
+  const lift=run*16*max(0,sin(a))+(d.air||0)*(s>0?18:8)
   const u=hip[0]+s*(17-9*run+wind*5)+run*25*cos(a)+hit*(s===1?9:-2)
   const start=at(hip,s*5,1,s*7.62,1),foot=[u,-7-lift,s*11.7]
   const knee=hinge(start,foot,30.67,31,-1)
@@ -46,6 +58,14 @@ export function retainer(m,d){
    line(knee,foot,.35,6.68),line(knee,foot,.81,4.88),line(knee,foot,1,4.56)],boots,N,false,s*.91)
   m.cloth([at(foot,-6,3,0,2),at(foot,-2,1,0,5.48,5.6),at(foot,4,1,0,5.91,5.2),at(foot,12,3,0,4.41,5),at(foot,16,4,0,.71)],boots,N,false,s*1.16)
   if(!low)m.loft([line(start,knee,.871,7.01),line(start,knee,.912,7.13)],gold,7)
+ }
+ if(bow){
+  // Quiver slung across the back.
+  m.cloth([[X-4,Y+34,-8,6],[X-14,Y+12,-10,7],[X-22,Y-4,-11,8]],63,7)
+  for(let i=0;i<3;i++){
+   m.loft([[X-22,Y-4,-11+i*3-3,1],[X-30+i*4,Y-18,-11+i*4-4,1]],ivory,4)
+   spur(m,X-28+i*3,Y-14,-11+i*4-4,-2,10,3,armor)
+  }
  }
  // A billowing lined cloak is attached across both shoulder blades.
  const folds=[],edge=[]
@@ -83,8 +103,11 @@ export function retainer(m,d){
   const p=[X-3.16*s+4.28*pace*s,Y+6.6+1.52*s*sin(t*3),z]
   const aim=mage?34:sword?62:51
   const u=X+23+12*hit-(sword?31:16)*wind
-  const px=bow?(s===1?X+53:X+37-25*wind):s===1?u:X+34+8*wind
-  const py=bow?Y+7.94:Y+34-(s===1?aim*wind:0)+13*hit+s*4*pace-(s<0&&guard?8:0)
+  let px=bow?(s===1?X+53:X+37-25*wind):s===1?u:X+34+8*wind
+  let py=bow?Y+7.94:Y+34-(s===1?aim*wind:0)+13*hit+s*4*pace-(s<0&&guard?8:0)
+  if(d.stagger){px=X+14+s*6;py=Y+50}
+  else if(mage&&s<0){px=X+30+12*wind;py=Y+28-32*wind+4*sin(t*3)}
+  else if(sword&&s<0){px=X+8-10*hit;py=Y+40}
   const hand=[px,py,target],elbow=hinge(p,hand,28,28.5,1)
   m.cloth([at(p,0,-2,0,3),line(p,elbow,.2,7.1*scale),line(p,elbow,.7,6.1),line(p,elbow,1,5.55),
    line(elbow,hand,.36,6.57),line(elbow,hand,.91,4.25),line(elbow,hand,1,4.03)],coat,N,false,s*.96)
@@ -128,9 +151,22 @@ export function retainer(m,d){
     }
     m.crystal(a0,b0,target+20,9.25,light,t*60)
    }else{
-    m.cloth([at(9,5,3),at(10,13,4),at(13,6,4),at(20,7,4),at(63,4,2),at(boss?89:76,.12)],tool,8,false,1.45)
+    const W=boss?1.5:sword?.75:1
+    m.cloth([at(9,5,3),at(10,13*W,4),at(13,6*W,4),at(20,7*W,4),at(63,4*W,2),at(boss?89:76,.12)],tool,8,false,1.45)
+    if(boss&&!low)m.loft([at(20,1.2,4.6),at(60,1,3),at(80,.2)],light,4)
     m.crystal(...at(13,1).slice(0,3),4.37,light,t*60)
    }
+  }else if(mage){
+   // A focus orb floats over the free palm.
+   m.crystal(px+6,py-12,target,6+4*wind,light,t*60)
+   if(!low)for(let i=0;i<3;i++){const q=t*3+i*2.09;spur(m,px+6+cos(q)*10,py-12+sin(q)*10,target,q+1.5,9,2.6,armor,3)}
+  }else if(sword){
+   // Scabbard at the hip; the blade leaves it on the draw.
+   m.cloth([[x+14,y-4,target,3.6],[x-20,y+10,target,3.4],[x-52,y+24,target,2.6],[x-55,y+25,target,.5]],60,6)
+   m.loft([[x+12,y-3,target,4.3],[x+16,y-5,target,4.3]],gold,6)
+   for(let i=0;i<(low?1:3);i++){const q=t*2+i*2.1;spur(m,X+cos(q)*40,Y+30+sin(q*1.3)*30,sin(q)*20,q,9,4,92,3)}
+  }else if(engine){
+   m.cloth([at(hand,-8,0,0,6),at(hand,0,0,0,11),at(hand,10,0,0,10),at(hand,14,0,0,3)],armor,8)
   }else if(guard){
    const shield=(a,b,w,h=w)=>[px+a+wind*6,py-6+b,target,w,h]
    m.cloth([shield(15,-39,.19),shield(16,-28,9,26),shield(15,-8,11,28),shield(17,17,8.77,21),shield(20,42,.32)],armor,10,true,.6)

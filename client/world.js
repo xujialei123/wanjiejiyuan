@@ -6,7 +6,7 @@ import {attacks} from '/config/foes.js'
 import {nameplate,headroom,arrange} from './ui/nameplates.js'
 import {contents,roomNotice} from './animation/rooms.js'
 import {frameBudget} from './animation/budget.js'
-import {art,actor,planCostumes} from './animation/actors.js'
+import {art,actor,planCostumes,remains} from './animation/actors.js'
 import {text,bar,hud} from './ui/hud.js'
 import {familiar} from './animation/familiars.js'
 import {glow,star} from './animation/astral.js'
@@ -165,6 +165,7 @@ export function render(s,id,time){
  const labels=[],blocked=[]
  // Two bodies trading blows on the same depth lane never dissolve into
  // each other. Give the controlled character priority across one footprint.
+ remains(c,g,time,visible,quality>0)
  const actorDepth=a=>a.z+(a.id===id&&a.job?39:0)
  for(const a of [...s.players,...g.mobs,...decor].sort((a,b)=>actorDepth(a)-actorDepth(b))){
   if(a.paint){a.paint();continue}

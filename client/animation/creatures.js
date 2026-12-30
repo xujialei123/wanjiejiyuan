@@ -166,7 +166,7 @@ export function flyerBody(m,d,x,y){
  }
  // kite: crystal raptor with a fanned tail.
  const body=d.forge?90:88,plume=d.forge?82:86
- m.cloth([[x-34,y+6,0,2],[x-22,y+3,0,10,9],[x-6,y,0,15,13],[x+10,y-2,0,14,12],[x+22,y-2,0,3]],body,N,false,.8)
+ m.cloth([[x-36,y+8,0,2],[x-24,y+4,0,12,11],[x-8,y+1,0,18,16],[x+8,y-1,0,17,15],[x+20,y-2,0,11,10],[x+26,y-1,0,3]],body,N,false,.86)
  for(let i=0;i<3;i++)spur(m,x-28,y+6,(i-1)*6,PI-.45+i*.3+sin(t*5+i)*.08,40-abs(i-1)*8,6,i===1?plume:d.forge?90:87,4)
  if(!d.forge){
   // Faceted crystal head with a hooked beak.

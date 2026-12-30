@@ -140,7 +140,7 @@ export function tail(m,d,y,i,many){
 export function kiteWing(m,d,x,y,z,v){
  // One crystal fan behind the separate flight feathers, so the wing reads as a single sheet.
  const lift=v*41-d.wind*12,root=[x-4,y+2,z*.42]
- const edge=[[x-24,y-16-lift*.35,z*1.45],[x-52,y-20-lift*.7,z*2.15],[x-74,y-8-lift,z*2.55],[x-62,y+8-lift*.55,z*2.2],[x-40,y+16-lift*.25,z*1.7]]
+ const edge=[[x-28,y-24-lift*.35,z*1.7],[x-60,y-32-lift*.7,z*2.55],[x-86,y-12-lift,z*2.95],[x-70,y+14-lift*.55,z*2.5],[x-44,y+22-lift*.25,z*1.9]]
  const rows=[]
  for(let i=0;i<=(d.low?2:4);i++){
   const u=i/(d.low?2:4),row=[]
@@ -159,9 +159,10 @@ export function wingFeather(m,d,x,y,z,i,v){
  const tile=wasp?91:bat?92:d.forge?(i%2?82:90):i%2?87:86
  const X=x-(wasp?65:bat?79:76)-u*.4,Y=y-(bat?27:19)+u-v*(bat?49:41)+wind*12
  const A=[x-7,y,z*.36,3]
- const B=[x-23,y-22-u*.17-v*16,z*1.58,5.47,4.1]
- const C=[x-43-u*.48,y-20+u*.8-v*28,z*2.21,wasp?6:9.87,5.49]
- const D=[X+8,Y+4,z*2.54,bat?4.39:5.13,3.52],E=[X,Y,z*2.88,.27]
+ const slim=k==='kite'&&!d.den
+ const B=[x-23,y-22-u*.17-v*16,z*1.58,slim?3.4:5.47,slim?2.6:4.1]
+ const C=[x-43-u*.48,y-20+u*.8-v*28,z*2.21,wasp?6:slim?5.4:9.87,slim?3.2:5.49]
+ const D=[X+8,Y+4,z*2.54,bat?4.39:slim?3.1:5.13,slim?2.2:3.52],E=[X,Y,z*2.88,.27]
  m.cloth([A,B,C,D,E],tile,d.low?6:8,false,side*1.36)
  if(!d.low&&side===1){
   const vein=(a,w)=>[a[0]-.73,a[1]-1,a[2]+(a[4]||3.1)*.98,w]

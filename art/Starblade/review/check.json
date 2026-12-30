@@ -300,7 +300,7 @@
    "SOCKET_weapon"
   ],
   "meshes": 20,
-  "triangles": 19608,
+  "triangles": 19607,
   "clips": {
    "Idle": {
     "frames": 72,

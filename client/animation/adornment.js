@@ -240,16 +240,18 @@ export function trade(m,r,job,pelvis,low,dialogue){
  if(job===0){
   // Star-chart case rising over the shoulder and a compass at the belt.
   const a=[x-17,y-2,-12],b=[nx-27,ny+6,20]
-  m.cloth([along(a,b,0,1),along(a,b,.03,5),along(a,b,.97,5),along(a,b,1,1)],78,n,false,.6,0x1c5487)
-  for(const f of [.1,.86])m.loft([along(a,b,f,5.5),along(a,b,f+.06,5.5)],gold,n)
-  m.loft([along(a,b,.98,3.6),along(a,b,1.12,3.6),along(a,b,1.13,1)],ivory,n)
+  if(!dialogue){
+   m.cloth([along(a,b,0,1),along(a,b,.03,5),along(a,b,.97,5),along(a,b,1,1)],78,n,false,.6,0x1c5487)
+   for(const f of [.1,.86])m.loft([along(a,b,f,5.5),along(a,b,f+.06,5.5)],gold,n)
+   m.loft([along(a,b,.98,3.6),along(a,b,1.12,3.6),along(a,b,1.13,1)],ivory,n)
+  }
   m.ball(x+8,y+10,pelvis+5,4.6,4.6,2,gold,n)
   m.crystal(x+8,y+10,pelvis+6.8,2.8,0x77edff,r.clock)
  }else if(job===1){
   // Tool pack, a spare hammer and hanging tongs.
   m.cloth([[x-17,y-20,0,1,8],[x-20,y-17,0,7,13],[x-20,y-2,0,7,13],[x-17,y+1,0,1,8]],63,n,true,1.57,0x5a3424)
-  m.loft([[x-22,y-14,6,1.8],[nx-30,ny+8,20,1.8]],0x7a4a30,6)
-  m.cloth([[nx-37,ny+12,22,1],[nx-35,ny+11,22,5],[nx-25,ny+5,18,5],[nx-23,ny+4,18,1]],62,n,false,.6,steel)
+  if(!dialogue)m.loft([[x-22,y-14,6,1.8],[nx-30,ny+8,20,1.8]],0x7a4a30,6)
+  if(!dialogue)m.cloth([[nx-37,ny+12,22,1],[nx-35,ny+11,22,5],[nx-25,ny+5,18,5],[nx-23,ny+4,18,1]],62,n,false,.6,steel)
   m.loft([[x+2,y,pelvis+5,1.3],[x-2,y+26,pelvis+7,1.1],[x+1,y+30,pelvis+7,.6]],steel,5)
   m.loft([[x+5,y,pelvis+5,1.3],[x+5,y+26,pelvis+7,1.1],[x+2,y+30,pelvis+7,.6]],steel,5)
  }else if(job===2){

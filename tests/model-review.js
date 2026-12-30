@@ -68,8 +68,7 @@ try{
    worlds:()=>sheet(4,2,360,400,(c,i)=>{c.scale(.85,.85);B.beast(c,foe(worlds[i],i),{},400,false);return worlds[i].label}),
    defeat:()=>sheet(5,4,260,230,(c,i)=>{
     const m=mobs[[0,1,2,7][Math.floor(i/5)]],cache={},q=foe(m,i)
-    B.beast(c,q,cache,400,false)
-    c.fillStyle='#33476a';c.fillRect(-400,-400,800,800)
+    B.beast(document.createElement('canvas').getContext('2d'),q,cache,400,false)
     B.fallen?.(c,{...q,hp:0},cache,400,false);B.fallen?.(c,{...q,hp:0},cache,400+[60,200,360,520,680][i%5],false)
     return m.label
    }),
@@ -77,7 +76,7 @@ try{
    'routes-back':()=>sheet(6,2,280,480,(c,i)=>{const job=order[i%6],route=branches(job)[i<6?0:1];hero(c,{job,route},-.6);return route}),
    bodies:()=>sheet(6,2,260,480,(c,i)=>{const job=order[i%6];hero(c,{job,look:pack(job,{body:i<6?0:1,hair:i<6?0:1})},.7,2);return job}),
    gear:()=>sheet(6,2,260,480,(c,i)=>{const job=order[i%6];hero(c,{job,look:pack(job,{body:originalSex[i%6]}),signet:i<6?0:0xfff|6<<12|12<<15},.7,2);return job}),
-   folk:()=>sheet(4,2,280,480,(c,i)=>{hero(c,{job:i%4,citizen:true,step:0,speed:0,away:true,dialogue:true,gesture:.16},i<4?.69:-.9,2);return ['领航员','锻造师','转职导师','采药师'][i%4]})
+   folk:()=>sheet(4,2,280,480,(c,i)=>{hero(c,{job:i%4,citizen:true,step:1,speed:1,walk:true,away:true},i<4?.69:-.9,2);return ['领航员','锻造师','转职导师','采药师'][i%4]})
   }
   window.audit=()=>{
    const all=[...mobs,...kings,...worlds],clipped=[]

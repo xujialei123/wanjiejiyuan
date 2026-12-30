@@ -133,6 +133,22 @@ export function locks(id,low){
    if(mesh.points.length>216){list.push(mesh);mesh=make()}
    lock(mesh,s,knots,mesh.points.length*.79+Math.PI*s,w,low)
   }
+  // Separate curled tips framing each temple. The two sides part at different heights.
+  if(short){
+   const swept=id===0||id===7
+   for(let i=0;i<(low?0:3);i++){
+    const off=2.6*i+s*.68
+    add([[5,-32+off,6,.4],[1.5,-35+off,10.1,1.64],
+     [-5.4,-33+off,13.61,1.86],[-11.8,-31.9+off,13.7,1.26],
+     [-16.7-i*.96,-34.9+off+(swept?-1:2),10+i*.7,.03]],.72)
+   }
+   if(!low&&s===1&&swept)add([[10,-30,3,.5],[7,-35,4,1.2],[2,-38.7,3.2,.85],
+     [-3.5,-39.3,1,.52],[-7.1,-37.9,.3,.02]],.5)
+  }else{
+   const long=id===1||id===5||id===4||id===9
+   if(!low)add([[7,-29,9,.4],[10.9,-23,10.4,1.22],[10.3,-18,11.86,1.09],
+    [8.42,-12,12.6,.73],[long?11:9,long?-5.3+s:-9,10.3,.04]],long?1.31:.68)
+  }
   if(short){
    const spiky=id===0||id===3
    const n=low?3:spiky?5:4

@@ -398,11 +398,11 @@ function renderer(scale,close=false,device=null){
    if(hair){
     const side=(u*sn+w*.9*cs)/14
     const lobe=max(0,1-abs(v+25.9+1.52*side+1.31*st)*.251)
-    irradiance[i]=(.961+.058*side+.106*lobe*lobe+flash*.098*(.78+.22*side)-.046*drift+(point[9]||0))
+    irradiance[i]=(.961+.058*side+.159*lobe*lobe+flash*.098*(.78+.22*side)-.046*drift+(point[9]||0))
    }else if(smooth){
     const jaw=min(1,max(0,(v+15)*.102))
     const edge=min(1,abs(w)*.069)
-    irradiance[i]=1.006+.019*st-.122*edge**3-.088*jaw*jaw-.046*edge*jaw+.018*max(0,1-abs(v+16)*.16)+(point[9]||0)
+    irradiance[i]=1.006+.019*st-.169*edge**3-.071*jaw*jaw-.046*edge*jaw+.018*max(0,1-abs(v+16)*.16)+(point[9]||0)
    }
    if(map.temple){U[i]=point[10]*n;V[i]=point[11]*n}
    else{

@@ -53,15 +53,15 @@ export function sculpt(id,low,shape=0){
   [eye-47,64,14.5,-16.21,-1.14],
   [eye-27,63,14.36,-16.77,-.92],
   [eye-13,57,13.91,-16.38,-.67,.14],
-  [eye-1,temple+4,13.09,-15.61,-.58,.49],
-  [eye+9,temple,12.83,-14.18,-.16,1.07],
-  [nose,temple-6,13.06,-12.67,.22,female?1.71:2.04],
+  [eye-1,temple+3,13.44,-15.61,-.58,.49],
+  [eye+9,temple+.8,13.25,-14.18,-.16,1.07],
+  [nose,temple-6,13.06,-12.67,.22,female?1.46:1.92],
   [(nose+lip)*.5,boundary(id,(nose+lip)*.5)+.98,12.85,-11.41,1.02,.45],
   [lip,boundary(id,lip)+1.67,atLip,-9,1.82,.27],
   [lip+5,boundary(id,lip+5)+2.68,atLip-.27,-6.4,2.94,.17],
   [lip+10,boundary(id,lip+10)+2.44,atLip-.77,-4.51,4.19],
   [chin-5,boundary(id,chin-5)+1.87,atLip-.76,-.51,6.24],
-  [chin,female?4.28:7.25,atLip-1.98,2.23,8.61]
+  [chin,female?3.87:6.87,atLip-1.84,2.23,8.61]
  ]
  const sides=[],N=low?8:16
  for(const back of [false,true]){
@@ -76,7 +76,7 @@ export function sculpt(id,low,shape=0){
     const z=u*faceUnit*(1+(cut-1)*(.2+.8*lower))
     const side=abs(s),d=abs(u)
     const setback=lower*(.065+width*.033)*side**2
-    const y=faceY(id,v)-setback-(back?lower*(2.35+2.27*lower)*c:0)
+    const y=faceY(id,v)-setback+(female?.08:.49)*clamp((v-lip)/(chin-lip))*(1-.68*side)-(back?lower*(2.35+2.27*lower)*c:0)
     // Use a relatively flat orbital plane, narrowing into the temporal
     // fossa behind the eye. The jaw returns underneath, behind the lips.
     const lids=i===6?.94:i===7?.55:i===5?.27:0
@@ -84,7 +84,12 @@ export function sculpt(id,low,shape=0){
     const round=i<=4?.89:i<9?.85:i<12?.46:.63
     const noseRise=bridge*max(0,1-d/(i===8?13:18))**1.36
     const sweep=max(0,1-(d/max(1,width))**2)
-    const x=back?ear+(rear-ear)*c:ear+(fore-ear)*sweep**(round*.5)+noseRise-hollow
+    // Separate the zygomatic ridge, orbital rim, philtrum and hollow below the lower lip.
+    const ridge=clamp(1-((d-27)/16)**2)*clamp(1-((v-eye-11)/15)**2)
+    const muzzle=clamp(1-(d/18)**2)
+    const profile=i===10?.28:i===11?.16:i===12?-.28:i===13?.13:0
+    const x=back?ear+(rear-ear)*c:ear+(fore-ear)*sweep**(round*.5)+noseRise-hollow*.83+
+      c*((female?.51:.72)*ridge+muzzle*profile)
     const bw=min(80,width*1.1+1)
     const tu=back?bx+rearUV(id,bw*s,v):cx-u*(1-.055*lower*side**2)
     const tv=back?5+(nape-5)*f:v-setback/(faceUnit*.971)

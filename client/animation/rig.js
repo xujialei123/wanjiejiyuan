@@ -172,6 +172,40 @@ export function pose(p,clock){
  }
  const sway=gait(p,clip,phase,clock,v,feet)||[0,0,0]
  balance(p,clip,v,feet,sway,clock)
+ if(!p.citizen&&p.hp&&!p.stun&&!p.h&&!p.dash){
+  if(clip==='run'){
+   // Shoulder counter-rotation follows the pelvis. Delay the wrist through reversal.
+   const drive=p.stroll?.42:1,swing=sin(cycle-.32)*drive
+   const lag=sin(cycle-.82)*drive,load=sin(2*cycle-.46)*drive
+   sway[2]+=swing*1.75
+   sway[0]+=lag*1.25
+   sway[1]-=load*.032
+   v[9]+=3.6*swing
+   v[2]+=1.85*load
+   v[4]+=(lag-swing)*(ranged?1.45:4.2)
+   v[7]-=lag*3.5
+   v[5]+=lag*(ranged?1.8:5.4)
+  }else if(p.cast&&skills[p.cast.id]){
+   // Three overlapping bone tracks, anchored to the nearest damage frame.
+   const {frames,end}=skills[p.cast.id],t=p.cast.t
+   let wind=0,drive=0,settle=0
+   for(const f of frames){
+    const lead=min(10,f),tail=min(12,end-f),d=t-f
+    if(lead&&d<0&&d>-lead)wind=max(wind,sin(PI*(1+d/lead))**2)
+    if(d>=-3&&d<=4)drive=max(drive,sin(PI*(3+d)/7)**2)
+    if(tail&&d>0&&d<tail)settle=max(settle,sin(PI*d/tail)**2)
+   }
+   const effort=(drive-.81*wind)*(mage?.68:ranged?-.56:1)*min(1,t/3,(end-t)/3)
+   v[0]+=3.3*effort
+   v[1]+=2.7*wind+1.5*settle
+   v[2]+=4.9*effort-1.25*settle
+   v[9]+=5*effort-2*settle
+   sway[0]-=1.6*drive
+   sway[1]-=.053*effort
+   sway[2]-=1.74*effort
+   if(!ranged){v[6]-=5*effort;v[7]+=3*settle}
+  }
+ }
  if(clip==='run'&&p.hp){
   const reach=mage?89:87
   for(const [i,f] of feet.entries()){
@@ -205,7 +239,10 @@ export function skeleton(p,raw){
  const up=min(1,max(0,-wy/46)),otherUp=min(1,max(0,-oy/46))
  const shoulder=add(neck,-3.15+turn*.81+lateral*shoulderReach*3.1,10.25+raw.sway[0]-up*4.9)
  const far=add(neck,3.8-turn*.58+max(-3,min(3,ox*.061)),10-raw.sway[0]-otherUp*4.5)
- const leg=(foot,i)=>solve(add(hip,i*6,1),foot,(mage?46:44)+legRise*.49,44+legRise*.51,-1)
+ const ratio=({blade:.503,shade:.495,mage:.501,soul:.498,saint:.508,tech:.511})[p.job]
+ const reach=(mage?90:88)+legRise
+ const femur=ratio?reach*ratio:(mage?46:44)+legRise*.49
+ const leg=(foot,i)=>solve(add(hip,i*6,1),foot,femur,reach-femur,-1)
  const a=angle*rad,length=p.job==='tech'||p.route==='trapper'?108:p.job==='shade'?57:p.job==='saint'?79:mage?61:p.route==='heavy'?112.52:p.route==='twin'?71.78:97
  // A long sword also needs clearance during interrupted salutes, slow steps
  // and the change to a resting grip. Ease into the limit over eight units.

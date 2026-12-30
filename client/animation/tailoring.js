@@ -6,11 +6,11 @@ const {sin,cos,min,max,PI,abs}=Math
 const gold=0xe6b566,ivory=0xffefcb
 const patterns=[
  // waist front / back length, flare, open angle, lining, outer coat, mantle, boot, bracer
- [30,66,8,.61,11,16,19,24,20], // star-blade
- [31,78,15,.19,13,17,13,25,21], // arcanist
+ [20,72,6,.83,11,16,19,24,20], // star-blade
+ [27,83,15,.34,13,17,13,25,21], // arcanist
  [46,67,13,.27,10,18,14,24,22], // pact
  [18,37,5,.82,7,26,30,26,29], // mechanic
- [19,48,7,.76,7,19,4,30,23], // night
+ [15,58,6,.94,7,19,4,30,23], // night
  [44,70,10,.19,11,16,11,27,27] // sun
 ]
 export function pattern(i){return patterns[i]}
@@ -43,7 +43,8 @@ export function mantle(m,r,p,theme,spec,pelvis,low){
     const backdraft=wind*(.26+.73*t)
     const narrow=(1-u)*.3
     const skirt=sin(t*PI*2)*(theme===1?3:1.2)+cos(t*PI*4)*(theme===2?3:1.3)
-    const bottom=(length+skirt)*u
+    const gore=spec?[9,6,4,3,10,5][theme]*Math.pow(abs(sin(PI*t*2)),3):0
+    const bottom=(length+skirt)*u+gore*f
     const push=(max(0,drive)+lift*.38)*knee*w*w
     const skirtX=x+frontness*(13.35+u*(9+flare*.22)+fold)+push-(1-w)*u*6
       -backdraft*bottom*.58*u+f*(2.2*gust-.56*drag)+max(0,-drive)*knee*min(0,frontness)*.65
@@ -72,7 +73,7 @@ export function mantle(m,r,p,theme,spec,pelvis,low){
   }
  }
  if(light||!full&&(theme===3||npc&&theme!==1))return
- const length=(full?126:[114,101,93,76,89,116][theme])*(npc?.75:1)
+ const length=(full?126:[128,116,99,76,105,124][theme])*(npc?.75:1)
  const width=(full?41:wing?33:theme===4?21:34)
  const cape=[],rim=[],left=[],right=[]
  const M=low?6:p.preview?14:10
@@ -92,7 +93,8 @@ export function mantle(m,r,p,theme,spec,pelvis,low){
    const X=spine-shift+abs(k)**2*7+ripple+f*5.3*sin(T+k-u*4)
    // Convected waves lag toward the long, asymmetric free hem.
    const fly=u*wind*(5.9*slack+4.81*sin(T*3.7-7.1*u+1.6*k)+2.31*beat)+1.46*feather*u
-   const Y=ny+7+u*length*(1-airflow*.451*u)+f*(breeze*5-abs(k)**2*10+skew+(r.toss||0)*.46+.57*ripple)+fly
+   const split=spec?f*f*(theme===4?22:wing?11:16)*max(0,1-3.5*abs(k)):0
+   const Y=ny+7-split+u*length*(1-airflow*.451*u)+f*(breeze*5-abs(k)**2*10+skew+(r.toss||0)*.46+.57*ripple)+fly
    const Z=k*(13+curve*(width-13))+f*(sway*49+5.25*breeze+2.1*sin(T*1.75+k)+wind*4.39*sin(T*2.6-8.1*u+k))
    line.push([X,Y,Z,v,u])
    if(!low){
@@ -120,7 +122,7 @@ export function footwork(m,r,p,theme,spec,pelvis,slim,low,N){
  const boot=spec?64+theme:patterns[theme][7]
  const shoeTile=spec?[60,55,56,63,60,61][theme]:boot
  const greave=spec?styles[theme][2]:patterns[theme][8],metal=theme===0||theme===5
- const bootWidth=[1.055,.928,.95,1.15,.975,1.01][theme]*(spec?.width||1)
+ const bootWidth=[.974,.881,.926,1.096,.912,.972][theme]*(spec?.width||1)
  const stance=r.stance||0
  const flare=theme===1||theme===2,roll=r.legRoll||0
  for(const sign of [-1,1]){
@@ -136,7 +138,7 @@ export function footwork(m,r,p,theme,spec,pelvis,slim,low,N){
    const [q,t,f,A,B]=u<1?[a,b,u,rootZ,kneeZ]:[b,d,u-1,kneeZ,ankleZ]
    return [q[0]+f*(t[0]-q[0]),q[1]+f*(t[1]-q[1]),A+f*(B-A),width,depth]
   }
-  const muscle=(slim?9.19:10.87)*(spec?.width||1)
+  const muscle=(slim?8.85:10.18)*(spec?.width||1)
   m.cloth([station(-.1,5),station(.12,muscle,8.2),station(.32,muscle*.99,8.3),station(.54,muscle*.84,7),station(.8,6.74),station(1,6.05),station(1.24,5.78*bootWidth),station(1.5,4.35*bootWidth)],spec?styles[theme][4]:theme===5?10:7,N,false,sign*.77)
   const trim=metal?gold:theme===4?0xdb6972:0xc49158
   const toe=theme===3?20.5:flaredToe(theme,slim)

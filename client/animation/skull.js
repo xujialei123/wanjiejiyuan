@@ -117,5 +117,5 @@ export function cervical(r){
  // entire model in the renderer, with no separate camera-dependent pose.
  const lift=r.job==='soul'?-.22:r.job==='tech'?.47:1.62
  const x=r.neck[0]+1.17+1.37*Math.sin(pitch),y=r.neck[1]-lift+lift*(1-Math.cos(pitch))
- return {x,y,size:typeof r.job==='string'?.938:1,twist:r.twist||0,a:Math.min(.98,Math.max(-.85,gaze*.87+pitch*.13-.042))}
+ return {x,y,size:typeof r.job==='string'?(r.job==='tech'?.852:r.job==='blade'?.846:.874):1,twist:r.twist||0,a:Math.min(.98,Math.max(-.85,gaze*.87+pitch*.13-.042))}
 }

@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 base=/opt/epoch-rpg
 conf=/etc/epoch-rpg
-version=0.14.0
+version=0.15.0
 name=alpha${version//./}-$(date -u +%Y%m%d%H%M%S)
 test ! -e "$base/releases/$name"
 test -s server.cjs

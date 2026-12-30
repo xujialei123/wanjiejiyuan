@@ -1,0 +1,346 @@
+{
+ "file": "ScavengerAutomaton.glb",
+ "errors": [],
+ "bones": 28,
+ "sockets": [
+  "SOCKET_attack",
+  "SOCKET_chest",
+  "SOCKET_ground",
+  "SOCKET_head"
+ ],
+ "meshes": 8,
+ "triangles": 13570,
+ "morphs": [],
+ "clips": {
+  "Idle": {
+   "frames": 60,
+   "seconds": 2.0,
+   "foot_min_z_mm": -0.0,
+   "planted_samples": 244,
+   "planted_max_gap_mm": 0.0,
+   "frames_with_contact": 61,
+   "clip_max": {
+    "headxfrontlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "lowerlegsxtorso": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "leftlegsxrightlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "frontlegsxhindlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "tailxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    }
+   },
+   "attack_socket_fwd_cm": {
+    "min": 109.9,
+    "max": 112.0,
+    "mean": 111.0
+   },
+   "attack_socket_z_cm": {
+    "min": 62.8,
+    "max": 73.1,
+    "mean": 67.8
+   },
+   "mesh_min_z_mm": -0.0
+  },
+  "Move": {
+   "frames": 24,
+   "seconds": 0.8,
+   "focus": {
+    "6": {
+     "headxfrontlegs": 0,
+     "lowerlegsxtorso": 68,
+     "leftlegsxrightlegs": 0,
+     "frontlegsxhindlegs": 0,
+     "tailxlegs": 0,
+     "feet_z_mm": {
+      "FL": 0.0,
+      "FR": 98.5,
+      "HL": 86.6,
+      "HR": -0.0
+     }
+    }
+   },
+   "foot_min_z_mm": -0.0,
+   "planted_samples": 57,
+   "planted_max_gap_mm": 0.0,
+   "frames_with_contact": 25,
+   "clip_max": {
+    "headxfrontlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "lowerlegsxtorso": {
+     "tri_pairs": 74,
+     "frame": 18,
+     "frames_over_10": 10
+    },
+    "leftlegsxrightlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "frontlegsxhindlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "tailxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    }
+   },
+   "attack_socket_fwd_cm": {
+    "min": 111.2,
+    "max": 111.6,
+    "mean": 111.4
+   },
+   "attack_socket_z_cm": {
+    "min": 60.5,
+    "max": 73.3,
+    "mean": 66.8
+   },
+   "mesh_min_z_mm": -0.0
+  },
+  "Attack": {
+   "frames": 48,
+   "seconds": 1.6,
+   "focus": {
+    "16": {
+     "headxfrontlegs": 0,
+     "lowerlegsxtorso": 0,
+     "leftlegsxrightlegs": 0,
+     "frontlegsxhindlegs": 0,
+     "tailxlegs": 0,
+     "feet_z_mm": {
+      "FL": 260.0,
+      "FR": 260.0,
+      "HL": 0.0,
+      "HR": 0.0
+     }
+    },
+    "24": {
+     "headxfrontlegs": 0,
+     "lowerlegsxtorso": 0,
+     "leftlegsxrightlegs": 0,
+     "frontlegsxhindlegs": 0,
+     "tailxlegs": 0,
+     "feet_z_mm": {
+      "FL": 0.0,
+      "FR": 0.0,
+      "HL": 0.0,
+      "HR": 0.0
+     }
+    }
+   },
+   "foot_min_z_mm": -0.0,
+   "planted_samples": 144,
+   "planted_max_gap_mm": 0.0,
+   "frames_with_contact": 49,
+   "clip_max": {
+    "headxfrontlegs": {
+     "tri_pairs": 4,
+     "frame": 25,
+     "frames_over_10": 0
+    },
+    "lowerlegsxtorso": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "leftlegsxrightlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "frontlegsxhindlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "tailxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    }
+   },
+   "attack_socket_fwd_cm": {
+    "min": 70.5,
+    "max": 118.2,
+    "mean": 106.7
+   },
+   "attack_socket_z_cm": {
+    "min": 15.7,
+    "max": 166.0,
+    "mean": 66.8
+   },
+   "mesh_min_z_mm": -0.0
+  },
+  "Hit": {
+   "frames": 18,
+   "seconds": 0.6,
+   "foot_min_z_mm": -0.0,
+   "planted_samples": 76,
+   "planted_max_gap_mm": 0.0,
+   "frames_with_contact": 19,
+   "clip_max": {
+    "headxfrontlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "lowerlegsxtorso": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "leftlegsxrightlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "frontlegsxhindlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "tailxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    }
+   },
+   "attack_socket_fwd_cm": {
+    "min": 91.3,
+    "max": 111.5,
+    "mean": 105.5
+   },
+   "attack_socket_z_cm": {
+    "min": 67.8,
+    "max": 107.6,
+    "mean": 84.0
+   },
+   "mesh_min_z_mm": -0.0
+  },
+  "Death": {
+   "frames": 54,
+   "seconds": 1.8,
+   "foot_min_z_mm": -0.5,
+   "planted_samples": 60,
+   "planted_max_gap_mm": 0.0,
+   "frames_with_contact": 55,
+   "clip_max": {
+    "headxfrontlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "lowerlegsxtorso": {
+     "tri_pairs": 23,
+     "frame": 16,
+     "frames_over_10": 9
+    },
+    "leftlegsxrightlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "frontlegsxhindlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    },
+    "tailxlegs": {
+     "tri_pairs": 0,
+     "frame": -1,
+     "frames_over_10": 0
+    }
+   },
+   "attack_socket_fwd_cm": {
+    "min": 98.8,
+    "max": 111.5,
+    "mean": 102.7
+   },
+   "attack_socket_z_cm": {
+    "min": 29.8,
+    "max": 107.3,
+    "mean": 58.9
+   },
+   "mesh_min_z_mm": -0.5
+  }
+ },
+ "height_m": 1.503,
+ "rest_min_z_m": 0.0,
+ "rest_overlaps": {
+  "headxfrontlegs": 0,
+  "lowerlegsxtorso": 0,
+  "leftlegsxrightlegs": 0,
+  "frontlegsxhindlegs": 0,
+  "tailxlegs": 0
+ },
+ "passed": true,
+ "attack": {
+  "contact_frame": 24,
+  "contact_time_s": 0.8,
+  "socket_at_contact_m": [
+   0.0,
+   -1.157,
+   0.212
+  ],
+  "peak_speed_frame": 22,
+  "peak_speed_m_s": 9.74
+ },
+ "lod1": {
+  "file": "ScavengerAutomaton_LOD1.glb",
+  "bones": 28,
+  "sockets": [
+   "SOCKET_attack",
+   "SOCKET_chest",
+   "SOCKET_ground",
+   "SOCKET_head"
+  ],
+  "meshes": 8,
+  "triangles": 6094,
+  "clips": {
+   "Idle": {
+    "frames": 60,
+    "seconds": 2.0
+   },
+   "Move": {
+    "frames": 24,
+    "seconds": 0.8
+   },
+   "Attack": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Hit": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "Death": {
+    "frames": 54,
+    "seconds": 1.8
+   }
+  },
+  "errors": [],
+  "ratio": 0.449
+ }
+}

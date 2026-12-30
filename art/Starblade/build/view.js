@@ -20,10 +20,10 @@ const skin=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
 skin.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
  vec3 N=normalize(normal);
  float key=dot(N,normalize(vec3(-.46,.73,.57)));
- float light=.61+.18*smoothstep(-.15,-.07,key)+.14*smoothstep(.15,.21,key)+.20*smoothstep(.55,.98,key);
+ float light=.78+.10*smoothstep(-.15,-.07,key)+.08*smoothstep(.15,.21,key)+.10*smoothstep(.55,.98,key);
  float rim=pow(1.-abs(N.z),3.)*smoothstep(.02,.65,N.x+.42*N.y);
  float shiny=step(.34,diffuseColor.r)*smoothstep(.7,.99,dot(N,normalize(vec3(-.24,.54,.82))));
- outgoingLight=diffuseColor.rgb*mix(vec3(.72,.73,.96),vec3(1.09,1.04,1.06),light)*light+.13*shiny*diffuseColor.rgb+rim*vec3(.22,.34,.45);
+ outgoingLight=diffuseColor.rgb*mix(vec3(.86,.84,.82),vec3(1.06,1.03,1.00),light)+.10*shiny*diffuseColor.rgb+rim*vec3(.16,.16,.18);
  #include <opaque_fragment>`)}
 const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256
 let ctx=canvas.getContext('2d'),grad=ctx.createRadialGradient(128,128,0,128,128,128)

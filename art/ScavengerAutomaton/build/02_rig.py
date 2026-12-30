@@ -108,7 +108,9 @@ def pose(name,f,end):
    L=LEGS[n]
    if p<DUTY:leg(Q,n,(L['s']*.03,STRIDE/2-STRIDE*p/DUTY,0))
    else:
-    x=(p-DUTY)/(1-DUTY);e=x*x*(3-2*x);leg(Q,n,(L['s']*.11,-STRIDE/2+STRIDE*e,.16*sin(pi*x)),18*sin(pi*x))
+    x=(p-DUTY)/(1-DUTY);e=x*x*(3-2*x)
+    lat=L['s']*(.18+.06*sin(pi*x));fwd=-STRIDE/2+STRIDE*e+(.05 if L['front'] else .02)*sin(pi*x)
+    leg(Q,n,(lat,fwd,.26*sin(pi*x)),26*sin(pi*x))
  elif name=='Attack':
   # 0-16 wind-up (crouch, rear up), 16-24 slam, 24 contact, 24-48 recovery
   fr=[0,8,16,20,24,28,36,48];K=lambda *v:cr(fr,v,f)
@@ -131,9 +133,11 @@ def pose(name,f,end):
   for n,L in LEGS.items():
    F='Foot.'+n;s=L['s']
    m=cl((fall-.1)/.6)
-   limp=Q.head('Upper.'+n)+Q.W[L['par']]@(Vector((s*.10,-.10 if L['front'] else .12,-.44)))
+   # keep the original airborne collapse, then fold the legs once the body is down
+   down=cl((fall-.92)/.08)
+   limp=Q.head('Upper.'+n)+Q.W[L['par']]@(Vector((s*(.10-.03*down),-.10+.04*down if L['front'] else .12-.04*down,-.44+.12*down)))
    a=RH[F].lerp(limp,m)
-   leg(Q,n,free=(Quaternion().slerp(Q.W[L['par']],m),a),pole_k=1.22 if fall>.98 else 1)
+   leg(Q,n,free=(Quaternion().slerp(Q.W[L['par']],m),a),pole_k=1.22+ .1*down if fall>.98 else 1)
   # keep the whole body resting on the ground
   low=min((a@np.array(Q.W[b].to_matrix()).T)[:,2].min()+Q.H[b].z for b,a in SAMP.items())
   dz=max(0,-low) if fall<.9 else -low
@@ -157,7 +161,7 @@ for name,end in CLIPS:
   for k in fc.keyframe_points:k.interpolation='LINEAR'
 rig.animation_data.action=acts[0];sc.frame_start=1;sc.frame_end=61;sc.frame_set(1)
 sc.timeline_markers.new('Attack contact',frame=CONTACT+1);rig['contact_Attack']=CONTACT+1
-sc.render.engine='BLENDER_WORKBENCH';sh=sc.display.shading;sh.light='STUDIO';sh.color_type='VERTEX';sh.show_cavity=True;sh.cavity_type='BOTH'
+sc.render.engine='BLENDER_WORKBENCH';sh=sc.display.shading;sh.light='STUDIO';sh.studio_light='paint.sl';sh.studiolight_intensity=1.35;sh.color_type='VERTEX';sh.show_cavity=True;sh.cavity_type='BOTH'
 sc.view_settings.view_transform='Standard';sc.render.film_transparent=True;sc.render.image_settings.color_mode='RGBA'
 cam=bpy.data.objects.new('ReviewCam',bpy.data.cameras.new('Orthographic'));C.objects.link(cam);sc.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=2.8
 cam.location=(0,-6,.7);cam.rotation_euler=(pi/2,0,0)

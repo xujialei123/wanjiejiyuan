@@ -64,14 +64,14 @@
    "focus": {
     "6": {
      "headxfrontlegs": 0,
-     "lowerlegsxtorso": 0,
+     "lowerlegsxtorso": 38,
      "leftlegsxrightlegs": 0,
      "frontlegsxhindlegs": 0,
      "tailxlegs": 0,
      "feet_z_mm": {
       "FL": 0.0,
-      "FR": 157.6,
-      "HL": 138.6,
+      "FR": 256.1,
+      "HL": 225.2,
       "HR": 0.0
      }
     }
@@ -87,9 +87,9 @@
      "frames_over_10": 0
     },
     "lowerlegsxtorso": {
-     "tri_pairs": 0,
-     "frame": -1,
-     "frames_over_10": 0
+     "tri_pairs": 55,
+     "frame": 17,
+     "frames_over_10": 6
     },
     "leftlegsxrightlegs": {
      "tri_pairs": 0,
@@ -145,7 +145,7 @@
      "feet_z_mm": {
       "FL": -0.0,
       "FR": -0.0,
-      "HL": 0.0,
+      "HL": -0.0,
       "HR": 0.0
      }
     }
@@ -242,15 +242,15 @@
   "Death": {
    "frames": 54,
    "seconds": 1.8,
-   "foot_min_z_mm": -1.0,
+   "foot_min_z_mm": -0.6,
    "planted_samples": 60,
-   "planted_max_gap_mm": 1.2,
-   "frames_with_contact": 49,
+   "planted_max_gap_mm": 2.2,
+   "frames_with_contact": 30,
    "clip_max": {
     "headxfrontlegs": {
-     "tri_pairs": 0,
-     "frame": -1,
-     "frames_over_10": 0
+     "tri_pairs": 17,
+     "frame": 33,
+     "frames_over_10": 2
     },
     "lowerlegsxtorso": {
      "tri_pairs": 0,
@@ -279,14 +279,14 @@
     "mean": 102.4
    },
    "attack_socket_z_cm": {
-    "min": 20.1,
+    "min": 20.3,
     "max": 108.2,
-    "mean": 54.1
+    "mean": 55.3
    },
-   "mesh_min_z_mm": -0.6
+   "mesh_min_z_mm": -13.5
   }
  },
- "height_m": 1.525,
+ "height_m": 1.571,
  "rest_min_z_m": -0.0,
  "rest_overlaps": {
   "headxfrontlegs": 0,

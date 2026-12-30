@@ -30,7 +30,7 @@ for g,(v,f,d,w) in parts.items():
      c=kb.data[i].co;z=993-c.z/S;y=-c.y/S
      if z>118 and y>5:c.z-=3.5*S*cl((z-118)/14)*cl((y-5)/20)
 sc.render.engine='BLENDER_WORKBENCH'
-sh=sc.display.shading;sh.light='STUDIO';sh.color_type='VERTEX';sh.show_cavity=True;sh.cavity_type='BOTH';sh.show_object_outline=False
+sh=sc.display.shading;sh.light='STUDIO';sh.studio_light='paint.sl';sh.studiolight_intensity=1.35;sh.color_type='VERTEX';sh.show_cavity=True;sh.cavity_type='BOTH';sh.cavity_ridge_factor=1.1;sh.cavity_valley_factor=1.2;sh.show_object_outline=False
 sc.view_settings.view_transform='Standard';sc.render.film_transparent=True;sc.render.image_settings.color_mode='RGBA'
 sc.render.resolution_percentage=100;sc.render.resolution_x=sc.render.resolution_y=1024
 cam=bpy.data.objects.new('ReviewCam',bpy.data.cameras.new('Orthographic'));C.objects.link(cam);sc.camera=cam

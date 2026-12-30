@@ -79,8 +79,8 @@ for nm,e in EXPR.items():
  keep=parts['Face'];parts['Face']=([],[],[],[]);features(**e);shapes[nm]=parts['Face'][0];parts['Face']=keep
  assert len(shapes[nm])==f1-f0
 layer('Hair','Head')
-hair='ece6f4'
-loft([(18,0,0,10,14),(25,0,1,32,42),(40,0,1,46,54),(58,0,0,49,57),(80,0,-10,47,45),(102,0,-18,40,33),(122,0,-20,28,20),(134,0,-18,16,10)],'a79cbd',28)
+hair='f6f2fb'
+loft([(18,0,0,10,14),(25,0,1,32,42),(40,0,1,46,54),(58,0,0,49,57),(80,0,-10,47,45),(102,0,-18,40,33),(122,0,-20,28,20),(134,0,-18,16,10)],'cfc6dc',28)
 HC=Vector((-3,5,68))
 def scalp(az,el,r=1.0):
  # az 0 = front, +az toward +x; el 90 = top
@@ -97,12 +97,12 @@ def lock(points,width,normal=None,color=hair,n=9):
   r=width*(.02+min(1,.6+t*3)*(1-t**1.5)**1.1*1.05)
   row=[v+a*(r*x)+b*(r*h) for x,h in [(-1,0),(-.55,.32),(-.1,.52),(.45,.36),(1,0),(.4,-.3),(-.4,-.3)]]
   lines.append(row);rim.append(row[0])
- grid(lines,['b3a8c6','ddd6ea',color,'fbf8ff','c9c0da','8a7fa2','7c7196'],True,False,None,True)
- cord(rim,[.15]+[.5]*(n-3)+[.3,.03],'7d6c8c',3)
+ grid(lines,['c8bed8','e8e2f2',color,'fffefe','ddd6ea','b0a6c4','9a90ae'],True,False,None,True)
+ cord(rim,[.15]+[.5]*(n-3)+[.3,.03],'8a7e9c',3)
 import random
 R_=random.Random(7)
 def tuft(az0,el0,az1,el1,w,lift=.12,flick=.18,curl=0,r0=.9):
- w*=1.22;lift*=.5;flick*=.62
+ w*=1.10;lift*=.70;flick*=.88
  # lock travelling over the scalp and flicking outward at the tip
  p0=scalp(az0,el0,r0);p1=scalp(az0+(az1-az0)*.35,el0+(el1-el0)*.3,1+lift)
  p2=scalp(az0+(az1-az0)*.75,el0+(el1-el0)*.8,1+lift*.8);p3=scalp(az1,el1+curl,1+lift+flick)
@@ -123,13 +123,13 @@ for i in range(10):
 # crown spikes swept toward the character's right
 for i in range(9):
  az=i*40+10
- tuft(20+i*8,55,az+150 if az<90 else az,48+R_.uniform(-6,8),11,.12,.16+R_.uniform(0,.1),4)
+ tuft(20+i*8,55,az+150 if az<90 else az,40+R_.uniform(-6,8),11,.16,.22+R_.uniform(0,.1),2)
 for p,w in [([(14,20,30),(0,22,8),(-22,10,14),(-32,-6,8)],8),([(10,10,28),(4,-6,6),(-8,-24,10),(-14,-36,9)],8),([(16,30,34),(18,34,12),(8,26,10),(2,14,9)],7),
             ([(-10,10,34),(-34,10,18),(-46,0,34),(-56,-10,28)],8),([(10,0,30),(30,-4,16),(42,-14,30),(48,-22,30)],8)]:
  lock(p,w)
 # side spikes
 for s in (-1,1):
- ext=1.06 if s<0 else .96
+ ext=.98 if s<0 else .92
  for i,(z0,z1,x1,y1) in enumerate([(36,50,56,-6),(46,70,57,-10),(58,90,54,-12),(70,104,46,-4),(80,118,38,-14)]):
   lock([(s*22,14,z0),(s*48*ext,16,z0+2),(s*50*ext,y1+6,z1+4),(s*(x1+6)*ext,y1,z1-2)],11)
  # sideburn in front of the ear
@@ -170,7 +170,7 @@ for s in [-1,1]:
  orn([(2.3,215),(2.55,250),(2.95,275),(3.1,300),(3.1,335)],2.6)
  orn([(.26,225),(.3,270),(.3,330)],1.6)
  # standing collar
- cr=[[(s*(28+16*f)*sin(a),1+(28+6*f)*cos(a),168-f*(52-16*max(0,cos(a)))) for a in [.75+(pi-.75)*j/10 for j in range(11)]] for f in (0,1)]
+ cr=[[(s*(26+15*f)*sin(a),1+(26+8*f)*cos(a),166-f*(62-16*max(0,cos(a)))) for a in [.58+(pi-.58)*j/12 for j in range(13)]] for f in (0,1)]
  grid(cr,nav,False,True);cord(cr[0],2.2,gold,6);cord(cr[1],2.2,gold,6);cord([cr[0][0],cr[1][0]],2.2,gold,6);cord([cr[0][-1],cr[1][-1]],2.2,gold,6)
  cord([(s*61,21,164),(s*49,52,188),(s*17,64,205),(0,64,211)],3,darkred)
  cord([(s*58,23,160),(s*47,44,177),(s*25,55,191),(0,60,199)],4.6,red)
@@ -206,7 +206,7 @@ def tabp(k,t,lift=0):
 def tabw(t):return coatw('Apron','Apron2',t)
 tab=[[tabp(k/8,i/12) for k in range(9)] for i in range(13)]
 wf=lambda i,j,p:tabw(i/12)
-R,N=cloth(tab,lambda i,j:gold if i==11 else ('3a3760' if j%4<2 else '33305a'),'221f38',wf,lambda p:(0,0,p[2]),2.5,True)
+R,N=cloth(tab,lambda i,j:gold if i==11 else ('343154' if j%4<2 else '2c2948'),'1c1930',wf,lambda p:(0,0,p[2]),2.5,True)
 for j in [0,8]:trim(R,N,[(i,j) for i in range(13)],2.6,gold,wf)
 def tline(pts,r,col,lift=1.2):
  cord([tabp(k,t,lift) for k,t in pts],r,col,4,[tabw(t) for k,t in pts])
@@ -241,22 +241,21 @@ for s in [-1,1]:
   trim(R,N,[(m,j) for j in range(n+1)],edge,gold,None,.8,6)
   trim(R,N,[(i,n//2) for i in range(m+1)],1.8,gold,None,1,5)
   return R
- egg(s*86,0,204,24,28,22,steel2)
- def arc(cx,rx,ry,z,drop,tip=0,pw_=1.0,span=2.3):
-  def f(u):
-   a=u*span;k=(1-abs(u))
-   return (cx+rx*cos(a)+tip*k**3,ry*sin(a),z+drop*k**pw_)
-  return f
- SC=[steel2,steel,white,white,steel,steel2]
- lame(arc(88,18,36,204,0),arc(94,22,42,232,-10,7,1.2),SC,6)
- lame(arc(84,18,38,178,0),arc(92,24,46,208,-14,8,1.15),SC,6)
- def capT(u):
-  a=u*2.4;return (66+12*cos(a),28*sin(a),184-26*(1-abs(u))**2.2)
- def capB(u):
-  a=u*2.4;k=1-abs(u);return (84+26*cos(a)+6*k**4,50*sin(a),210+4*k**2)
- lame(capT,capB,SC,8,m=5)
- cord([(s*72,0,190),(s*76,0,170),(s*80,0,154)],[10,6,.5],gold,6,smooth=False)
- cord([(s*104,0,196),(s*114,0,194),(s*122,0,190)],[8,5,.5],gold,6,smooth=False)
+ egg(s*84,0,200,22,26,18,steel2)
+ def wing(xin,xout,ys,zroot,ztip,span=1.42):
+  def top(u):
+   a=u*span;k=1-abs(u)
+   return (xin+8*cos(a),ys*.5*sin(a),zroot-8*k**1.3)
+  def bot(u):
+   a=u*span;k=max(0,1-abs(u))**1.15
+   return (xout+2*k**1.4,ys*sin(a),zroot+(ztip-zroot)*(k**.75))
+  return top,bot
+ SC=[steel,'e8eaf4',white,white,'e8eaf4',steel]
+ lame(*wing(76,100,36,188,162),SC,5,n=12,m=4,edge=2.6)
+ lame(*wing(78,108,42,206,174),SC,6,n=12,m=4,edge=2.8)
+ lame(*wing(82,112,46,224,192),SC,6,n=12,m=4,edge=2.8)
+ lame(*wing(84,110,42,240,214),SC,5,n=11,m=3,edge=2.5)
+ cord([(s*72,0,188),(s*78,0,168),(s*84,0,154)],[7,4,.4],gold,6,smooth=False)
  layer('Cuffs','Elbow'+q)
  cT=[(350,135,1,29,29),(398,153,4,21,21)]
  c0=ring_at(cT,362,s,1,16,lambda a:-14*max(0,sin(a))**2);c1=ring_at(cT,398,s,1,16,lambda a:6*cos(2*a))
@@ -273,7 +272,7 @@ for s in [-1,1]:
  def kp(u,z,sc_=1,l=0):
   u*=sc_;z=700+(z-700)*sc_;return (x+u,44-abs(u)*.55+l-(max(0,z-700))*.08,z)
  plate([kp(u,z,1.1,-2) for u,z in K],kp(0,698,1,6),8,[gold,bronze],bronze)
- plate([kp(u,z,.95,2) for u,z in K],kp(0,698,1,8),9,[white,steel,steel2,'e4e6f4',steel2,steel,white,'e4e6f4'])
+ plate([kp(u,z,.95,2) for u,z in K],kp(0,698,1,8),9,[white,steel,steel2,'eef0f8',steel2,steel,white,'eef0f8'])
  cord([kp(0,668,1,4),kp(0,698,1,18),kp(0,744,1,4)],1.3,steel2,4)
  band(bootT,742,s,4,4,gold,lambda a:-14*cos(2*a))
  band(bootT,762,s,2.5,3,bronze,lambda a:-10*cos(2*a))

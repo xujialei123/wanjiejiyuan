@@ -15,7 +15,7 @@ def unit(v):return Vector(v).normalized()
 def mix(a,b,t):return Vector(a).lerp(Vector(b),t)
 def cl(t):return max(0,min(1,t))
 def rgb(h):return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4))
-nav='25223c';blue='393652';ink='171329';black='21182b';gold='ecb964';light='fff0ac';bronze='a46338';iv='fff2e1';shade='c6adb1';steel='c7c9de';white='fffdf7';hair='e8e2f3';vio='978ba9';red='b11c39';darkred='64152e';ruby='ff3851';gem='11caff';deep='1466ac';skin='ffc99f';lip='a94f45'
+nav='2c2944';blue='3c3958';ink='161226';black='1a1626';gold='e6b24a';light='ffe7a4';bronze='8c5228';iv='f6eadc';shade='d8c4b8';steel='d8dae8';white='fffefb';hair='f4f0fa';vio='a89bb8';red='b42840';darkred='6e1830';ruby='ff3d55';gem='1ad4ff';deep='0e5eae';skin='f8cba8';lip='b4544a'
 parts={};owner='Pelvis';group='Body'
 def mesh(v,f,col,smooth=True,weights=None):
  a,b,d,w=parts.setdefault(group,([],[],[],[]));n=len(a)
@@ -57,7 +57,7 @@ def layer(g,b):
  global group,owner
  group,owner=g,b
 # ---- v2 helpers: splines, two-sided cloth, faceted plates ----
-lining='5d5a78';lining2='4a4766';ivory2='eadbd6';steel2='9d9fbb';navy2='2f2b4a'
+lining='2a2742';lining2='221f36';ivory2='efe0d2';steel2='c4c6d8';navy2='242038'
 def spline(pts,t):
  pts=[Vector(p) for p in pts];n=len(pts)-1;u=cl(t)*n;i=min(n-1,int(u));x=u-i
  p=lambda j:pts[max(0,min(n,j))]
@@ -194,7 +194,7 @@ def coatw(b1,b2,t):
  if t<.3:return blend('Pelvis',b1,cl(t/.3))
  return blend(b1,b2,cl((t-.35)/.4))
 # columns: (top, mid, hem) in |x|, y, z
-FRONT=[((40,66,372),(125,-10,808)),((53,58,372),(147,-34,770)),((62,42,372),(165,-56,742)),((67,18,372),(175,-78,718)),((66,-8,372),(136,-84,766))]
+FRONT=[((40,66,372),(125,-10,808)),((53,58,372),(147,-34,770)),((62,42,372),(165,-56,742)),((67,18,372),(175,-78,718)),((66,-8,372),(128,-78,752))]
 BACK=[((2,-38,372),(42,-126,811)),((18,-37,372),(64,-142,787)),((34,-33,372),(84,-148,765)),((50,-25,372),(100,-126,738)),((62,-10,372),(106,-98,720))]
 def coatcol(c,t,s):
  a,d=[Vector((s*p[0],p[1],p[2])) for p in c]
@@ -221,7 +221,7 @@ for s in (-1,1):
   hem=[r for r in rows];last=rows[-1];prev=rows[-2]
   rows=rows[:-1]+[[a.lerp(b,.62) for a,b in zip(prev,last)],last]
   wf=lambda i,j,p,b1=b1,b2=b2:coatw(b1,b2,min(1,i/NT))
-  R,N=cloth(rows,(lambda i,j:gold if i==NT-1 else (iv if (j//3)%2==0 else 'f6e8e0')),lining,wf,lambda p:(0,-10,p[2]))
+  R,N=cloth(rows,(lambda i,j:gold if i==NT-1 else (iv if (j//3)%2==0 else ('e4d2c6' if i>NT*.55 else 'efe0d4'))),lining,wf,lambda p:(0,-10,p[2]))
   for j in (0,n-1):trim(R,N,[(i,j) for i in range(len(R))],2.6,gold,wf)
   trim(R,N,[(i,6) for i in range(2,NT)],1.1,'d9b27a',wf)
   # angular hem ornament
@@ -250,8 +250,8 @@ loft([(330,0,18,60,52),(352,0,18,64,54),(374,0,18,70,55)],black)
 layer('Scarf','Chest')
 loft([(152,0,-2,36,32),(162,0,-6,60,50),(180,0,-6,68,60),(200,0,0,52,60),(212,0,24,20,30)],red)
 # scarf tails: centreline (x,y,z) and half width
-TAILS=[([(-48,-48,180),(-60,-62,225),(-74,-72,270),(-100,-84,315),(-145,-98,360),(-196,-112,408),(-228,-128,456),(-246,-130,500),(-238,-120,522)],[10,16,19,21,24,25,21,11,1]),
-       ([(-50,-52,178),(-72,-68,225),(-104,-88,268),(-146,-110,305),(-190,-130,340),(-228,-140,378),(-250,-146,415),(-258,-148,455)],[9,14,16,18,20,18,10,1])]
+TAILS=[([(-48,-48,180),(-60,-62,225),(-74,-72,270),(-100,-84,315),(-145,-98,360),(-190,-110,408),(-214,-118,456),(-226,-122,500),(-218,-114,522)],[10,16,19,21,24,24,20,11,1]),
+       ([(-50,-52,178),(-72,-68,225),(-104,-88,268),(-146,-110,305),(-186,-126,340),(-214,-134,378),(-228,-138,415),(-234,-140,455)],[9,14,16,18,20,18,10,1])]
 def tailw(j,t):
  if t<.3:return blend('Chest','Tail%d'%j,cl(t/.3))
  return blend('Tail%d'%j,'Tail%dB'%j,cl((t-.4)/.35))
@@ -263,7 +263,7 @@ for j,(pts,ws) in enumerate(TAILS):
   ac=unit(Vector((.72,.70,0)));ac=unit(ac-ax*ac.dot(ax));nn=ax.cross(ac)
   rows.append([c+ac*(w*(2*m/K-1))+nn*(5*sin(m/K*pi*2+t*5)*min(1,w/12)) for m in range(K+1)])
  wf=lambda i,jj,p,j=j:tailw(j,i/M)
- col=lambda i,jj,j=j:gold if i in (M-7,) else (('c22a45' if jj<3 else red) if j==0 else (red if jj<3 else '8e1832'))
+ col=lambda i,jj,j=j:gold if i in (M-7,) else (('d4334c' if jj<3 else red) if j==0 else (red if jj<3 else '8a1830'))
  R,N=cloth(rows,col,lambda i,jj:gold if i==M-7 else darkred,wf,lambda p:(p[0]+50,p[1]+50,p[2]),2,True,gold)
  trim(R,N,[(i,0) for i in range(8,M+1)],1.5,gold,wf,0,4);trim(R,N,[(i,K) for i in range(8,M+1)],1.5,gold,wf,0,4)
  trim(R,N,[(M-6,3),(M-5,4),(M-3,3),(M-5,2),(M-6,3)],1.6,light,wf,1.2,4)

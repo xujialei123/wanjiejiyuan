@@ -11,7 +11,7 @@
   "SOCKET_weapon"
  ],
  "meshes": 20,
- "triangles": 49386,
+ "triangles": 49986,
  "morphs": [
   "Blink",
   "Determined",
@@ -300,7 +300,7 @@
    "SOCKET_weapon"
   ],
   "meshes": 20,
-  "triangles": 19723,
+  "triangles": 19963,
   "clips": {
    "Idle": {
     "frames": 72,

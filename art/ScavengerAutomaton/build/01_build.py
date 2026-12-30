@@ -23,9 +23,9 @@ def pos(v):return warp(v,KIND[0])
 def V(*a):return Vector(a if len(a)==3 else a[0])
 def cl(t):return max(0.,min(1.,t))
 def rgb(h):return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4))
-iron='4f4d66';iron2='64627e';iron3='3c3a50';dark='2c2a38';joint='3a3646';brass='c8954a';brass2='e2b868';bronze='8a5f34'
-ivory='f0e2c4';ivory2='cdbb98';rose='a86a74';rose2='8e4e5e';eye='ff8a1e';eye2='ffd36a';violet='a45cff';violet2='d2a8ff';violet3='6a2fc0'
-teal='2fc7b0';teal2='9ff5e4';teal3='17807a';stone='b8a88c';stone2='9a8a72';stone3='cbbda2';rope='7a5a3a';mouth='5a1e2a'
+iron='3c3644';iron2='524a5a';iron3='2a2632';dark='1e1a24';joint='2e2a34';brass='c48a34';brass2='e0b04c';bronze='7a4c24'
+ivory='f2e2c0';ivory2='d2be96';rose='c45c64';rose2='9a3c4a';eye='ff7a12';eye2='ffd056';violet='9a38f0';violet2='d4a4ff';violet3='5c22b4'
+teal='18c4a4';teal2='8aedd8';teal3='0e746c';stone='b49a74';stone2='8c7658';stone3='c8b08c';rope='6e4e30';mouth='4e1824'
 parts={};owner='Body';group='Body'
 def layer(g,b):
  global group,owner
@@ -87,7 +87,7 @@ LEGS={}
 for s,q in ((1,'L'),(-1,'R')):
  LEGS['F'+q]=dict(hip=V(s*.36,.28,.62),knee=V(s*.38,.38,.37),ank=V(s*.38,.30,.12),par='Chest',s=s,front=True)
  LEGS['H'+q]=dict(hip=V(s*.35,-.36,.62),knee=V(s*.38,-.25,.37),ank=V(s*.38,-.36,.12),par='Body',s=s,front=False)
-TAIL=[V(0,-.66,.80),V(0,-.86,.84),V(0,-1.00,.96),V(0,-1.04,1.10),V(0,-.96,1.22)]
+TAIL=[V(.03,-.66,.80),V(.08,-.86,.86),V(.12,-1.00,.98),V(.10,-1.02,1.12),V(.06,-.94,1.24)]
 GEAR=V(.40,.12,.86)
 
 # ---------------- torso ----------------
@@ -153,7 +153,7 @@ layer('Head','Chest');KIND[0]='head'
 tube([(0,.38,.84),(0,.50,.86),(0,.60,.86)],[.2,.19,.17],joint,14,True,['Chest',{'Chest':.5,'Neck':.5},'Neck'])
 owner='Head'
 # skull sections (f, zc, w, h)
-HD=[(.48,.90,.12,.14),(.54,.91,.22,.24),(.64,.92,.27,.26),(.74,.89,.25,.24),(.84,.84,.18,.17),(.94,.79,.13,.12),(1.03,.77,.11,.10)]
+HD=[(.48,.90,.13,.15),(.54,.91,.23,.25),(.64,.91,.28,.26),(.74,.87,.26,.23),(.86,.81,.19,.16),(.98,.76,.14,.12),(1.08,.73,.10,.09)]
 def hd(f):
  for a,b in zip(HD,HD[1:]):
   if f<=b[0]:
@@ -172,9 +172,9 @@ tube(rows[0],.016,brass,5);tube([r[0] for r in rows],.014,brass,5);tube([r[-1] f
 tube([hp(f,0,g+.005) for f,g in sh],[.024,.036,.044,.036,.022,.005],[brass,brass2],5,False,flat=1.15,up=(0,0,1))
 crystal(hp(.78,0,.06),(0,.55,.85),.22,.042,[brass,brass2,bronze],4)
 # snout
-ball((0,1.02,.77),(.12,.09,.09),rose,12,6)
-disc((0,1.08,.77),(0,1,.08),.09,.04,rose2,12)
-disc((0,1.00,.77),(0,1,.1),.125,.022,bronze,12)
+ball((0,1.04,.75),(.13,.10,.095),rose,12,6)
+disc((0,1.11,.75),(0,1,.08),.095,.042,rose2,12)
+disc((0,1.02,.76),(0,1,.1),.132,.024,bronze,12)
 for s in (1,-1):ball((s*.04,1.057,.77),(.02,.01,.03),mouth,8,4)
 for s in (1,-1):
  # eye socket and glowing eye
@@ -186,8 +186,8 @@ for s in (1,-1):
  tube([hp(.72,s*.95,.07),hp(.80,s*.72,.08),hp(.87,s*.62,.05)],[.02,.032,.015],[brass,bronze],5,False)
  # ear
  b=hp(.60,s*.75,.03)
- tube([b,b+V(s*.05,-.03,.14),b+V(s*.08,-.08,.28)],[.085,.07,.004],[iron2,iron],6,False,flat=.42,up=(0,1,0))
- tube([b+V(s*.01,.03,.03),b+V(s*.05,-.01,.13),b+V(s*.07,-.05,.24)],[.048,.04,.003],dark,5,False,flat=.28,up=(0,1,0))
+ tube([b,b+V(s*.06,-.03,.16),b+V(s*.09,-.09,.32)],[.092,.074,.004],[iron2,iron],6,False,flat=.42,up=(0,1,0))
+ tube([b+V(s*.01,.03,.03),b+V(s*.05,-.01,.15),b+V(s*.08,-.06,.28)],[.052,.042,.003],dark,5,False,flat=.28,up=(0,1,0))
  # cheek gear
  gear((s*.30,.68,.88),(s,0,0),.132,.04,12,brass,[violet,violet2,violet3])
  disc((s*.305,.68,.88),(1,0,0),.03,.03,brass2,8)
@@ -201,8 +201,8 @@ grid([[V(w*sin(k*tau/12),f,z+h*cos(k*tau/12)) for k in range(12)] for f,z,w,h in
 tube([V(0,.66,.625),V(0,.82,.612),V(0,.95,.63)],[.03,.03,.01],brass,4,False)
 for s in (1,-1):
  # tusks
- pts=[bez([(s*.09,.86,.66),(s*.24,1.0,.62),(s*.27,1.04,.80),(s*.20,1.0,.95)],k/8) for k in range(9)]
- tube(pts,[.062*(1-k/8.3)+.003 for k in range(9)],[ivory,ivory2,ivory],8,True)
+ pts=[bez([(s*.09,.86,.66),(s*.25,1.02,.63),(s*.29,1.06,.80),(s*.21,1.01,.96)],k/8) for k in range(9)]
+ tube(pts,[.068*(1-k/8.3)+.003 for k in range(9)],[ivory,ivory2,ivory],8,True)
  tube(pts[:2],[.068,.064],bronze,8,False)
 # ---------------- legs ----------------
 for n,L in LEGS.items():
@@ -220,7 +220,7 @@ for n,L in LEGS.items():
  tube([k.lerp(a,.2),k.lerp(a,.45),k.lerp(a,.7)],[.085,.095,.075],[iron,iron2],8,False)
  tube([k.lerp(a,.68),k.lerp(a,.76)],[.082,.078],brass,8,False)
  d=-.08
- tube([k+V(0,d,-.02),a+V(0,d*.7,.03)],.018,'a9a7b8',6)
+ tube([k+V(0,d,-.02),a+V(0,d*.7,.03)],.018,'8e8a9a',6)
  tube([k+V(0,d,-.02),k.lerp(a,.45)+V(0,d*.85,0)],.028,bronze,6,False)
  crystal(k+V(0,.085,0),(0,0,1),.15,.06,[brass,brass2,bronze],4)
  owner='Foot.'+n
@@ -229,7 +229,7 @@ for n,L in LEGS.items():
  for t in (-1,1):
   c=V(a.x+t*.052,a.y+.04,0)
   rows=[[c+V(.05*kk*cos(j*tau/8+pi/8),.12*kk*sin(j*tau/8+pi/8)+o,z) for j in range(8)] for z,kk,o in ((0,1,0),(.03,1,0),(.08,.8,-.02),(.11,.5,-.04))]
-  grid(rows,lambda i,j:'6b5a50' if i==0 else ('8a766a' if j%2 else '7a685e'))
+  grid(rows,lambda i,j:'5a463c' if i==0 else ('7a6456' if j%2 else '6a564a'))
 # ---------------- tail ----------------
 layer('Tail','Tail0');KIND[0]='tail'
 def tailp(t):
